@@ -233,8 +233,9 @@ td select{padding:7px 9px}
 /* ---- okno Odoslať mail ---- */
 #map .leaflet-tooltip.map-no{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:12px;padding:0}#map .leaflet-tooltip.map-no::before{display:none}
 #map{font:inherit}
-.mail-ov{position:fixed;inset:0;background:rgba(5,12,24,.6);display:grid;place-items:center;z-index:40;padding:20px}
-.mail-win{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);width:min(780px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.mail-ov{position:fixed;inset:0;background:rgba(5,12,24,.6);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;z-index:2000;padding:20px}
+@media (max-width:600px){.mail-ov{padding:8px}.mail-top{gap:8px;padding:10px 12px;flex-wrap:wrap}.mail-top .from{flex:1 1 100%;order:3}.mail-main{padding:6px 12px 14px}.mail-row .lbl{width:84px}.mail-row input{min-width:0}}
+.mail-win{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);width:min(780px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .mail-top{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .mail-top .from{font-weight:600;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mail-top .sp{flex:1}
@@ -451,7 +452,7 @@ const Store = {
 };
 
 /* ============ spoločná databáza (Supabase) ============ */
-const CLOUD_ARR=['quotes','montaze','customers','events','expenses','cases','doklady'];
+const CLOUD_ARR=['quotes','montaze','customers','events','expenses','cases','doklady','cenyzmeny'];
 const SET_LOCAL=['pinHash','mailTpl','mailBccSelf','bkMail','bkMailAt','lastBackup','autoBkAt','geo','calUrl','calToken','calSync'];
 const ROLES={majitel:'Majiteľ',monter:'Montér',brigadnik:'Brigádnik',citanie:'Len čítanie'};
 const ROLE_MODS={monter:['moje','sklad','cp','zak','mapa','kal','servis','naradie','zaloha'],brigadnik:['moje','cp','kal','sklad','zak','zaloha'],citanie:['sklad','cp','zak','mapa','kal','servis','naradie','zaloha']};
@@ -701,7 +702,7 @@ const S = {
   module:'nova', tab:'ponuka', showInt:true, loaded:false,
   catalog:{rows:clone(DEFAULT_ROWS)},
   settings:{company:'',ico:'',phone:'',email:'',address:'',validity:14,footer:'',warranty:'',counter:0,lastBackup:'',serviceMonths:12},
-  sklad:{items:[],log:[],locs:[],suppliers:[]}, doklady:[], dokForm:null, dokOpen:null, dokType:'all', dokQuery:'', inv:{loc:'main',counts:{},q:'',nz:false}, skFilter:'all', skQuery:'',
+  sklad:{items:[],log:[],locs:[],suppliers:[]}, cenyzmeny:[], doklady:[], dokForm:null, dokOpen:null, dokType:'all', dokQuery:'', inv:{loc:'main',counts:{},q:'',nz:false}, skFilter:'all', skQuery:'',
   obYear:new Date().getFullYear(), obBasis:'hotove', obTab:'prehlad',
   customers:[], events:[], expenses:[], cuQuery:'', cuOpen:null, svFilter:'all', svOpen:null,
   cases:[], svTab:'prehliadky', csOpen:null, mapDay:new Date().toLocaleDateString('sv-SE'),
@@ -1053,7 +1054,30 @@ async function exportOffer(){
   await saveQuote(true);
   await dlFile(`Cenova-ponuka-${Q.number}.html`,buildOfferHtml());
 }
-/* ---- odosielanie mailov (len v nainštalovanej aplikácii – window.klimaMail dodáva Electron) ---- */
+/* ---- prehliadač a mobil: to, čo v PC aplikácii robí Electron, robí tu prehliadač a Google skript ---- */
+let webGeoLast=0;
+if(!window.klimaMap) window.klimaMap={web:true,
+  geocode:async({address})=>{
+    const w=webGeoLast+1100-Date.now(); if(w>0) await new Promise(r=>setTimeout(r,w)); webGeoLast=Date.now();
+    try{ const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=sk&q='+encodeURIComponent(address)); if(!r.ok) return {ok:false};
+      const j=await r.json(); return {ok:true,pos:j[0]?[+j[0].lat,+j[0].lon]:null}; }catch(e){ return {ok:false}; } },
+  openRoute:({url})=>{ if(/^https:\/\/www\.google\.com\/maps\//.test(url)) window.open(url,'_blank','noopener'); } };
+if(!window.klimaCal) window.klimaCal={web:true,
+  call:async({url,body})=>{
+    let t; try{ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}); t=await r.text(); }
+    catch(e){ return {ok:false,error:'Nepodarilo sa pripojiť ku Google. Skontroluj internetové pripojenie.'}; }
+    try{ return JSON.parse(t); }catch(e){ return {ok:false,error:'Skript neodpovedal správne. Skontroluj adresu a či je nasadený s prístupom „Každý“.'}; } } };
+if(!window.klimaMail) window.klimaMail={web:true,
+  getConfig:async()=>({user:S.settings.mailUser||'',hasPass:!!calUrl(),web:true}),
+  setConfig:async()=>({ok:true,cfg:{user:S.settings.mailUser||'',hasPass:!!calUrl(),web:true}}),
+  send:async m=>{
+    if(!calUrl()) return {ok:false,error:'Najprv nastav Google skript (Kalendár montáží → Prepojenie s Google kalendárom).'};
+    if(m.files&&m.files.length) return {ok:false,error:'Prílohy súborov sa z prehliadača neposielajú.'};
+    const r=await window.klimaCal.call({url:calUrl(),body:{token:calToken(),action:'mail_send',to:m.to,cc:m.cc||[],bcc:m.bcc||[],subject:m.subject,text:m.text,fromName:m.fromName||'',filename:m.filename||'',html:m.html||''}});
+    if(r&&r.ok===false&&/Unknown|neznám|action/i.test(r.error||'')) return {ok:false,error:'Google skript treba aktualizovať (Kalendár montáží → Prepojenie → Kopírovať skript, nahradiť a nasadiť novú verziu).'};
+    return r; } };
+
+/* ---- odosielanie mailov (v PC aplikácii cez Gmail, v prehliadači cez Google skript – window.klimaMail dodáva Electron) ---- */
 const MAIL_DEFAULT_FROM='martin.kovac01@gmail.com';
 const CP_FOLLOW_DAYS=5;
 const isoDay = iso => new Date(iso).toLocaleDateString('sv-SE');
@@ -1087,12 +1111,12 @@ async function openMail(o){
     </div>
     <div class="mail-main">
       <div class="mail-set" id="m-set" ${cfg.hasPass?'hidden':''}>
-        <p>Maily odchádzajú z tvojho Gmail účtu. Google na to vyžaduje <b>heslo aplikácie</b> (16 znakov), nie bežné heslo: Google účet → Zabezpečenie → Dvojstupňové overenie → Heslá aplikácií. Heslo sa uloží zašifrované len v tomto počítači.</p>
+        ${cfg.web?'<p>V prehliadači a v mobile maily odchádzajú cez tvoj Google skript (ten istý ako pre kalendár), z tvojho Gmailu. Ak sa mail neodošle, v <b>Kalendár montáží → Prepojenie s Google kalendárom</b> skopíruj skript znova, nahraď ním starý v script.google.com a nasaď novú verziu (povoľ aj prístup ku Gmailu).</p>':`<p>Maily odchádzajú z tvojho Gmail účtu. Google na to vyžaduje <b>heslo aplikácie</b> (16 znakov), nie bežné heslo: Google účet → Zabezpečenie → Dvojstupňové overenie → Heslá aplikácií. Heslo sa uloží zašifrované len v tomto počítači.</p>
         <div class="form-grid">
           <label class="f">Gmail adresa<input type="email" id="m-user" value="${esc(me)}"></label>
           <label class="f">Heslo aplikácie<input type="password" id="m-pass" placeholder="${cfg.hasPass?'uložené – vyplň len pri zmene':'xxxx xxxx xxxx xxxx'}" autocomplete="off"></label>
           <button class="btn" data-m="save-set">Uložiť nastavenie</button>
-        </div>
+        </div>`}
         <label class="mail-chk"><input type="checkbox" id="m-bccself" ${bccSelf?'checked':''}> Posielať mi skrytú kópiu každého mailu</label>
       </div>
       <datalist id="m-emails">${emails}</datalist>
@@ -1143,7 +1167,7 @@ async function mailSend(){
   if(!to.length){ $('#m-to').focus(); return mailErr('Doplň adresu príjemcu do poľa Komu.'); }
   const bad=[...to,...cc,...bcc].find(a=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a));
   if(bad) return mailErr('Neplatná e-mailová adresa: '+bad);
-  if(!MAIL.cfg.hasPass){ $('#m-set').hidden=false; $('#m-pass').focus(); return mailErr('Najprv ulož heslo aplikácie pre Gmail.'); }
+  if(!MAIL.cfg.hasPass){ $('#m-set').hidden=false; if($('#m-pass')) $('#m-pass').focus(); return mailErr(MAIL.cfg.web?'Najprv vlož adresu Google skriptu (Kalendár montáží → Prepojenie s Google kalendárom).':'Najprv ulož heslo aplikácie pre Gmail.'); }
   const btn=$('#m-send'), label=btn.innerHTML;
   MAIL.busy=true; btn.disabled=true; btn.textContent='Odosielam…'; mailErr('');
   let r;
@@ -2130,9 +2154,9 @@ function skNeeds(){
   return S.sklad.items.map(it=>({it,res:c[it.id]||0,need:r3((c[it.id]||0)+(+it.min||0)-it.stock)})).filter(x=>x.need>0&&(x.res>0||+x.it.min>0));
 }
 const skOrderQty=x=>S.skOrder[x.it.id]!==undefined?S.skOrder[x.it.id]:Math.ceil(x.need);
-function skTabKeys(){ const r=Cloud.curRole(), own=skIsOwner(), k=['zoznam']; if(r!=='brigadnik'){ k.push('doklady','objednavky'); if(own||r==='monter') k.push('inventura'); if(own) k.push('objednavka','nastavenie'); } return k; }
+function skTabKeys(){ const r=Cloud.curRole(), own=skIsOwner(), k=['zoznam']; if(r!=='brigadnik'){ k.push('doklady','objednavky'); if(own||r==='monter') k.push('inventura'); if(own) k.push('objednavka','ceny','nastavenie'); } return k; }
 function skTabs(){
-  const n=skNeeds().length, L={zoznam:'Zoznam',doklady:'Doklady',objednavky:'Na objednanie'+(n?' ('+n+')':''),objednavka:'Objednávka (PDF)',inventura:'Inventúra',nastavenie:'Sklady a dodávatelia'};
+  const n=skNeeds().length, L={zoznam:'Zoznam',doklady:'Doklady',objednavky:'Na objednanie'+(n?' ('+n+')':''),objednavka:'Objednávka (PDF)',ceny:'Zmeny cien'+(czUnread()?' ('+czUnread()+')':''),inventura:'Inventúra',nastavenie:'Sklady a dodávatelia'};
   return `<div class="seg" style="flex-wrap:wrap">${skTabKeys().map(k=>`<button data-act="sk-tab" data-tab="${k}" class="${S.skTab===k?'on':''}">${L[k]}</button>`).join('')}</div>`;
 }
 function skOrderBody(){
@@ -2162,7 +2186,7 @@ function viewSkOrder(){
     <div class="tablewrap"><table><thead><tr><th>Položka</th><th class="r">Skladom</th><th class="r">Rezervované</th><th class="r">Min.</th><th class="r">Objednať</th>${own?'<th class="r">Nákup €/MJ</th><th class="r">Spolu</th><th></th>':''}</tr></thead><tbody>${o.rows}</tbody></table></div>
     ${S.skCopy?`<label class="f" style="margin-top:12px">Kopírovanie sa nepodarilo – označ a skopíruj:<textarea readonly onclick="this.select()" style="min-height:110px">${esc(S.skCopy)}</textarea></label>`:''}</section>`;
 }
-function viewSklad(){ if(!skTabKeys().includes(S.skTab)) S.skTab='zoznam'; const t=S.skTab; return t==='objednavky'?viewSkOrder():t==='doklady'?viewDoklady():t==='inventura'?viewInventura():t==='nastavenie'?viewSkSetup():t==='objednavka'?viewSkOd():viewSkladList(); }
+function viewSklad(){ if(!skTabKeys().includes(S.skTab)) S.skTab='zoznam'; const t=S.skTab; return t==='objednavky'?viewSkOrder():t==='doklady'?viewDoklady():t==='inventura'?viewInventura():t==='nastavenie'?viewSkSetup():t==='objednavka'?viewSkOd():t==='ceny'?viewCz():viewSkladList(); }
 async function skReceive(id){
   const x=skNeeds().find(n=>n.it.id===id), it=S.sklad.items.find(i=>i.id===id); if(!it) return;
   const q=x?skOrderQty(x):0; if(!(q>0)){ toast('Zadaj množstvo na prijatie.'); return; }
@@ -2385,7 +2409,7 @@ function viewMapa(){
   const stops=mapStops(S.mapDay), miss=mapItems().filter(i=>geoOf(i.address)===0);
   return head+`<section class="card"><div class="toolbar"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Deň<input type="date" data-map="day" value="${esc(S.mapDay)}" style="width:160px"></label>
       <button class="btn primary" data-act="map-route">${ICON.pin} Otvoriť trasu v Google Mapách</button><span id="map-state" style="color:var(--muted);font-size:12.5px"></span></div>
-    <div id="map" style="height:560px;border-radius:12px;overflow:hidden;background:var(--band)"></div>
+    <div id="map" style="height:min(560px,68vh);border-radius:12px;overflow:hidden;background:var(--band)"></div>
     <p class="hint" style="margin:10px 0 0">Oranžové číslo = zastávka vo vybraný deň v poradí podľa času, zelená = zákazník s ukončenou montážou, modrá = ostatní zákazníci. Trasa začína na adrese firmy z údajov dodávateľa.</p></section>
   <section class="card"><h3>Zastávky ${dfmt(S.mapDay)}</h3>${stops.length?`<ol style="margin:0;padding-left:22px;line-height:1.9">${stops.map(x=>`<li>${x.time?'<b>'+esc(x.time)+'</b> ':''}${esc(x.title)}${x.address?' <span style="color:var(--muted)">· '+esc(x.address)+'</span>':' <span class="badge low">bez adresy</span>'}</li>`).join('')}</ol>`:'<p class="hint" style="margin:0">Na tento deň nie je nič naplánované.</p>'}</section>
   ${miss.length?`<section class="card"><h3>Adresy, ktoré sa na mape nenašli</h3><p class="hint">Skontroluj adresu (ulica, číslo, obec) a potom klikni Skúsiť znova.</p><ul style="margin:0 0 12px;padding-left:20px;line-height:1.8">${miss.map(i=>`<li>${esc(i.name)} <span style="color:var(--muted)">· ${esc(i.address)}</span></li>`).join('')}</ul><button class="btn small" data-act="map-retry">Skúsiť znova</button></section>`:''}`;
@@ -2393,8 +2417,9 @@ function viewMapa(){
 let leafletP=null, mapRun=0;
 function leafletLoad(){
   return leafletP||(leafletP=new Promise((ok,no)=>{
-    const l=document.createElement('link'); l.rel='stylesheet'; l.href='leaflet/leaflet.css'; document.head.appendChild(l);
-    const sc=document.createElement('script'); sc.src='leaflet/leaflet.js'; sc.onload=()=>ok(window.L); sc.onerror=no; document.head.appendChild(sc);
+    const base=window.klimaMap&&window.klimaMap.web?'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/':'leaflet/', ext=base[0]==='h'?'.min':'';
+    const l=document.createElement('link'); l.rel='stylesheet'; l.href=base+'leaflet.css'; document.head.appendChild(l);
+    const sc=document.createElement('script'); sc.src=base+'leaflet'+(ext?'.min':'')+'.js'; sc.onload=()=>ok(window.L); sc.onerror=no; document.head.appendChild(sc);
   }));
 }
 async function mapInit(){
@@ -2499,9 +2524,17 @@ function doPost(e) {
       return odpoved({ ok: true });
     }
 
+    /* ---- mail (z prehliadača a mobilu) ---- */
+    if (d.action === 'mail_send') {
+      const m = { name: d.fromName || '', cc: (d.cc || []).join(','), bcc: (d.bcc || []).join(',') };
+      if (d.html) m.attachments = [Utilities.newBlob(d.html, 'text/html', 'priloha.html').getAs('application/pdf').setName(d.filename || 'priloha.pdf')];
+      GmailApp.sendEmail((d.to || []).join(','), d.subject || '', d.text || '', m);
+      return odpoved({ ok: true });
+    }
+
     /* ---- kalendár ---- */
     const kal = CalendarApp.getDefaultCalendar();
-    if (d.action === 'ping') return odpoved({ ok: true, calendar: kal.getName() });
+    if (d.action === 'ping') return odpoved({ ok: true, calendar: kal.getName(), user: Session.getEffectiveUser().getEmail() });
     const id = zoznam.getProperty(d.uid);
     let udalost = null;
     if (id) { try { udalost = kal.getEventById(id); } catch (x) {} }
@@ -3271,7 +3304,7 @@ function lockShow(){
     <input type="password" id="lock-pin" autocomplete="off" placeholder="PIN">
     <button class="btn primary" type="submit">Odomknúť</button>
     <div class="lock-msg" id="lock-msg"></div>
-    ${window.klimaMail?'<button class="link" type="button" id="lock-forgot">Zabudol som PIN</button>':''}</form>`;
+    ${window.klimaMail&&!window.klimaMail.web?'<button class="link" type="button" id="lock-forgot">Zabudol som PIN</button>':''}</form>`;
   document.body.appendChild(ov);
   const pin=$('#lock-pin'), msg=t=>{ $('#lock-msg').textContent=t; };
   pin.focus();
@@ -3306,7 +3339,7 @@ async function pinSave(off){
 function viewPin(){
   const on=!!S.settings.pinHash, f=(id,l)=>`<label class="f">${l}<input type="password" id="${id}" autocomplete="off"></label>`;
   return `<section class="card" style="max-width:760px"><div class="card-head"><h3>Zámok aplikácie</h3><span class="badge ${on?'ok':'off'}">${on?'Zapnutý':'Vypnutý'}</span></div>
-  <p class="hint">Pri spustení bude aplikácia pýtať PIN. Je to zámok obrazovky: chráni pred cudzím pohľadom, údaje na disku nešifruje. ${window.klimaMail?'Ak PIN zabudneš, aplikácia pošle kód na jeho zrušenie na tvoj Gmail – treba mať nastavené odosielanie mailov.':'V prehliadači sa zabudnutý PIN nedá obnoviť.'}</p>
+  <p class="hint">Pri spustení bude aplikácia pýtať PIN. Je to zámok obrazovky: chráni pred cudzím pohľadom, údaje na disku nešifruje. ${window.klimaMail&&!window.klimaMail.web?'Ak PIN zabudneš, aplikácia pošle kód na jeho zrušenie na tvoj Gmail – treba mať nastavené odosielanie mailov.':'V prehliadači sa zabudnutý PIN nedá obnoviť.'}</p>
   <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${on?f('pin-cur','Aktuálny PIN'):''}${f('pin-new',on?'Nový PIN':'PIN (aspoň 4 znaky)')}${f('pin-new2',on?'Nový PIN znova':'PIN znova')}</div>
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary" data-act="pin-save">${on?'Zmeniť PIN':'Zapnúť zámok'}</button>${on?'<button class="btn ghost danger" data-act="pin-off">Vypnúť zámok</button>':''}</div></section>`;
 }
@@ -3710,31 +3743,79 @@ function imCounts(P){
   for(const p of P.plan){ if(p.act==='skip') c.skip++; else c.on++; if(p.kind==='new'&&p.act!=='skip') c.new++; if(p.kind==='link') c.link++; if(p.kind==='upd'){ if(imChg(p)) c.chg++; else c.same++; } }
   return c;
 }
-function imApply(){
-  const P=S.cim; if(!P) return;
+function imRun(P,o){
+  o=o||{};
   let sup=imSupplier(P.sup);
   if(!sup){ sup={id:'d-'+uid(),name:P.sup.trim(),phone:'',email:'',note:''}; S.sklad.suppliers=S.sklad.suppliers||[]; S.sklad.suppliers.push(sup); }
-  const t=today(); let nNew=0,nUpd=0,nPrice=0; const newIds=[];
+  const t=today(); let nNew=0,nUpd=0,nPrice=0; const newIds=[], changes=[];
   for(const p of P.plan){
-    if(p.act==='skip'||!(p.r.price>0)) continue; const r=p.r;
+    if(p.act==='skip'||!(p.r.price>0)||(o.auto&&p.kind==='link')) continue; const r=p.r;
     if(p.act==='new'||!p.it){
       S.sklad.items.push({id:'s-'+uid(),name:r.name,unit:r.unit,cat:r.cat,buy:r.price,sell:0,vat:r.vat||23,stock:0,min:0,spec:'',slot:'',supplierId:sup.id,scode:r.sku,skat:r.kat,curl:r.url,avail:r.avail,availAt:t,buyAt:t,buyLog:[{d:t,buy:r.price}]}); nNew++; newIds.push(S.sklad.items[S.sklad.items.length-1].id);
     }else{
       const it=p.it; it.scode=r.sku; if(!it.supplierId) it.supplierId=sup.id; if(r.vat) it.vat=r.vat; it.curl=r.url; it.avail=r.avail; it.availAt=t;
-      if(imChg(p)||!(it.buyLog||[]).length){ it.buyLog=[{d:t,buy:r.price}].concat(it.buyLog||[]).slice(0,40); if(imChg(p)) nPrice++; it.buy=r.price; it.buyAt=t; }
+      if(imChg(p)||!(it.buyLog||[]).length){ if(imChg(p)&&+it.buy>0) changes.push({sid:it.id,name:it.name,scode:r.sku,o:+it.buy,n:r.price}); it.buyLog=[{d:t,buy:r.price}].concat(it.buyLog||[]).slice(0,40); if(imChg(p)) nPrice++; it.buy=r.price; it.buyAt=t; }
       nUpd++;
     }
   }
   if(P.shop) sup.lastSync=new Date().toISOString();
-  const as=skAutoSlot(newIds);
-  S.cim=null; saveSklad(); renderView();
-  toast(`Import hotový: ${nNew} nových položiek (zaradených ${as.n}), ${nUpd} aktualizovaných (zmena ceny: ${nPrice}).`);
+  return {sup,nNew,nUpd,nPrice,newIds,changes};
+}
+async function czRecord(r,seen){
+  if(!r.changes.length&&(seen||!r.nNew)) return null;
+  const ts=Date.now(), doc={id:'cz-'+ts,ts,sup:r.sup.name,changes:r.changes.slice(0,400),nNew:r.nNew,seen:!!seen};
+  S.cenyzmeny.unshift(doc); await persist('cenyzmeny/'+doc.id,doc);
+  while(S.cenyzmeny.length>60){ const o=S.cenyzmeny.pop(); Store.del('cenyzmeny/'+o.id).catch(()=>{}); }
+  return doc;
+}
+function imApply(){
+  const P=S.cim; if(!P) return;
+  const r=imRun(P), as=skAutoSlot(r.newIds);
+  S.cim=null; saveSklad(); czRecord(r,true); renderView();
+  toast(`Import hotový: ${r.nNew} nových položiek (zaradených ${as.n}), ${r.nUpd} aktualizovaných (zmena ceny: ${r.nPrice}).`);
+}
+/* ---- cenový strážca: denná automatická kontrola cien dodávateľa (len aplikácia pre PC) ---- */
+const imMapShop=rows=>rows.filter(x=>x.sku&&x.bez>0).map(x=>{ const v=x.bez>0&&x.dph>x.bez?Math.round((x.dph/x.bez-1)*100):null, mj=String(x.mj||'ks').toLowerCase();
+  return {sku:x.sku,name:x.name,price:x.bez,vat:[5,19,23].includes(v)?v:null,unit:IM_UNIT[mj]||mj,avail:x.avail,kat:x.kat,url:x.url,cat:/^(klimatizacie|tepelne-cerpadla|rekuperacia)/.test(x.kat)?'Zariadenie':'Materiál'}; });
+let shopAutoBusy=false, shopNagged=false;
+function czNotify(doc){
+  const up=doc.changes.filter(c=>c.n>c.o).length, dn=doc.changes.length-up;
+  const msg=`Cenník ${doc.sup}: ${doc.changes.length} zmien cien (${up} drahšie, ${dn} lacnejšie)`+(doc.nNew?`, ${doc.nNew} nových položiek`:'');
+  toast(msg,'Zobraziť',()=>{ S.module='sklad'; S.skTab='ceny'; location.hash='#sklad-materialu'; renderAll(); });
+  try{ new Notification('Klima Office – zmena cien',{body:msg}); }catch(e){}
+}
+async function shopAuto(force){
+  if(!window.klimaShop||shopAutoBusy||S.cimBusy||!S.loaded||!skIsOwner()||S.settings.shopAuto===false) return;
+  const sp=imSupplier(IM_SHOP); if(!sp||!sp.lastSync) return;
+  const last=S.settings.shopLastAuto?Date.parse(S.settings.shopLastAuto):0; if(!force&&Date.now()-last<20*3600e3) return;
+  shopAutoBusy=true;
+  try{
+    const r=await klimaShop.update({silent:true});
+    if(r&&r.needLogin){ if(!shopNagged){ shopNagged=true; toast('Denná kontrola cien: prihlás sa do e-shopu (Sklad → Sklady a dodávatelia → Aktualizovať cenník).'); } return; }
+    if(!r||!r.ok||r.rows.length<100) return;
+    const P=imPlan(imMapShop(r.rows),IM_SHOP); P.shop=true; const res=imRun(P,{auto:true});
+    S.settings.shopLastAuto=new Date().toISOString(); saveSettings(); skAutoSlot(res.newIds); saveSklad();
+    const doc=await czRecord(res,false); if(doc) czNotify(doc);
+    if(S.module==='sklad') renderView();
+  }catch(e){} finally{ shopAutoBusy=false; }
+}
+const czUnread=()=>(S.cenyzmeny||[]).filter(d=>!d.seen).length;
+function viewCz(){
+  const L=(S.cenyzmeny||[]).slice(0,20), fmt=ts=>new Date(ts).toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const open=S.quotes.filter(q=>cpState(q)==='odoslana');
+  const blocks=L.map((d,i)=>{
+    const rows=d.changes.map(c=>{ const it=S.sklad.items.find(x=>x.id===c.sid), vt=it?skVat(it):23, pc=c.o?(c.n-c.o)/c.o*100:0; return {c,vt,pc,q:open.filter(q=>(q.items||[]).some(x=>x.stockId===c.sid)).length,st:it?it.stock:0}; }).sort((a,b)=>Math.abs(b.pc)-Math.abs(a.pc));
+    return `<details ${i===0?'open':''} style="margin:0 0 12px"><summary style="cursor:pointer;padding:8px 0"><b>${fmt(d.ts)}</b> · ${esc(d.sup)} · ${d.changes.length} zmien cien${d.nNew?`, ${d.nNew} nových položiek`:''} ${d.seen?'':'<span class="badge low">nové</span>'}</summary>
+      ${rows.length?`<div class="tablewrap"><table><thead><tr><th>Položka</th><th>Kód</th><th class="r">Predtým s DPH</th><th class="r">Teraz s DPH</th><th class="r">Zmena</th><th class="r">Skladom</th><th class="r">Čakajúce ponuky</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.c.name)}</td><td>${esc(r.c.scode||'')}</td><td class="num">${eur(skGross(r.c.o,r.vt))}</td><td class="num"><b>${eur(skGross(r.c.n,r.vt))}</b></td><td class="num" style="color:${r.pc>0?'var(--bad)':'var(--good,#16a34a)'};font-weight:650">${r.pc>0?'+':''}${r.pc.toFixed(1).replace('.',',')} %</td><td class="num">${fq(r.st)}</td><td class="num">${r.q||'–'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Len nové položky, žiadna zmena cien.</p>'}</details>`; }).join('');
+  return `<div class="page-head"><div><h1>Sklad materiálu</h1><p>Zmeny nákupných cien zistené pri kontrole e-shopu dodávateľa. „Čakajúce ponuky“ sú odoslané ponuky bez odpovede, v ktorých je táto položka.</p></div><div>${skTabs()}</div></div>
+  <section class="card"><div class="card-head"><h3>Zmeny cien</h3><button class="btn small" data-act="x-cz-seen" ${czUnread()?'':'disabled'}>Označiť ako prečítané</button></div>${blocks||'<p class="hint" style="margin:0">Zatiaľ nebola zistená žiadna zmena cien. Kontrola beží raz denne, kým je aplikácia zapnutá.</p>'}</section>`;
 }
 function imCard(){
   const sups=(S.sklad.suppliers||[]).map(s=>`<option value="${esc(s.name)}">`).join('');
   const P=S.cim;
   const sp=imSupplier(IM_SHOP), sync=sp&&sp.lastSync?new Date(sp.lastSync).toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   let body=(window.klimaShop?`<div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="x-im-shop" ${S.cimBusy?'disabled':''}>Aktualizovať cenník – ${esc(IM_SHOP)}</button><span class="hint" id="im-prog" style="margin:0">${S.cimBusy?'Pracujem…':(sync?'Naposledy aktualizované: '+sync:'')}</span></div>
+    <label class="mail-chk" style="margin-top:10px;display:flex;gap:8px;align-items:center"><input type="checkbox" data-xf="im.auto" ${S.settings.shopAuto===false?'':'checked'}> Automatická denná kontrola cien (kým je aplikácia zapnutá). Pri zmene ceny dostaneš upozornenie.</label>
     <p class="hint" style="margin:8px 0 0">Aplikácia prejde e-shop, aktualizuje nákupné ceny a dostupnosť, nové položky vytvorí so stavom 0 a stav existujúcich položiek nemení. Ak nie si prihlásený, otvorí sa okno e-shopu – prihlásiš sa sám, heslo aplikácia nevidí ani neukladá.</p></div>`:`<p class="hint">Automatická aktualizácia z e-shopu je dostupná len v aplikácii pre PC. Tu môžeš nahrať súbor ručne.</p>`)+`<p class="hint">Alebo nahraj súbor s cenníkom dodávateľa (stĺpce <b>sku, nazov, cena_bez_dph</b>, voliteľne mj, dostupnost, kategoria, url; oddelené tabulátorom, bodkočiarkou alebo čiarkou). Položky sa spárujú podľa kódu dodávateľa. Pri opakovanom importe sa len aktualizujú ceny a dostupnosť a zmena ceny sa zapíše do histórie. Cena s DPH sa dopočíta so sadzbou DPH položky (23 %, ak súbor obsahuje aj cena_s_dph, zoberie sa z neho). Nové položky vzniknú so stavom 0 a predajnou cenou 0.</p>
     <div class="toolbar" style="margin-bottom:10px"><label class="f" style="margin:0">Dodávateľ<input type="text" list="im-sups" data-xf="im.sup" value="${esc(P?P.sup:'Klíma pre Teba')}" style="max-width:240px"></label><datalist id="im-sups">${sups}</datalist>
     <label class="btn" style="margin:0;cursor:pointer">Vybrať súbor<input type="file" accept=".tsv,.csv,.txt,text/*" data-xf="im.file" style="display:none"></label></div>`;
@@ -3839,6 +3920,7 @@ view.addEventListener('change',e=>{
   const el=e.target, k=el.dataset&&el.dataset.xf; if(!k||!k.startsWith('im.')) return;
   if(k==='im.file'){ if(el.files&&el.files[0]) imFile(el.files[0]); el.value=''; }
   else if(k==='im.sup'){ if(S.cim){ const rows=S.cim.plan.map(p=>p.r); S.cim=imPlan(rows,el.value.trim()||'Klíma pre Teba'); renderView(); } }
+  else if(k==='im.auto'){ S.settings.shopAuto=el.checked; saveSettings(); }
   else if(k==='im.act'){ const p=S.cim.plan[+el.closest('tr').dataset.i]; p.act=el.value; renderView(); }
 });
 view.addEventListener('input',e=>{ const el=e.target; if(el.dataset&&el.dataset.xf==='im.q'){ S.cimQ=el.value; imRefresh(); } });
@@ -3944,13 +4026,15 @@ view.addEventListener('click',e=>{
   else if(a==='x-od-mail') odMail();
 });
 
+view.addEventListener('click',e=>{ const b=e.target.closest('[data-act="x-cz-seen"]'); if(!b) return; for(const d of S.cenyzmeny) if(!d.seen){ d.seen=true; persist('cenyzmeny/'+d.id,d); } renderView(); });
+
 /* ============ štart ============ */
 async function boot(){
   routeFromHash(); renderAll();
   await Store.init(); await Cloud.start();
   try{
-    const [cat,set,dr,sk,qs,ms,nr,cu,ev,ex,cs,dk]=await Promise.all([Store.get('app/catalog'),Store.get('app/settings'),Store.get('app/draft'),Store.get('app/sklad'),Store.list('quotes'),Store.list('montaze'),Store.get('app/naradie'),Store.list('customers'),Store.list('events'),Store.list('expenses'),Store.list('cases'),Store.list('doklady')]);
-    S.doklady=dk||[]; S.customers=cu||[]; S.events=ev||[]; S.expenses=ex||[]; S.cases=cs||[];
+    const [cat,set,dr,sk,qs,ms,nr,cu,ev,ex,cs,dk,cz]=await Promise.all([Store.get('app/catalog'),Store.get('app/settings'),Store.get('app/draft'),Store.get('app/sklad'),Store.list('quotes'),Store.list('montaze'),Store.get('app/naradie'),Store.list('customers'),Store.list('events'),Store.list('expenses'),Store.list('cases'),Store.list('doklady'),Store.list('cenyzmeny')]);
+    S.doklady=dk||[]; S.cenyzmeny=(cz||[]).sort((a,b)=>b.ts-a.ts); S.customers=cu||[]; S.events=ev||[]; S.expenses=ex||[]; S.cases=cs||[];
     if(nr&&Array.isArray(nr.items)) S.tools={items:nr.items,log:nr.log||[]};
     S.quotes=(qs||[]).map(d=>Object.assign(d,{status:cpStatus(d)})); S.montaze=ms||[];
     if(sk&&Array.isArray(sk.items)) S.sklad=skMake(sk);
@@ -3966,6 +4050,7 @@ async function boot(){
   if(window.klimaBackup){ try{ S.bk=await window.klimaBackup.getConfig(); await autoBackup(); setInterval(()=>autoBackup(),3600e3); }catch(e){} renderView(); }
   await unlocked;
   shareCheckSoon();
+  setTimeout(()=>shopAuto(),15000); setInterval(()=>shopAuto(),30*60e3);
   const nf=S.quotes.filter(cpNeedsFollow).length;
   if(nf) toast((nf===1?'1 ponuka čaká':nf<5?nf+' ponuky čakajú':nf+' ponúk čaká')+` na odpoveď dlhšie ako ${CP_FOLLOW_DAYS} dní.`,'Zobraziť',()=>{ S.moId=null; S.cpTab='cp'; S.cpFilter='follow'; S.module='cp'; location.hash='#evidencia-cp'; renderAll(); });
 }
