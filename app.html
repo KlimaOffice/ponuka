@@ -212,7 +212,7 @@ td select{padding:7px 9px}
 .sum-int h4 svg.i{width:14px;height:14px}
 .kv{display:flex;justify-content:space-between;padding:4px 0;font-variant-numeric:tabular-nums}
 .kv span:first-child{color:var(--muted)}
-.kv b{font-weight:650}
+.kv b{font-weight:650;white-space:nowrap}
 .kv.pr b{color:var(--good);font-size:17px}
 .actions{display:grid;gap:9px}
 .numtag{font-size:12px;color:var(--muted);margin-top:8px}
@@ -289,7 +289,8 @@ td select{padding:7px 9px}
 
 @media (max-width:1120px){
   .quote-grid{grid-template-columns:1fr}
-  .summary{position:static;order:-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .summary{position:static;order:-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .summary>*{min-width:0}
   .summary .sum-hero,.summary .sum-int{margin:0}
   .summary .actions{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}
 }
@@ -301,8 +302,8 @@ td select{padding:7px 9px}
   .nav a span{display:none}
   .nav a.active::before{display:none}
   main{padding:18px 14px 50px}
-  .form-grid{grid-template-columns:1fr}
-  .summary{grid-template-columns:1fr}
+  .form-grid,.form-grid[style]{grid-template-columns:minmax(0,1fr)!important}
+  .summary{grid-template-columns:minmax(0,1fr)}
   .summary .actions{grid-template-columns:1fr}
 }
 @media (max-width:860px){
