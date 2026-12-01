@@ -91,6 +91,8 @@ a.btn{color:inherit;text-decoration:none}
 /* tables */
 .tablewrap{overflow-x:auto;margin:0 -6px;padding:0 6px}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+thead tr.fr th{padding:4px 6px 8px;text-transform:none;letter-spacing:0;font-weight:400}
+tr.fr input,tr.fr select{width:100%;min-width:84px;padding:5px 7px;font-size:12.5px;border-radius:8px}
 thead th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th.r,td.r{text-align:right}
 td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -712,7 +714,7 @@ const S = {
   tools:{items:[],log:[]}, tlFilter:'all', tlQuery:'', tlOpen:null,
   mjAll:false,
   audit:{rows:null,loading:false,err:'',q:'',user:'',col:''},
-  quotes:[], montaze:[], cpTab:'cp', cpFilter:'all', cpQuery:'', moId:null
+  quotes:[], montaze:[], cpTab:'cp', cpFilter:'all', cpQuery:'', cpCol:{}, moQ:'', moCol:{}, moId:null
 };
 const newQuote = () => ({id:null,number:null,date:today(),customer:{name:'',phone:'',email:'',address:''},note:'',lines:{},custom:[],status:'odoslana',validUntil:'',statusNote:'',createdAt:null,sentAt:'',sentTo:'',remindedAt:'',sharedAt:'',shareId:'',shareVia:'',approvedAt:'',rejectedAt:'',shareNotes:[],variants:[],acceptedVar:''});
 let Q = newQuote();
@@ -2393,6 +2395,9 @@ function mapStops(day){
 function mapItems(){
   const stops=mapStops(S.mapDay).filter(s=>s.address), no=a=>stops.findIndex(s=>geoKey(s.address)===geoKey(a))+1;
   const items=custList().filter(c=>(c.address||'').trim()).map(c=>({name:c.name,address:c.address.trim(),phone:c.phone,done:c.montaze.some(m=>m.status==='hotova'),no:no(c.address)}));
+  /* zákazník s viacerými montážami na rôznych adresách: každá montáž má na mape svoj bod */
+  custList().forEach(c=>c.montaze.forEach(m=>{ const ad=((m.customer&&m.customer.address)||'').trim(); if(!ad||items.some(x=>geoKey(x.address)===geoKey(ad))) return;
+    items.push({name:c.name+' (montáž)',address:ad,phone:c.phone,done:m.status==='hotova',no:no(ad)}); }));
   stops.forEach((s,i)=>{ if(!items.some(x=>geoKey(x.address)===geoKey(s.address))) items.push({name:s.title,address:s.address,phone:'',done:false,no:i+1}); });
   return items;
 }
@@ -2770,12 +2775,27 @@ function viewCP(){
     <div class="seg">${Cloud.curRole()==='brigadnik'?'':tab('cp','Cenové ponuky')}${tab('mont','Montáže')}</div></div>`
     + (S.moId&&curMo() ? viewProtocol() : S.cpTab==='cp' ? viewCpList() : viewMontaze());
 }
+const fcTxt=(v)=>String(v||'').toLowerCase();
+const fcMonths=(arr)=>[...new Set(arr.filter(Boolean).map(x=>String(x).slice(0,7)))].sort().reverse();
+const fcMonthLbl=ym=>MON_L[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
+const fcMonthSel=(attr,key,cur,months)=>`<select ${attr}="${key}"><option value="">Všetky</option>${months.map(m=>`<option value="${m}" ${cur===m?'selected':''}>${fcMonthLbl(m)}</option>`).join('')}</select>`;
+const fcTxtIn=(attr,key,cur)=>`<input type="text" ${attr}="${key}" value="${esc(cur||'')}" placeholder="Filter…">`;
+function cpPass(d){
+  const q=S.cpQuery.trim().toLowerCase(), c=S.cpCol, cu=d.customer||{};
+  if(q && !fcTxt([d.number,cu.name,cu.address,cu.phone,cu.email,d.statusNote,String(d.totals?.total||'').replace('.',',')].join(' ')).includes(q)) return false;
+  if(c.num && !fcTxt(d.number).includes(c.num.toLowerCase())) return false;
+  if(c.cust && !fcTxt([cu.name,cu.address,cu.phone,cu.email].join(' ')).includes(c.cust.toLowerCase())) return false;
+  if(c.date && String(d.date||'').slice(0,7)!==c.date) return false;
+  if(c.valid && String(cpEff(d)||'').slice(0,7)!==c.valid) return false;
+  const t=d.totals?.total||0, mn=parseFloat(String(c.pmin||'').replace(',','.')), mx=parseFloat(String(c.pmax||'').replace(',','.'));
+  if(!isNaN(mn)&&t<mn) return false; if(!isNaN(mx)&&t>mx) return false;
+  if(c.note && !fcTxt(d.statusNote).includes(c.note.toLowerCase())) return false;
+  return S.cpFilter==='all' || (S.cpFilter==='follow' ? cpNeedsFollow(d) : cpState(d)===S.cpFilter);
+}
+const cpActive=()=>!!(S.cpQuery.trim()||S.cpFilter!=='all'||Object.values(S.cpCol).some(Boolean));
 function cpRows(){
-  const q=S.cpQuery.trim().toLowerCase();
-  const list=S.quotes.filter(d=>{
-    if(q && !((d.number||'')+' '+(d.customer?.name||'')+' '+(d.customer?.address||'')+' '+(d.statusNote||'')).toLowerCase().includes(q)) return false;
-    return S.cpFilter==='all' || (S.cpFilter==='follow' ? cpNeedsFollow(d) : cpState(d)===S.cpFilter);
-  }).sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));
+  const list=S.quotes.filter(cpPass).sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));
+  const cnt=$('#cp-cnt'); if(cnt) cnt.textContent=cpActive()?`Zobrazených ${list.length} z ${S.quotes.length}`:'';
   if(!list.length) return `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:34px">${S.quotes.length?'Nič nezodpovedá filtru.':'Zatiaľ nemáš uloženú žiadnu ponuku. Vytvor ju v module Nová klimatizácia a ulož tlačidlom „Uložiť ponuku“.'}</td></tr>`;
   return list.map(d=>{
     const st=cpState(d), pill=CP_PILL[st], dl=cpDaysLeft(d);
@@ -2806,9 +2826,13 @@ function viewCpList(){
   const card=(l,k)=>{ const a=by(k); return `<div class="stat"><small>${l}</small><b>${a.length}</b><span>${eur(sum(a))}</span></div>`; };
   const chip=(v,l,n)=>`<button data-act="cp-filter" data-v="${v}" class="${S.cpFilter===v?'on':''}">${l}${n!==undefined?' ('+n+')':''}</button>`;
   return `<div class="stats">${card('Čaká na odpoveď','odoslana')}${card('Platnosť vypršala','prepadla')}${card('Prijaté','prijata')}</div>
-  <section class="card"><div class="toolbar"><input type="text" id="cp-q" class="grow" placeholder="Hľadať podľa čísla, mena, adresy…" value="${esc(S.cpQuery)}" style="max-width:340px">
-    <div class="seg">${chip('all','Všetky')}${chip('odoslana','Čakajúce',by('odoslana').length)}${chip('follow','Na pripomenutie',S.quotes.filter(cpNeedsFollow).length)}${chip('prepadla','Prepadnuté',by('prepadla').length)}${chip('prijata','Prijaté')}${chip('zamietnuta','Zamietnuté')}</div>${nfu&&window.klimaMail?`<button class="btn primary" data-act="cp-follow-all">${ICON.mail} Poslať pripomienky (${nfu})</button>`:''}</div>
-    <div class="tablewrap"><table><thead><tr><th>Číslo</th><th>Zákazník</th><th>Dátum</th><th>Platná do</th><th class="r">Cena spolu</th><th>Stav</th><th>Poznámka</th><th></th></tr></thead>
+  <section class="card"><div class="toolbar"><input type="text" id="cp-q" class="grow" placeholder="Hľadať podľa čísla, mena, telefónu, adresy, poznámky…" value="${esc(S.cpQuery)}" style="max-width:340px">
+    <div class="seg">${chip('all','Všetky')}${chip('odoslana','Čakajúce',by('odoslana').length)}${chip('follow','Na pripomenutie',S.quotes.filter(cpNeedsFollow).length)}${chip('prepadla','Prepadnuté',by('prepadla').length)}${chip('prijata','Prijaté')}${chip('zamietnuta','Zamietnuté')}</div><span id="cp-cnt" style="color:var(--muted);font-size:12.5px"></span><button class="btn small ghost" data-act="cp-clear" ${cpActive()?'':'hidden'} id="cp-clear">Zrušiť filtre</button>${nfu&&window.klimaMail?`<button class="btn primary" data-act="cp-follow-all">${ICON.mail} Poslať pripomienky (${nfu})</button>`:''}</div>
+    <div class="tablewrap"><table><thead><tr><th>Číslo</th><th>Zákazník</th><th>Dátum</th><th>Platná do</th><th class="r">Cena spolu</th><th>Stav</th><th>Poznámka</th><th></th></tr>
+    <tr class="fr"><th>${fcTxtIn('data-cf','num',S.cpCol.num)}</th><th>${fcTxtIn('data-cf','cust',S.cpCol.cust)}</th><th>${fcMonthSel('data-cf','date',S.cpCol.date,fcMonths(S.quotes.map(d=>d.date)))}</th><th>${fcMonthSel('data-cf','valid',S.cpCol.valid,fcMonths(S.quotes.map(d=>cpEff(d))))}</th>
+      <th><div style="display:flex;gap:4px"><input type="text" inputmode="decimal" data-cf="pmin" value="${esc(S.cpCol.pmin||'')}" placeholder="od" style="min-width:56px"><input type="text" inputmode="decimal" data-cf="pmax" value="${esc(S.cpCol.pmax||'')}" placeholder="do" style="min-width:56px"></div></th>
+      <th><select data-cf="stav"><option value="all">Všetky</option>${[['odoslana','Čakajúce'],['follow','Na pripomenutie'],['prepadla','Prepadnuté'],['prijata','Prijaté'],['zamietnuta','Zamietnuté']].map(x=>`<option value="${x[0]}" ${S.cpFilter===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></th>
+      <th>${fcTxtIn('data-cf','note',S.cpCol.note)}</th><th></th></tr></thead>
     <tbody id="cp-body">${cpRows()}</tbody></table></div></section>`;
 }
 async function cpSave(d){ await persist('quotes/'+d.id,d); }
@@ -2857,16 +2881,39 @@ async function cpMont(d){
   if(!m){ m=moFromQuote(d); S.montaze.push(m); await persist('montaze/'+m.id,m); toast('Montáž vytvorená z ponuky č. '+d.number+'.'); }
   S.cpTab='mont'; S.moId=m.id; renderView();
 }
-function viewMontaze(){
-  const rows=S.montaze.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).map(m=>{
+function moPass(m){
+  const q=S.moQ.trim().toLowerCase(), c=S.moCol, cu=m.customer||{}, done=(m.service||[]).filter(x=>x.date).length;
+  if(q && !fcTxt([m.number,cu.name,cu.address,cu.phone,cu.email,m.indoorModel,m.outdoorModel,m.indoorSerial,m.outdoorSerial,m.notes,m.worker].join(' ')).includes(q)) return false;
+  if(c.num && !fcTxt(m.number).includes(c.num.toLowerCase())) return false;
+  if(c.cust && !fcTxt([cu.name,cu.address,cu.phone].join(' ')).includes(c.cust.toLowerCase())) return false;
+  if(c.date && String(m.startDate||m.plannedDate||'').slice(0,7)!==c.date) return false;
+  if(c.stav==='hotova' && m.status!=='hotova') return false;
+  if(c.stav==='roz' && m.status==='hotova') return false;
+  if(c.serv==='0' && done!==0) return false;
+  if(c.serv==='run' && !(done>0&&done<10)) return false;
+  if(c.serv==='10' && done<10) return false;
+  return true;
+}
+const moActive=()=>!!(S.moQ.trim()||Object.values(S.moCol).some(Boolean));
+function moRows(){
+  const all=S.montaze.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')), list=all.filter(moPass);
+  const cnt=$('#mo-cnt'); if(cnt) cnt.textContent=moActive()?`Zobrazených ${list.length} z ${all.length}`:'';
+  const rows=list.map(m=>{
     const done=m.service.filter(s=>s.date).length, hot=m.status==='hotova';
     return `<tr data-mid="${esc(m.id)}"><td><b>${esc(m.number||'–')}</b></td><td class="cust">${esc(m.customer.name||'–')}<small>${esc(m.customer.address||'')}</small></td>
       <td>${m.startDate?dfmt(m.startDate):(m.plannedDate?'plán '+dfmt(m.plannedDate):'–')}</td><td><span class="badge ${hot?'ok':'wait'}">${hot?'Ukončená':'Rozpracovaná'}</span></td>
       <td>${done} / 10</td>
       <td><div class="rowact"><button class="btn small" data-act="mo-open">Otvoriť protokol</button><button class="btn small ghost" data-act="mo-dl" title="Stiahnuť protokol">${ICON.dl}</button><button class="x" data-act="mo-del" title="Odstrániť">${ICON.trash}</button></div></td></tr>`;
-  }).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:34px">Zatiaľ žiadna montáž. Vytvoríš ju tlačidlom „Vytvoriť montáž“ pri prijatej ponuke, alebo prázdnu tlačidlom hore.</td></tr>`;
+  }).join('');
+  return rows || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:34px">${all.length?'Nič nezodpovedá filtru.':'Zatiaľ žiadna montáž. Vytvoríš ju tlačidlom „Vytvoriť montáž“ pri prijatej ponuke, alebo prázdnu tlačidlom hore.'}</td></tr>`;
+}
+function viewMontaze(){
+  const c=S.moCol, sel=(k,opts)=>`<select data-mf="${k}">${opts.map(o=>`<option value="${o[0]}" ${(c[k]||'')===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`;
   return `<section class="card"><div class="card-head"><h3>Montáže a protokoly</h3><button class="btn primary small" data-act="mo-new">${ICON.plus} Nová montáž</button></div>
-    <div class="tablewrap"><table><thead><tr><th>Zákazka</th><th>Zákazník</th><th>Spustenie dňa</th><th>Stav</th><th>Servisné prehliadky</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <div class="toolbar"><input type="text" id="mo-q" class="grow" placeholder="Hľadať podľa zákazky, mena, adresy, telefónu, modelu, výrobného čísla…" value="${esc(S.moQ)}" style="max-width:420px"><span id="mo-cnt" style="color:var(--muted);font-size:12.5px"></span><button class="btn small ghost" data-act="mo-clear" id="mo-clear" ${moActive()?'':'hidden'}>Zrušiť filtre</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Zákazka</th><th>Zákazník</th><th>Spustenie dňa</th><th>Stav</th><th>Servisné prehliadky</th><th></th></tr>
+    <tr class="fr"><th>${fcTxtIn('data-mf','num',c.num)}</th><th>${fcTxtIn('data-mf','cust',c.cust)}</th><th>${fcMonthSel('data-mf','date',c.date,fcMonths(S.montaze.map(m=>m.startDate||m.plannedDate)))}</th>
+      <th>${sel('stav',[['','Všetky'],['roz','Rozpracovaná'],['hotova','Ukončená']])}</th><th>${sel('serv',[['','Všetky'],['0','Žiadna'],['run','Prebiehajú'],['10','Všetky hotové']])}</th><th></th></tr></thead><tbody id="mo-body">${moRows()}</tbody></table></div></section>`;
 }
 function moDeductList(m){
   const d=S.quotes.find(q=>q.id===m.quoteId); if(!d) return [];
@@ -3070,7 +3117,10 @@ view.addEventListener('input',e=>{
   } else if(el.dataset.f){ if(el.tagName!=='SELECT') lineInput(el); }
   else if(el.dataset.sf){ if(el.dataset.sf!=='stock'&&el.tagName!=='SELECT') skInput(el); }
   else if(el.id==='sk-q'){ S.skQuery=el.value; S.skLimit=100; clearTimeout(skQT); skQT=setTimeout(()=>{ const b=$('#sk-body'); if(b) b.innerHTML=skRows(); },140); }
-  else if(el.id==='cp-q'){ S.cpQuery=el.value; $('#cp-body').innerHTML=cpRows(); }
+  else if(el.id==='cp-q'){ S.cpQuery=el.value; $('#cp-body').innerHTML=cpRows(); $('#cp-clear').hidden=!cpActive(); }
+  else if(el.dataset.cf){ const k=el.dataset.cf; if(k==='stav') S.cpFilter=el.value; else S.cpCol[k]=el.value; $('#cp-body').innerHTML=cpRows(); $('#cp-clear').hidden=!cpActive(); if(k==='stav') document.querySelectorAll('[data-act="cp-filter"]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.cpFilter)); }
+  else if(el.id==='mo-q'){ S.moQ=el.value; $('#mo-body').innerHTML=moRows(); $('#mo-clear').hidden=!moActive(); }
+  else if(el.dataset.mf){ S.moCol[el.dataset.mf]=el.value; $('#mo-body').innerHTML=moRows(); $('#mo-clear').hidden=!moActive(); }
   else if(el.dataset.cu){ const key=el.closest('tr').dataset.ckey, s=custEnsure(key); s[el.dataset.cu]=el.value; saveCuDeb(s); }
   else if(el.id==='cu-q'){ S.cuQuery=el.value; $('#cu-body').innerHTML=cuRows(); }
   else if(el.dataset.ev){ S.evForm[el.dataset.ev]=el.value; }
@@ -3212,6 +3262,8 @@ view.addEventListener('click',e=>{
   else if(act==='ob-basis'){ S.obBasis=b.dataset.v; renderView(); }
   else if(act==='cptab'){ S.cpTab=b.dataset.tab; S.moId=null; renderView(); }
   else if(act==='cp-filter'){ S.cpFilter=b.dataset.v; renderView(); }
+  else if(act==='cp-clear'){ S.cpQuery=''; S.cpFilter='all'; S.cpCol={}; renderView(); }
+  else if(act==='mo-clear'){ S.moQ=''; S.moCol={}; renderView(); }
   else if(act.startsWith('cp-')&&b.closest('tr')){ const d=S.quotes.find(x=>x.id===b.closest('tr').dataset.qid); if(d){ if(act==='cp-edit') cpEdit(d); else if(act==='cp-copy') cpCopy(d); else if(act==='cp-extend') cpExtend(d); else if(act==='cp-mont') cpMont(d); else if(act==='cp-del') cpDelete(d); } }
   else if(act==='mo-new'){ const m=newMontaz(); S.montaze.push(m); persist('montaze/'+m.id,m); S.moId=m.id; renderView(); }
   else if(act==='mo-back'){ S.moId=null; renderView(); }
