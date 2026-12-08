@@ -1018,6 +1018,14 @@ body.offline #offpill{transform:translate(-50%,0)}
 @media (max-width:860px){#fab{transition:transform .35s var(--ease),opacity .25s}body.scrolldn #fab:not(:has(#fab-menu:not([hidden]))){transform:translateY(120px);opacity:0;pointer-events:none}}
 /* prázdny riadok v širokých tabuľkách: text vľavo, aby nebol mimo viditeľnej časti */
 td[colspan][style*="text-align:center"]{text-align:left!important;padding-left:24px!important;white-space:normal}
+/* offline pilulka: nikdy nevyčnieva, keď je online */
+#offpill{white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;top:calc(env(safe-area-inset-top,0px) + 10px);opacity:0;visibility:hidden;transform:translate(-50%,-200%);transition:transform .5s var(--spring),opacity .3s,visibility 0s .5s}
+body.offline #offpill{opacity:1;visibility:visible;transform:translate(-50%,0);transition:transform .5s var(--spring),opacity .3s}
+/* mapa na mobile: celá sa zmestí do okna, tlačidlo + ju neprekrýva */
+@media (max-width:860px){
+  .map-main{--map-h:max(260px,calc(100svh - 440px))}
+  body[data-mod=mapa] #fab{display:none!important}
+}
 
 /*V2-END*/
 </style>
@@ -5460,7 +5468,7 @@ boot();
   /* prechod aj pri zmene záložky, nielen modulu */
   const _rv=renderView; let sig='';
   renderView=function(){
-    _rv.apply(this,arguments);
+    _rv.apply(this,arguments); document.body.dataset.mod=S.module;
     if(!S.loaded) return;
     const v=document.getElementById('view'); if(!v) return;
     const s=[S.module,S.tab,S.cpTab,S.skTab,S.svTab,S.obTab,S.moId].join('|');
@@ -5589,6 +5597,7 @@ boot();
   addEventListener('online',upd); addEventListener('offline',upd); upd();
   let y=scrollY; if(!navigator.webdriver) addEventListener('scroll',()=>{ const n=scrollY; if(Math.abs(n-y)<8) return; document.body.classList.toggle('scrolldn',n>y&&n>120); y=n; },{passive:true});
 })();
+
 
 /*V2JS-END*/
 </script>
