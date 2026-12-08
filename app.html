@@ -1026,6 +1026,8 @@ body.offline #offpill{opacity:1;visibility:visible;transform:translate(-50%,0);t
   .map-main{--map-h:max(260px,calc(100svh - 440px))}
   body[data-mod=mapa] #fab{display:none!important}
 }
+/* Leaflet má vlastné z-indexy – uzavrieť do vlastnej vrstvy, aby neprekrývala menu a okná */
+#map,.leaflet-container{isolation:isolate;z-index:0}
 
 /*V2-END*/
 </style>
