@@ -163,7 +163,7 @@ html[data-theme=light] .hb:hover{background:rgba(20,30,60,.08)}html[data-theme=l
 .mc[data-pos=front] .face::after{animation:none!important;opacity:0}
 .hb,.arrow,#today,.mbox{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #ring{transition:--rot .6s cubic-bezier(.2,.85,.2,1)!important;will-change:transform}
-#scene{touch-action:none}
+#scene{touch-action:pan-y}html,body{overscroll-behavior-x:none}
 body.entering #fx{transition:clip-path .35s cubic-bezier(.6,0,.3,1)!important}
 body.entering #ring{transition:transform .38s cubic-bezier(.6,0,.9,.4),--rot .6s!important}
 body.arrive #fx{animation-duration:.45s!important}body.arrive #ring{animation-duration:.5s!important}
@@ -255,7 +255,7 @@ addEventListener('keydown',e=>{
 });
 let wl=0;addEventListener('wheel',e=>{if($('#mod').classList.contains('show')||$('#modal').classList.contains('show'))return;if(e.target.closest('#today'))return;const t=Date.now();if(t-wl<650||Math.abs(e.deltaY+e.deltaX)<12)return;wl=t;step((e.deltaY+e.deltaX)>0?1:-1)},{passive:true});
 let sx=null;const sc=$('#scene');
-{let tx=null,ty=null;const tw=$('#stagewrap');
+{let tx=null,ty=null;const tw=$('#scene');
 tw.addEventListener('touchstart',e=>{if(e.target.closest('.arrow,button.go,#dots'))return;const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
 tw.addEventListener('touchend',e=>{if(tx==null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2){step(dx<0?1:-1);window.__swiped=Date.now()}},{passive:true});
 tw.addEventListener('click',e=>{if(window.__swiped&&Date.now()-window.__swiped<400){e.stopPropagation();e.preventDefault()}},true)}
