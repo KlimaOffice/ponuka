@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b16">
+<title>Kalendár – Time Management System</title>
+<style>
+:root{--bg:#070b16;--ink:#eaf0fb;--muted:#8d9bb5;--line:rgba(255,255,255,.09);--glass:rgba(255,255,255,.06);--ease:cubic-bezier(.22,.9,.28,1);--spring:cubic-bezier(.34,1.56,.64,1);--a:#fb7185;--b:#e11d48;--hh:52px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.42}
+#bg .o1{width:50vw;height:50vw;left:-14vw;top:-18vw;background:radial-gradient(circle,var(--a),transparent 65%);animation:o1 44s ease-in-out infinite alternate}
+#bg .o2{width:46vw;height:46vw;right:-14vw;bottom:-16vw;background:radial-gradient(circle,#8b5cf6,transparent 65%);animation:o2 56s ease-in-out infinite alternate}
+@keyframes o1{to{transform:translate(16vw,10vh) scale(1.2)}}@keyframes o2{to{transform:translate(-14vw,-8vh) scale(1.2)}}
+#app{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 22px 16px;gap:12px;animation:appIn .7s var(--ease) both}
+@keyframes appIn{from{opacity:0;transform:perspective(1200px) translateZ(-160px) rotateX(5deg)}}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hb{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 13px;font-size:13.5px;font-weight:600;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .2s var(--ease),background .2s,border-color .2s;white-space:nowrap}
+.hb:hover{background:rgba(255,255,255,.12);transform:translateY(-1px)}
+.hb.on{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent;color:#fff;box-shadow:0 8px 20px -8px var(--a)}
+.title{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.title .ico{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;box-shadow:0 8px 20px -6px var(--a)}
+.title svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#range::first-letter{text-transform:uppercase}
+#range{font-size:18px;font-weight:600;min-width:210px;letter-spacing:-.01em}
+.sp{flex:1}
+.seg{display:flex;background:var(--glass);border:1px solid var(--line);border-radius:13px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted);transition:all .25s var(--ease)}
+.seg button.on{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;box-shadow:0 6px 16px -6px var(--a)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--glass);font-size:13px;font-weight:600;transition:all .25s var(--ease);user-select:none}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip.off{opacity:.4}.chip.off i{background:transparent;box-shadow:0 0 0 2px var(--c) inset}
+.chip em{font-style:normal;color:var(--muted);font-weight:500;font-size:12px}
+#sync{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}#sync i{width:9px;height:9px;border-radius:50%;background:#64748b}
+#sync.ok i{background:#22c55e}#sync.sync i{background:#38bdf8;animation:pulse 1s infinite}#sync.err i{background:#ef4444}#sync.auth i{background:#f59e0b}
+@keyframes pulse{50%{opacity:.25}}
+#stage{flex:1;min-height:0;background:linear-gradient(170deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow:hidden;position:relative;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
+#view{position:absolute;inset:0;display:flex;flex-direction:column}
+#view.go-next{animation:vNext .45s var(--ease)}#view.go-prev{animation:vPrev .45s var(--ease)}#view.go-fade{animation:vFade .4s var(--ease)}
+@keyframes vNext{from{opacity:0;transform:perspective(1200px) translateX(40px) rotateY(-6deg)}}
+@keyframes vPrev{from{opacity:0;transform:perspective(1200px) translateX(-40px) rotateY(6deg)}}
+@keyframes vFade{from{opacity:0;transform:perspective(1200px) translateY(14px) rotateX(4deg) scale(.99)}}
+/* mesiac */
+.mhead,.mgrid{display:grid;grid-template-columns:repeat(7,1fr)}
+.mhead div{padding:10px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;border-bottom:1px solid var(--line)}
+.mgrid{flex:1;grid-auto-rows:1fr;min-height:0}
+.cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden;cursor:pointer;transition:background .2s;position:relative}
+.cell:nth-child(7n){border-right:0}.cell:hover{background:rgba(255,255,255,.045)}.cell.other{opacity:.42}
+.dn{font-size:13px;font-weight:600;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;color:#cbd6ea}
+.cell.today .dn{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;box-shadow:0 6px 16px -4px var(--a)}
+.cell .top{display:flex;align-items:center;justify-content:space-between}
+.tk{font-size:11px;color:var(--muted);font-weight:600}
+.ev{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.25;padding:3px 7px;border-radius:7px;background:color-mix(in srgb,var(--c) 22%,transparent);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:transform .15s,background .2s;flex:none}
+.ev:hover{background:color-mix(in srgb,var(--c) 38%,transparent);transform:translateX(2px)}
+.ev b{font-weight:700;font-variant-numeric:tabular-nums;opacity:.85}.ev.done{opacity:.5;text-decoration:line-through}
+.more{font-size:11.5px;color:var(--muted);padding:1px 7px;font-weight:600}
+/* týždeň/deň */
+.wh{display:grid;border-bottom:1px solid var(--line);flex:none;padding-right:8px}
+.wh>div{padding:8px 6px;text-align:center;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-left:1px solid var(--line)}
+.wh>div:first-child{border-left:0}.wh .dd{display:block;font-size:20px;letter-spacing:-.02em;color:var(--ink);margin-top:2px;font-weight:600}
+.wh .tod .dd{color:#fff;background:linear-gradient(135deg,var(--a),var(--b));border-radius:50%;width:36px;height:36px;line-height:36px;margin:2px auto 0;box-shadow:0 8px 18px -6px var(--a)}
+.allday{display:grid;border-bottom:1px solid var(--line);flex:none;padding-right:8px;min-height:0}
+.allday>div{border-left:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px}.allday>div:first-child{border-left:0;font-size:10.5px;color:var(--muted);align-items:flex-end;justify-content:center}
+.scroll{flex:1;overflow:auto;position:relative;min-height:0}
+.tg{display:grid;position:relative}
+.tg .hours{position:relative}.tg .hours div{height:var(--hh);font-size:11px;color:var(--muted);text-align:right;padding-right:8px;transform:translateY(-7px);font-variant-numeric:tabular-nums}
+.col{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hh) - 1px),var(--line) calc(var(--hh) - 1px),var(--line) var(--hh))}
+.col.tod{background-color:rgba(255,255,255,.025)}
+.eb{position:absolute;border-radius:9px;padding:4px 7px;font-size:12px;line-height:1.25;overflow:hidden;background:color-mix(in srgb,var(--c) 30%,#0c1324);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);border-left:4px solid var(--c);cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s;box-shadow:0 8px 18px -10px #000}
+.eb:hover{transform:scale(1.02);z-index:5;box-shadow:0 14px 28px -10px var(--c)}.eb b{display:block;font-variant-numeric:tabular-nums;font-size:11px;opacity:.85}.eb.done{opacity:.5}
+.nowl{position:absolute;left:0;right:0;height:2px;background:#f43f5e;z-index:4;pointer-events:none}.nowl::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:#f43f5e}
+.daywrap{display:flex;flex:1;min-height:0}.daywrap>.dv{flex:1;display:flex;flex-direction:column;min-width:0}
+.side{width:280px;border-left:1px solid var(--line);padding:16px;overflow:auto;flex:none}
+.side h4{font-size:13px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+/* agenda + úlohy */
+.agenda{flex:1;overflow:auto;padding:8px 20px 20px}
+.ag-day{margin-top:18px}.ag-day h3{font-size:14px;letter-spacing:-.01em;display:flex;gap:10px;align-items:baseline;text-transform:capitalize}.ag-day h3 small{color:var(--muted);font-weight:500;font-size:12.5px;text-transform:none}
+.ag-day.today h3{color:var(--a)}
+.ar{display:flex;gap:14px;align-items:center;padding:10px 14px;margin-top:8px;border-radius:14px;background:var(--glass);border:1px solid var(--line);border-left:4px solid var(--c);cursor:pointer;transition:transform .2s var(--ease),background .2s}
+.ar:hover{background:rgba(255,255,255,.1);transform:translateX(4px)}.ar .t{width:96px;flex:none;font-variant-numeric:tabular-nums;font-weight:700;font-size:13.5px;color:#cfdaf0}.ar .n{flex:1;min-width:0}.ar .n div:first-child{font-weight:600;font-size:14.5px}.ar .n small{color:var(--muted);font-size:12.5px}.ar.done{opacity:.5}.ar.done .n div:first-child{text-decoration:line-through}
+.ar .pill{font-size:11.5px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 22%,transparent);font-weight:600;white-space:nowrap}
+.tk-row{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.05);margin-top:6px;font-size:14px;cursor:pointer;transition:background .2s}
+.tk-row:hover{background:rgba(255,255,255,.1)}.tk-row .cb{width:18px;height:18px;border-radius:6px;border:2px solid rgba(255,255,255,.3);flex:none;display:grid;place-items:center;transition:all .3s var(--spring)}
+.tk-row.done{opacity:.5}.tk-row.done span{text-decoration:line-through}.tk-row.done .cb{background:var(--c);border-color:var(--c)}.tk-row.done .cb::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.tk-row .dot{width:8px;height:8px;border-radius:50%;background:var(--c);margin-left:auto;flex:none}
+.empty{color:var(--muted);text-align:center;padding:60px 20px;font-size:15px}
+/* modal */
+#modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(3,6,14,.62);backdrop-filter:blur(8px);padding:16px}
+#modal.show{display:flex;animation:fade .25s both}@keyframes fade{from{opacity:0}}
+.dlg{width:min(560px,100%);max-height:92vh;overflow:auto;background:linear-gradient(170deg,#141d33,#0c1324);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 50px 100px -30px #000;animation:dlgIn .45s var(--spring) both}
+@keyframes dlgIn{from{opacity:0;transform:perspective(900px) translateY(26px) rotateX(9deg) scale(.96)}}
+.dlg h3{font-size:20px;letter-spacing:-.02em;margin-bottom:14px}.dlg .sub{color:var(--muted);font-size:13px;margin:-8px 0 14px;line-height:1.5}
+.f{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}.f label{font-size:12px;color:var(--muted);font-weight:600}
+.fr{display:flex;gap:10px}.fr>.f{flex:1;min-width:0}
+input[type=text],input[type=password],input[type=date],input[type=time],input[type=email],select,textarea{width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;font-size:14.5px;outline:none;color-scheme:dark}
+select option{background:#0f172a}textarea{resize:vertical;min-height:70px}input:focus,select:focus,textarea:focus{border-color:var(--a)}
+.chk{display:flex;align-items:center;gap:9px;font-size:14px;margin-bottom:11px}.chk input{width:18px;height:18px;accent-color:var(--a)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.btn{border:0;border-radius:13px;padding:11px 20px;font-weight:700;font-size:14px;background:linear-gradient(135deg,var(--a),var(--b));color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--b) 65%,#000),0 14px 24px -10px var(--a);transition:transform .15s,box-shadow .15s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--b) 65%,#000)}
+.btn.ghost{background:var(--glass);box-shadow:none;border:1px solid var(--line);color:var(--ink)}.btn.danger{background:#7f1d1d;box-shadow:none}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:6px 12px;font-size:14px;margin-bottom:6px}.kv span{color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:6px}
+.hr{height:1px;background:var(--line);margin:14px 0}
+@media (max-width:860px){
+  #app{padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 10px}
+  #range{min-width:0;font-size:16px;flex:1}.title span{display:none}
+  .bar:first-child{flex-wrap:nowrap}#synct{display:none}#range{flex-basis:100%;order:5}
+  .side{display:none}.seg button{padding:6px 9px;font-size:12.5px}
+  .cell{padding:3px}.ev{font-size:10.5px;padding:2px 4px}.ev b{display:none}.dn{width:22px;height:22px;font-size:12px}
+  .mhead div{padding:6px 2px;font-size:10px}.ar .t{width:64px;font-size:12.5px}
+  .dlg{padding:18px;border-radius:20px}.fr{flex-direction:column;gap:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="bg"><i class="o1"></i><i class="o2"></i></div>
+<div id="app">
+  <div class="bar">
+    <button class="hb" id="back">← Hlavné menu</button>
+    <div class="title"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><span>Kalendár</span></div>
+    <div class="sp"></div>
+    <div id="sync" title="Synchronizácia"><i></i><span id="synct"></span></div>
+    <button class="hb" id="bset" aria-label="Nastavenia">⚙</button>
+  </div>
+  <div class="bar">
+    <button class="hb" id="prev" aria-label="Späť">‹</button><button class="hb" id="today">Dnes</button><button class="hb" id="next" aria-label="Ďalej">›</button>
+    <div id="range"></div><div class="sp"></div>
+    <div class="seg" id="views"><button data-v="month">Mesiac</button><button data-v="week">Týždeň</button><button data-v="day">Deň</button><button data-v="agenda">Agenda</button></div>
+    <button class="hb on" id="add">+ Udalosť</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="stage"><div id="view"></div></div>
+</div>
+<div id="modal"><div class="dlg" id="dlg"></div></div>
+<script src="tms-core.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0'), MODS=TMS.MODS, col=n=>(MODS[n]||MODS[0]).a;
+const MN=['január','február','marec','apríl','máj','jún','júl','august','september','október','november','december'];
+const DN=['Po','Ut','St','Št','Pi','So','Ne'], DNL=['pondelok','utorok','streda','štvrtok','piatok','sobota','nedeľa'];
+const isDesktopApp=/Electron/i.test(navigator.userAgent), KO=isDesktopApp?'klima-office.html':'app.html';
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const monday=d=>{const x=sod(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+let view=localStorage.getItem('tms.cal.view')||(innerWidth<=860?'agenda':'month'), cur=sod(new Date()), dir='';
+/* ---------- filtre ---------- */
+function visible(e){const s=TMS.settings();return s.mods[e.module]!==false}
+function chips(){
+  const s=TMS.settings(),all=TMS.events.list(addDays(sod(new Date()),-1),addDays(sod(new Date()),30));
+  $('#chips').innerHTML=MODS.filter(m=>m.n!==5).map(m=>{const c=all.filter(e=>e.module===m.n).length;return `<button class="chip ${s.mods[m.n]===false?'off':''}" data-m="${m.n}" style="--c:${m.a}"><i></i>${esc(m.name)}${c?` <em>${c}</em>`:''}</button>`}).join('')
+   +`<button class="chip ${s.tasks?'':'off'}" data-t="tasks" style="--c:#e2e8f0"><i></i>Úlohy z plánu</button>`;
+  document.querySelectorAll('#chips .chip').forEach(b=>b.onclick=()=>{const s=TMS.settings();if(b.dataset.t){s.tasks=!s.tasks}else{const n=+b.dataset.m;s.mods[n]=s.mods[n]===false?true:false}TMS.saveSettings(s)});
+}
+/* ---------- pomocné ---------- */
+function evsBetween(a,b){return TMS.events.list(a,b).filter(visible)}
+function dayEvents(d){const a=sod(d),b=addDays(a,1);return evsBetween(a,b)}
+function tasksOf(d){return TMS.settings().tasks?TMS.tasks(TMS.dstr(d)):[]}
+function chipHtml(e){const s=new Date(e.starts_at);return `<div class="ev ${e.done?'done':''}" data-id="${esc(e.id)}" style="--c:${col(e.module)}" title="${esc(e.title)}">${e.all_day?'':'<b>'+hm(s)+'</b>'}${esc(e.title)}</div>`}
+/* ---------- mesiac ---------- */
+function month(){
+  const first=new Date(cur.getFullYear(),cur.getMonth(),1),start=monday(first);
+  let h='<div class="mhead">'+DN.map(d=>`<div>${d}</div>`).join('')+'</div><div class="mgrid">';
+  const max=innerWidth<=860?2:3;
+  for(let i=0;i<42;i++){
+    const d=addDays(start,i),ev=dayEvents(d),tk=tasksOf(d),dn=tk.filter(t=>t.done).length;
+    h+=`<div class="cell ${d.getMonth()!==cur.getMonth()?'other':''} ${same(d,new Date())?'today':''}" data-d="${TMS.dstr(d)}"><div class="top"><span class="dn">${d.getDate()}</span>${tk.length?`<span class="tk">☑ ${dn}/${tk.length}</span>`:''}</div>${ev.slice(0,max).map(chipHtml).join('')}${ev.length>max?`<div class="more" data-more="${TMS.dstr(d)}">+${ev.length-max} ďalších</div>`:''}</div>`;
+  }
+  return h+'</div>';
+}
+/* ---------- týždeň / deň ---------- */
+function layout(list){
+  list.sort((a,b)=>a.s-b.s||b.e-a.e);const out=[];let cl=[],end=-1;
+  const flush=()=>{const n=Math.max(1,...cl.map(x=>x.c+1));cl.forEach(x=>{x.n=n;out.push(x)});cl=[]};
+  for(const it of list){if(cl.length&&it.s>=end)flush();if(!cl.length)end=-1;
+    const used=cl.filter(x=>x.e>it.s).map(x=>x.c);let c=0;while(used.includes(c))c++;it.c=c;cl.push(it);end=Math.max(end,it.e)}
+  if(cl.length)flush();return out;
+}
+function timeGrid(days,withSide){
+  const cols=days.length,gtc=`52px repeat(${cols},1fr)`;
+  let head=`<div class="wh" style="grid-template-columns:${gtc}"><div></div>${days.map(d=>`<div class="${same(d,new Date())?'tod':''}" data-gd="${TMS.dstr(d)}">${DN[(d.getDay()+6)%7]}<span class="dd">${d.getDate()}</span></div>`).join('')}</div>`;
+  const perDay=days.map(d=>{const a=sod(d),b=addDays(a,1);const ev=evsBetween(a,b);return{d,a,b,all:ev.filter(e=>e.all_day||(+new Date(e.ends_at)-+new Date(e.starts_at))>=86400000),tm:ev.filter(e=>!(e.all_day||(+new Date(e.ends_at)-+new Date(e.starts_at))>=86400000))}});
+  const anyAll=perDay.some(p=>p.all.length);
+  let ad=anyAll?`<div class="allday" style="grid-template-columns:${gtc}"><div>celý deň</div>${perDay.map(p=>`<div>${p.all.map(chipHtml).join('')}</div>`).join('')}</div>`:'';
+  let hrs='<div class="hours">'+Array.from({length:24},(_,i)=>`<div>${i?pad(i)+':00':''}</div>`).join('')+'</div>';
+  const hh=52;
+  const colsH=perDay.map(p=>{
+    const items=p.tm.map(e=>({e,s:Math.max(0,(+new Date(e.starts_at)-+p.a)/60000),e2:0})).map(x=>{x.e0=x.e;x.e=Math.min(1440,Math.max(x.s+25,(+new Date(x.e0.ends_at)-+p.a)/60000));return x});
+    const lay=layout(items.map(x=>({s:x.s,e:x.e,ev:x.e0})));
+    const blocks=lay.map(x=>`<div class="eb ${x.ev.done?'done':''}" data-id="${esc(x.ev.id)}" style="--c:${col(x.ev.module)};top:${x.s/60*hh}px;height:${Math.max(22,(x.e-x.s)/60*hh-2)}px;left:calc(${x.c/x.n*100}% + 2px);width:calc(${100/x.n}% - 4px)"><b>${hm(new Date(x.ev.starts_at))}</b>${esc(x.ev.title)}</div>`).join('');
+    const nowl=same(p.d,new Date())?`<div class="nowl" id="nowl" style="top:${(Date.now()-+p.a)/60000/60*hh}px"></div>`:'';
+    return `<div class="col ${same(p.d,new Date())?'tod':''}" data-col="${TMS.dstr(p.d)}" style="height:${24*hh}px">${blocks}${nowl}</div>`;
+  }).join('');
+  const body=`<div class="scroll" id="sc"><div class="tg" style="grid-template-columns:${gtc};height:${24*hh}px">${hrs}${colsH}</div></div>`;
+  const main=`<div class="dv">${head}${ad}${body}</div>`;
+  if(!withSide)return `<div style="display:flex;flex-direction:column;flex:1;min-height:0">${main}</div>`;
+  const d=days[0],tk=tasksOf(d);
+  const side=`<div class="side"><h4>Úlohy dňa</h4>${tk.length?tk.map(t=>`<div class="tk-row ${t.done?'done':''}" data-task="${esc(t.id)}" data-day="${TMS.dstr(d)}" style="--c:${col(t.module)}"><div class="cb"></div><span>${esc(t.title)}</span><i class="dot"></i></div>`).join(''):'<div class="note">Žiadne úlohy. Pridáš ich v ranom pláne na hlavnej obrazovke.</div>'}</div>`;
+  return `<div class="daywrap">${main}${side}</div>`;
+}
+function week(){const s=monday(cur);return timeGrid(Array.from({length:7},(_,i)=>addDays(s,i)),false)}
+function day(){return timeGrid([cur],true)}
+/* ---------- agenda ---------- */
+function agenda(){
+  const from=sod(cur),to=addDays(from,31);let h='<div class="agenda">',n=0;
+  for(let i=0;i<31;i++){
+    const d=addDays(from,i),ev=dayEvents(d),tk=tasksOf(d);if(!ev.length&&!tk.length)continue;n++;
+    h+=`<div class="ag-day ${same(d,new Date())?'today':''}"><h3>${same(d,new Date())?'Dnes':DNL[(d.getDay()+6)%7]} <small>${d.getDate()}. ${MN[d.getMonth()]}</small></h3>`;
+    h+=tk.map(t=>`<div class="tk-row ${t.done?'done':''}" data-task="${esc(t.id)}" data-day="${TMS.dstr(d)}" style="--c:${col(t.module)}"><div class="cb"></div><span>${esc(t.title)}</span><i class="dot"></i></div>`).join('');
+    h+=ev.map(e=>{const s=new Date(e.starts_at),en=new Date(e.ends_at);return `<div class="ar ${e.done?'done':''}" data-id="${esc(e.id)}" style="--c:${col(e.module)}"><div class="t">${e.all_day?'celý deň':hm(s)+' – '+hm(en)}</div><div class="n"><div>${esc(e.title)}</div>${e.place?`<small>${esc(e.place)}</small>`:''}</div><span class="pill">${esc((MODS[e.module]||MODS[0]).name)}</span></div>`}).join('');
+    h+='</div>';
+  }
+  if(!n)h+='<div class="empty">V najbližších 30 dňoch nemáš žiadne udalosti.</div>';
+  return h+'</div>';
+}
+/* ---------- render ---------- */
+function range(){
+  if(view==='month')return MN[cur.getMonth()]+' '+cur.getFullYear();
+  if(view==='week'){const a=monday(cur),b=addDays(a,6);return a.getDate()+'.'+(a.getMonth()!==b.getMonth()?' '+MN[a.getMonth()]:'')+' – '+b.getDate()+'. '+MN[b.getMonth()]+' '+b.getFullYear()}
+  if(view==='day')return DNL[(cur.getDay()+6)%7]+' '+cur.getDate()+'. '+MN[cur.getMonth()];
+  return 'Nasledujúce dni od '+cur.getDate()+'. '+MN[cur.getMonth()];
+}
+function render(anim){
+  const v=$('#view');chips();$('#range').textContent=range();
+  document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  const sc=$('#sc'),keep=sc?sc.scrollTop:null;
+  v.className='';v.innerHTML=view==='month'?month():view==='week'?week():view==='day'?day():agenda();
+  if(anim){void v.offsetWidth;v.className=anim}
+  const s=$('#sc');if(s)s.scrollTop=keep!=null&&!anim?keep:Math.max(0,(new Date().getHours()-1.5)*52);
+  if(window.__tmsMock)window.__tmsRendered=(window.__tmsRendered||0)+1;
+}
+function go(n){const d=new Date(cur);if(view==='month'){d.setDate(1);d.setMonth(d.getMonth()+n)}else if(view==='week')d.setDate(d.getDate()+7*n);else d.setDate(d.getDate()+n);cur=sod(d);render(n>0?'go-next':'go-prev')}
+function setView(v){view=v;localStorage.setItem('tms.cal.view',v);render('go-fade')}
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#today').onclick=()=>{cur=sod(new Date());render('go-fade')};
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive','5')}catch(e){}location.href='hub.html'};
+$('#add').onclick=()=>edit(null,new Date(Math.ceil(Date.now()/3600000)*3600000));
+/* delegované kliky v kalendári */
+$('#view').addEventListener('click',e=>{
+  const ev=e.target.closest('[data-id]');if(ev){return open(ev.dataset.id)}
+  const tk=e.target.closest('[data-task]');if(tk){TMS.toggleTask(tk.dataset.day,tk.dataset.task);return}
+  const more=e.target.closest('[data-more]');if(more){cur=new Date(more.dataset.more+'T00:00');view='day';render('go-fade');return}
+  const gd=e.target.closest('[data-gd]');if(gd){cur=new Date(gd.dataset.gd+'T00:00');setView('day');return}
+  const c=e.target.closest('[data-col]');if(c){const r=c.getBoundingClientRect(),m=Math.floor((e.clientY-r.top)/52*2)*30;const d=new Date(c.dataset.col+'T00:00');d.setMinutes(m);return edit(null,d)}
+  const cell=e.target.closest('.cell');if(cell){const d=new Date(cell.dataset.d+'T09:00');edit(null,d)}
+});
+/* ---------- modal ---------- */
+function modal(html){$('#dlg').innerHTML=html;$('#modal').classList.add('show')}
+function closeM(){$('#modal').classList.remove('show')}
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeM()});
+function open(id){
+  const e=TMS.events.get(id)||TMS.klimaEvents().find(x=>x.id===id);if(!e)return;
+  if(!e.readonly)return edit(e);
+  const s=new Date(e.starts_at),en=new Date(e.ends_at);
+  modal(`<h3>${esc(e.title)}</h3><div class="sub">Udalosť z Klima Office. Upravuje sa tam.</div>
+   <div class="kv"><span>Kedy</span><div>${s.getDate()}. ${MN[s.getMonth()]} ${s.getFullYear()}${e.all_day?'':', '+hm(s)+' – '+hm(en)}</div>${e.place?`<span>Kde</span><div>${esc(e.place)}</div>`:''}${e.notes?`<span>Poznámka</span><div style="white-space:pre-wrap">${esc(e.notes)}</div>`:''}</div>
+   <div class="row"><button class="btn" id="mko">Otvoriť Klima Office</button><button class="btn ghost" id="mx">Zavrieť</button></div>`);
+  $('#mx').onclick=closeM;$('#mko').onclick=()=>{try{sessionStorage.setItem('tms.arrive','2')}catch(e){}location.href=KO+'?hub=1'};
+}
+const REM=[[-1,'Bez pripomienky'],[0,'V čase začiatku'],[5,'5 minút pred'],[15,'15 minút pred'],[30,'30 minút pred'],[60,'1 hodinu pred'],[120,'2 hodiny pred'],[1440,'1 deň pred']];
+function edit(e,start){
+  const isNew=!e,s0=e?new Date(e.starts_at):start,e0=e?new Date(e.ends_at):new Date(+start+3600000),allDay=e?e.all_day:false;
+  const dv=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),tv=d=>hm(d);
+  const rm=e&&e.remind_min!=null?e.remind_min:'';
+  modal(`<h3>${isNew?'Nová udalosť':'Upraviť udalosť'}</h3>
+   <div class="f"><label>Názov</label><input type="text" id="ft" value="${esc(e?e.title:'')}" placeholder="Napr. Obhliadka u Nováka"></div>
+   <div class="fr"><div class="f"><label>Modul</label><select id="fm">${MODS.filter(m=>m.n!==5).map(m=>`<option value="${m.n}" ${(e?e.module:2)===m.n?'selected':''}>${m.n?m.n+'. ':''}${esc(m.name)}</option>`).join('')}</select></div>
+   <div class="f"><label>Pripomienka</label><select id="fr"><option value="" ${rm===''?'selected':''}>Podľa nastavení</option>${REM.map(r=>`<option value="${r[0]}" ${rm===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></div></div>
+   <label class="chk"><input type="checkbox" id="fa" ${allDay?'checked':''}> Celý deň</label>
+   <div class="fr"><div class="f"><label>Začiatok</label><input type="date" id="fsd" value="${dv(s0)}"></div><div class="f" id="fst"><label>Čas</label><input type="time" id="fs" value="${tv(s0)}"></div></div>
+   <div class="fr"><div class="f"><label>Koniec</label><input type="date" id="fed" value="${dv(e0)}"></div><div class="f" id="fet"><label>Čas</label><input type="time" id="fe" value="${tv(e0)}"></div></div>
+   <div class="f"><label>Miesto</label><input type="text" id="fp" value="${esc(e?e.place:'')}"></div>
+   <div class="f"><label>Poznámka</label><textarea id="fn">${esc(e?e.notes:'')}</textarea></div>
+   ${isNew?'':`<label class="chk"><input type="checkbox" id="fd" ${e.done?'checked':''}> Hotovo</label>`}
+   <div class="row"><button class="btn" id="msave">Uložiť</button><button class="btn ghost" id="mx">Zrušiť</button>${isNew?'':'<button class="btn danger" id="mdel">Zmazať</button>'}</div>`);
+  const tog=()=>{const a=$('#fa').checked;$('#fst').style.display=a?'none':'';$('#fet').style.display=a?'none':''};tog();$('#fa').onchange=tog;
+  $('#mx').onclick=closeM;$('#ft').focus();
+  $('#fsd').onchange=()=>{if($('#fed').value<$('#fsd').value)$('#fed').value=$('#fsd').value};
+  $('#msave').onclick=()=>{
+    const t=$('#ft').value.trim();if(!t){$('#ft').focus();return}
+    const a=$('#fa').checked,sd=$('#fsd').value,ed=$('#fed').value||sd;
+    const st=a?new Date(sd+'T00:00:00'):new Date(sd+'T'+($('#fs').value||'09:00')+':00'),en=a?new Date(ed+'T23:59:00'):new Date(ed+'T'+($('#fe').value||'10:00')+':00');
+    if(isNaN(+st)){return}
+    const f={title:t,module:+$('#fm').value,all_day:a,starts_at:st.toISOString(),ends_at:(en<st?new Date(+st+3600000):en).toISOString(),place:$('#fp').value.trim(),notes:$('#fn').value.trim(),remind_min:$('#fr').value===''?null:+$('#fr').value};
+    if(isNew)TMS.events.add(f);else{f.done=$('#fd').checked;TMS.events.update(e.id,f)}
+    closeM();
+  };
+  if(!isNew)$('#mdel').onclick=()=>{TMS.events.remove(e.id);closeM()};
+}
+/* ---------- nastavenia + Supabase ---------- */
+function settings(){
+  const c=TMS.cfg(),ss=TMS.session(),s=TMS.settings(),st=TMS.status;
+  const rs=(v,def)=>REM.slice(0).map(r=>`<option value="${r[0]}" ${r[0]===v?'selected':''}>${r[1]}</option>`).join('');
+  modal(`<h3>Nastavenia kalendára</h3>
+   <div class="sub">Stav: <b>${esc(st.text)}</b>${st.last?' · naposledy '+hm(new Date(st.last)):''}</div>
+   <div class="f"><label>Adresa Supabase projektu kalendára</label><input type="text" id="su" value="${esc(c?c.url:'')}" placeholder="https://xxxx.supabase.co"></div>
+   <div class="f"><label>Anon (publishable) kľúč</label><input type="text" id="sk" value="${esc(c?c.key:'')}" placeholder="eyJ… alebo sb_publishable_…"></div>
+   ${c&&!ss?`<div class="fr"><div class="f"><label>E-mail</label><input type="email" id="se"></div><div class="f"><label>Heslo</label><input type="password" id="sp"></div></div>`:''}
+   ${ss?`<div class="note">Prihlásený ako <b>${esc(ss.email)}</b>.</div>`:''}
+   <div class="row" style="margin-top:8px"><button class="btn" id="scon">${c?(ss?'Uložiť':'Uložiť a prihlásiť'):'Pripojiť'}</button>${ss?'<button class="btn ghost" id="ssync">Synchronizovať</button><button class="btn ghost" id="sout">Odhlásiť</button>':''}${c?'<button class="btn ghost" id="sdis">Odpojiť</button>':''}</div>
+   <div class="note">Bez pripojenia sa udalosti ukladajú len v tomto zariadení. Súbor kalendar-supabase.sql vytvorí tabuľku v novom Supabase projekte. Do aplikácie nikdy nevkladaj kľúč service_role.</div>
+   <div class="hr"></div>
+   <div class="fr"><div class="f"><label>Pripomienka (vlastné udalosti)</label><select id="r1">${rs(s.remindDefault)}</select></div><div class="f"><label>Pripomienka (Klima Office)</label><select id="r2">${rs(s.klimaRemind)}</select></div></div>
+   <label class="chk"><input type="checkbox" id="ck" ${s.klima?'checked':''}> Zobrazovať montáže a udalosti z Klima Office</label>
+   <div class="note">Windows hlásenia fungujú v aplikácii pre Windows, kým je spustená (beží v tray).</div>
+   <div class="row"><button class="btn ghost" id="mx">Zavrieť</button></div>`);
+  $('#mx').onclick=()=>{const s=TMS.settings();s.remindDefault=+$('#r1').value;s.klimaRemind=+$('#r2').value;s.klima=$('#ck').checked;TMS.saveSettings(s);closeM()};
+  $('#scon').onclick=async()=>{
+    try{
+      TMS.setCfg({url:$('#su').value,key:$('#sk').value});
+      if($('#se')&&$('#se').value){$('#scon').textContent='Prihlasujem…';await TMS.signIn($('#se').value.trim(),$('#sp').value)}
+      settings();
+    }catch(e){alert(e.message||e)}
+  };
+  if($('#ssync'))$('#ssync').onclick=async()=>{await TMS.sync();settings()};
+  if($('#sout'))$('#sout').onclick=()=>{TMS.signOut();settings()};
+  if($('#sdis'))$('#sdis').onclick=()=>{if(confirm('Odpojiť Supabase? Lokálne udalosti ostanú v zariadení.')){TMS.setCfg(null);settings()}};
+}
+$('#bset').onclick=settings;$('#sync').onclick=settings;
+function status(){const s=TMS.status,el=$('#sync');el.className=s.state;$('#synct').textContent=s.text}
+TMS.on(t=>{if(t==='status')status();else render()});
+addEventListener('keydown',e=>{
+  if($('#modal').classList.contains('show')){if(e.key==='Escape')closeM();return}
+  if(e.target.matches('input,textarea,select'))return;
+  if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1);else if(e.key==='t')$('#today').click();
+  else if(e.key==='m')setView('month');else if(e.key==='w')setView('week');else if(e.key==='d')setView('day');else if(e.key==='a')setView('agenda');else if(e.key==='n')$('#add').click();else if(e.key==='Escape')$('#back').click();
+});
+setInterval(()=>{const n=$('#nowl');if(n){const d=new Date();n.style.top=((d.getHours()*60+d.getMinutes())/60*52)+'px'}},60000);
+status();render('go-fade');
+window.__cal={setView,go,render,get cur(){return cur},get view(){return view}};
+})();
+</script>
+</body>
+</html>
