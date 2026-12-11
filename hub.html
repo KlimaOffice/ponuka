@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#070b16">
 <title>Time Management System</title>
 <style>
-:root{--bg:#070b16;--ink:#eaf0fb;--muted:#8d9bb5;--line:rgba(255,255,255,.09);--glass:rgba(255,255,255,.06);--ease:cubic-bezier(.22,.9,.28,1);--spring:cubic-bezier(.34,1.56,.64,1);--cw:270px;--ch:360px;--R:340px}
+:root{--bg:#070b16;--ink:#eaf0fb;--muted:#8d9bb5;--line:rgba(255,255,255,.09);--glass:rgba(255,255,255,.06);--ease:cubic-bezier(.22,.9,.28,1);--spring:cubic-bezier(.34,1.56,.64,1);--cw:270px;--ch:360px;--R:340px;--w:255,255,255;--dlg1:#141d33;--dlg2:#0c1324;--opt:#0f172a;--red:#f43f5e;--amb:#fbbf24;--a:#22d3ee;--b:#3b82f6;--shadow:rgba(0,0,0,.7)}
 @property --rot{syntax:'<angle>';inherits:true;initial-value:0deg}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -34,7 +34,7 @@ main{position:fixed;inset:0;z-index:2;display:grid;grid-template-columns:1fr 340
 #scene{perspective:1700px;width:100%;height:min(54vh,430px);display:flex;align-items:center;justify-content:center;position:relative;touch-action:pan-y}
 #tilt{transform-style:preserve-3d;transition:transform .5s var(--ease)}
 #ring{position:relative;width:var(--cw);height:var(--ch);transform-style:preserve-3d;transform:translateZ(calc(var(--R) * -1)) rotateY(var(--rot,0deg));transition:--rot 1s cubic-bezier(.2,.85,.2,1)}
-.mc{position:absolute;inset:0;border-radius:26px;transform:rotateY(calc(var(--i) * 72deg)) translateZ(var(--R)) rotateY(calc((mod(var(--i) * 72deg + var(--rot) + 540deg, 360deg) - 180deg) * -.5));backface-visibility:hidden;-webkit-backface-visibility:hidden;cursor:pointer;transition:opacity .6s,filter .6s}
+.mc{position:absolute;inset:0;border-radius:26px;transform:rotateY(calc(var(--i) * 60deg)) translateZ(var(--R)) rotateY(calc((mod(var(--i) * 60deg + var(--rot) + 540deg, 360deg) - 180deg) * -.5));backface-visibility:hidden;-webkit-backface-visibility:hidden;cursor:pointer;transition:opacity .6s,filter .6s}
 .mc .face{position:absolute;inset:0;border-radius:26px;padding:24px 22px;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 34%,#0d1426) 0%,#0b1121 62%);border:1px solid color-mix(in srgb,var(--a) 45%,transparent);box-shadow:0 30px 60px -24px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.03) inset;transition:box-shadow .6s,transform .6s var(--ease)}
 .mc .face::before{content:"";position:absolute;inset:-40% -30% auto auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,var(--a),transparent 66%);opacity:.38;transition:opacity .6s}
 .mc .face::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.14) 48%,transparent 62%);transform:translateX(-120%);opacity:0}
@@ -133,6 +133,41 @@ textarea:focus,input:focus{border-color:#3b82f6}
   .mc h2{font-size:20px}.mc .ico{width:68px;height:68px;margin:18px 0 14px}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+#gs{position:fixed;inset:0;z-index:80;display:none;align-items:flex-start;justify-content:center;background:rgba(3,6,14,.55);backdrop-filter:blur(8px);padding:12vh 16px}
+#gs.show{display:flex;animation:fade .2s both}
+#gs .box{width:min(640px,100%);background:linear-gradient(170deg,var(--dlg1),var(--dlg2));border:1px solid var(--line);border-radius:22px;box-shadow:0 50px 100px -30px #000;overflow:hidden;animation:dlgIn .35s var(--spring) both}
+#gs input{border:0;border-radius:0;background:transparent;padding:18px 20px;font-size:17px;border-bottom:1px solid var(--line)}
+#gs .res{max-height:52vh;overflow:auto;padding:8px}
+#gs .r{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;cursor:pointer}
+#gs .r.on,#gs .r:hover{background:rgba(var(--w),.1)}#gs .r i{width:10px;height:10px;border-radius:50%;flex:none}#gs .r b{font-weight:600;font-size:14.5px}#gs .r small{color:var(--muted);margin-left:auto;font-size:12px;white-space:nowrap}
+#gs .none{padding:26px;text-align:center;color:var(--muted)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}.swatches .sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .2s var(--spring)}.swatches .sw:hover{transform:scale(1.15)}.swatches .sw.on{border-color:var(--ink)}
+.seg2{display:flex;gap:6px}.seg2 button{flex:1;border:1px solid var(--line);background:rgba(var(--w),.06);border-radius:11px;padding:8px;font-weight:600;font-size:13px;color:var(--ink)}.seg2 button.on{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border-color:transparent}
+.f{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}.f label{font-size:12px;color:var(--muted);font-weight:600}.fr{display:flex;gap:10px}.fr>.f{flex:1;min-width:0}
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],select,textarea{width:100%;background:rgba(var(--w),.07);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;font-size:14.5px;outline:none;color-scheme:dark}
+select option{background:var(--opt)}textarea{resize:vertical;min-height:80px}input:focus,select:focus,textarea:focus{border-color:var(--a)}input[type=range]{width:100%;accent-color:var(--a)}
+.chk{display:flex;align-items:center;gap:9px;font-size:14px;margin-bottom:11px}.chk input{width:18px;height:18px;accent-color:var(--a)}
+.mrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:6px}.hr{height:1px;background:var(--line);margin:14px 0}
+
+html[data-theme=light]{--bg:#eef2fb;--ink:#101827;--muted:#5b6b86;--w:20,30,60;--line:rgba(20,30,60,.13);--glass:rgba(255,255,255,.75);--dlg1:#fff;--dlg2:#f1f5fd;--opt:#fff;--shadow:rgba(40,60,110,.25);color-scheme:light}
+html[data-theme=light] #stars,html[data-theme=light] #floor{opacity:.12}html[data-theme=light] #bg i{opacity:.28}html[data-theme=light] #clock{color:var(--ink)}
+html[data-theme=light] .hb:hover{background:rgba(20,30,60,.08)}html[data-theme=light] .dlg{background:linear-gradient(170deg,var(--dlg1),var(--dlg2))}
+.ov2{font-size:11.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin:14px 0 6px}
+.ev2{display:flex;gap:9px;align-items:center;padding:7px 10px;border-radius:11px;background:rgba(var(--w),.05);margin-top:5px;font-size:13.5px;border-left:3px solid var(--m)}.ev2 b{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:40px}
+.warn{color:var(--red);font-size:13px;margin-top:8px;font-weight:600}
+/* mobil / dotyk: ľahšie efekty, rýchlejšie prechody (počítač ostáva bez zmeny) */
+@media (pointer:coarse),(max-width:860px){
+#bg i{filter:none!important;opacity:.4;will-change:transform}
+#stars,#floor{animation:none!important}
+.mc[data-pos=side],.mc[data-pos=back]{filter:none!important}.mc{transition:opacity .35s!important;will-change:transform}
+.mc[data-pos=front] .face::after{animation:none!important;opacity:0}
+.hb,.arrow,#today,.mbox{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#ring{transition:--rot .6s cubic-bezier(.2,.85,.2,1)!important;will-change:transform}
+#scene{touch-action:none}
+body.entering #fx{transition:clip-path .35s cubic-bezier(.6,0,.3,1)!important}
+body.entering #ring{transition:transform .38s cubic-bezier(.6,0,.9,.4),--rot .6s!important}
+body.arrive #fx{animation-duration:.45s!important}body.arrive #ring{animation-duration:.5s!important}
+}
 </style>
 </head>
 <body>
@@ -142,6 +177,8 @@ textarea:focus,input:focus{border-color:#3b82f6}
   <div><h1>Time Management System</h1><small id="date"></small></div>
   <div class="sp"></div>
   <div id="clock">--:--</div>
+  <button class="hb" id="bsearch" aria-label="Hľadať">🔎 <span>Hľadať</span></button>
+  <button class="hb" id="bui" aria-label="Vzhľad a záloha">🎨 <span>Vzhľad</span></button>
   <button class="hb" id="bplan" aria-label="Ranný plán">☀ <span>Ranný plán</span></button>
   <button class="hb" id="bset" aria-label="Nastavenia">⚙ <span>Nastavenia</span></button>
 </header>
@@ -163,7 +200,9 @@ textarea:focus,input:focus{border-color:#3b82f6}
 <div id="mod"></div>
 <div id="modal"><div class="dlg" id="dlg"></div></div>
 <div id="fx"></div>
+<div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v úlohách, výdavkoch, kontaktoch, udalostiach…" autocomplete="off"><div class="res" id="gsres"></div></div></div>
 <script src="tms-core.js"></script>
+<script src="tms-shell.js"></script>
 <script>
 (function(){
 const MODS=[
@@ -171,9 +210,10 @@ const MODS=[
  {n:2,key:'klima',name:'Klima Office',desc:'Ponuky, montáže, zákazníci, sklad a servis klimatizácií.',a:'#22d3ee',b:'#3b82f6',ready:true,ico:'<path d="M12 2v20M4.2 7l15.6 10M4.2 17L19.8 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/>'},
  {n:3,key:'elsys',name:'Práca ElsysPro',desc:'Pracovné úlohy, projekty a termíny v ElsysPro.',a:'#fbbf24',b:'#f97316',ready:true,href:'elsys.html',ico:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',feat:['Úlohy s percentom dokončenia','Ciele a míľniky','Rozpočet a výdavky','Poznámky a dokumenty']},
  {n:4,key:'stavba',name:'Stavba novodomu',desc:'Harmonogram, remeselníci, rozpočet a doklady stavby.',a:'#34d399',b:'#16a34a',ready:true,href:'stavba.html',ico:'<path d="M3 11l9-8 9 8v10H3zM9 21v-6h6v6"/>',feat:['Úlohy s percentom dokončenia','Ciele a míľniky (fázy stavby)','Rozpočet a výdavky','Poznámky, dokumenty a kontakty']},
- {n:5,key:'cal',name:'Kalendár',desc:'Všetky aktivity zo všetkých modulov v jednom kalendári.',a:'#fb7185',b:'#e11d48',ready:true,href:'calendar.html',ico:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',feat:['Farebné rozlíšenie podľa modulov','Čerpá z databáz všetkých modulov','Prehľad dňa, týždňa a mesiaca']}
+ {n:5,key:'cal',name:'Kalendár',desc:'Všetky aktivity zo všetkých modulov v jednom kalendári.',a:'#fb7185',b:'#e11d48',ready:true,href:'calendar.html',ico:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',feat:['Farebné rozlíšenie podľa modulov','Čerpá z databáz všetkých modulov','Prehľad dňa, týždňa a mesiaca']},
+ {n:6,key:'budget',name:'Rozpočet',desc:'Príjmy z mzdy a Klima Office, pravidelné platby, obálky, sporenie a rady na optimalizáciu.',a:'#a3e635',b:'#65a30d',ready:true,href:'rozpocet.html',ico:'<path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2z"/><circle cx="16.5" cy="14.5" r="1"/>',feat:['Mzda z TPP a zisk z Klima Office automaticky','Obálky, ciele sporenia a predpoveď zostatku','Rady, ako optimalizovať rozpočet na mesiac']}
 ];
-const N=MODS.length, STEP=360/N, $=s=>document.querySelector(s);
+const FAST=matchMedia('(pointer:coarse),(max-width:860px)').matches;const N=MODS.length, STEP=360/N, $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const isEl=!!window.klimaTMS, isDesktopApp=/Electron/i.test(navigator.userAgent);
 const KO=isDesktopApp?'klima-office.html':'app.html';
@@ -206,16 +246,21 @@ document.querySelectorAll('.mc').forEach(c=>c.addEventListener('click',()=>{cons
 document.querySelectorAll('#dots button').forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
 $('#go').onclick=()=>enter();
 addEventListener('keydown',e=>{
+  if($('#gs').classList.contains('show'))return;
   if($('#modal').classList.contains('show')){if(e.key==='Escape')closeModal();return}
   if($('#mod').classList.contains('show')){if(e.key==='Escape')leaveMod();return}
   if(e.target.matches('input,textarea'))return;
   if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Enter'||e.key===' '){e.preventDefault();enter()}
-  else if(/^[1-5]$/.test(e.key))goTo(+e.key-1);
+  else if(/^[1-6]$/.test(e.key))goTo(+e.key-1);
 });
 let wl=0;addEventListener('wheel',e=>{if($('#mod').classList.contains('show')||$('#modal').classList.contains('show'))return;if(e.target.closest('#today'))return;const t=Date.now();if(t-wl<650||Math.abs(e.deltaY+e.deltaX)<12)return;wl=t;step((e.deltaY+e.deltaX)>0?1:-1)},{passive:true});
 let sx=null;const sc=$('#scene');
+{let tx=null,ty=null;const tw=$('#stagewrap');
+tw.addEventListener('touchstart',e=>{if(e.target.closest('.arrow,button.go,#dots'))return;const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
+tw.addEventListener('touchend',e=>{if(tx==null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2){step(dx<0?1:-1);window.__swiped=Date.now()}},{passive:true});
+tw.addEventListener('click',e=>{if(window.__swiped&&Date.now()-window.__swiped<400){e.stopPropagation();e.preventDefault()}},true)}
 sc.addEventListener('pointerdown',e=>{if(e.target.closest('.arrow'))return;sx=e.clientX});
-addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>50)step(dx<0?1:-1)});
+addEventListener('pointerup',e=>{if(e.pointerType==='touch'){sx=null;return}if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>50)step(dx<0?1:-1)});
 sc.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||busy)return;const r=sc.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;$('#tilt').style.transform=`rotateX(${(-y*5).toFixed(2)}deg) rotateY(${(x*8).toFixed(2)}deg)`});
 sc.addEventListener('pointerleave',()=>{$('#tilt').style.transform=''});
 /* ---------- vstup do modulu ---------- */
@@ -228,7 +273,7 @@ function enter(){
   setTimeout(()=>{
     if(m.ready){try{sessionStorage.setItem('tms.arrive',String(m.n))}catch(e){}location.href=(m.href||KO)+'?hub=1';return}
     showMod(m);document.body.classList.remove('entering');busy=false;
-  },820);
+  },FAST?380:820);
 }
 function showMod(m){
   const d=dstr(),p=getPlan(d),mine=p.items.filter(t=>t.module===m.n);
@@ -253,6 +298,12 @@ function renderToday(){
   $('#fg').style.strokeDashoffset=226-226*pct/100;
   $('#items').innerHTML=it.length?it.map(t=>`<div class="it ${t.done?'done':''}" data-id="${t.id}" style="--m:${modColor(t.module)}"><div class="cb"></div><span>${esc(t.title)}</span><i class="dot"></i></div>`).join(''):'<div class="empty">Na dnes zatiaľ nemáš naplánované nič. Klikni na Upraviť a naplánuj deň.</div>';
   document.querySelectorAll('#items .it').forEach(x=>x.onclick=()=>toggle(x.dataset.id));
+  let extra='';try{const a=new Date();a.setHours(0,0,0,0);const ev=TMS.events.list(a,new Date(+a+86400000)).filter(e=>e.source!=='klima'||true).sort((x,y)=>new Date(x.starts_at)-new Date(y.starts_at));
+    const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    if(ev.length)extra+='<div class="ov2">Z kalendára dnes</div>'+ev.slice(0,12).map(e=>'<div class="ev2" style="--m:'+modColor(e.module)+'"><b>'+(e.all_day?'celý deň':hm(new Date(e.starts_at)))+'</b><span>'+esc(e.title)+'</span></div>').join('');
+    let late=0;['sukromny','elsys','stavba'].forEach(ns=>{try{JSON.parse(localStorage.getItem(ns+'.docs')||'[]').forEach(r=>{if(r.col==='tasks'&&!r.deleted&&r.data&&(r.data.progress||0)<100&&(r.data.due||'9')<dstr())late++})}catch(e){}});
+    if(late)extra+='<div class="warn">⚠ '+late+' úloh po termíne v moduloch</div>'}catch(e){}
+  $('#items').insertAdjacentHTML('beforeend',extra);
   let evToday=0;try{const a=new Date();a.setHours(0,0,0,0);evToday=TMS.events.list(a,new Date(+a+86400000)).length}catch(e){}
   MODS.forEach(m=>{const b=document.querySelector('[data-badge="'+m.n+'"]');if(!b)return;if(m.n===5){b.textContent=evToday?evToday+' udalost'+(evToday===1?'':evToday<5?'i':'í')+' dnes':'Pripravené';return}const open=it.filter(t=>t.module===m.n&&!t.done).length,all=it.filter(t=>t.module===m.n).length;b.textContent=all?(open?open+' úloh'+(open===1?'a':open<5?'y':'')+' dnes':'Dnes hotovo'):(m.ready?'Pripravené':'Čoskoro')});
 }
@@ -324,6 +375,7 @@ async function openSettings(){
     $('#ksave').onclick=async()=>{const k=$('#key').value.trim();if(!k)return;const r=await klimaTMS.setKey(k);if(r.ok)openSettings();else alert(r.error)};
     if($('#kdel'))$('#kdel').onclick=async()=>{await klimaTMS.setKey('');openSettings()}}
 }
+$('#bsearch').onclick=()=>TMSShell.openSearch();$('#bui').onclick=()=>TMSShell.uiModal();document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();TMSShell.openSearch()}});
 $('#bplan').onclick=openPlan;$('#bplan2').onclick=openPlan;$('#bset').onclick=openSettings;
 /* ---------- hodiny ---------- */
 function tick(){const n=new Date();$('#clock').textContent=n.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'});const ds=n.toLocaleDateString('sk-SK',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#date').textContent=ds.charAt(0).toUpperCase()+ds.slice(1)}
@@ -332,7 +384,7 @@ tick();setInterval(tick,15000);
 paint();renderToday();
 if(isEl)klimaTMS.onOpenPlan(()=>{leaveMod();openPlan()});
 let arr=null;try{arr=sessionStorage.getItem('tms.arrive');sessionStorage.removeItem('tms.arrive')}catch(e){}
-if(arr){const m=MODS[+arr-1];if(m){cur=+arr-1;rot=-cur*STEP;paint()}document.documentElement.style.setProperty('--fx','50% 50%');document.body.classList.add('arrive');setTimeout(()=>document.body.classList.remove('arrive'),1200)}
+if(arr){const m=MODS[+arr-1];if(m){cur=+arr-1;rot=-cur*STEP;paint()}document.documentElement.style.setProperty('--fx','50% 50%');document.body.classList.add('arrive');setTimeout(()=>document.body.classList.remove('arrive'),FAST?650:1200)}
 (async()=>{
   const wantPlan=location.hash==='#plan';
   let st=null;if(isEl){try{st=await klimaTMS.state()}catch(e){}}
