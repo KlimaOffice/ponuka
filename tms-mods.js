@@ -198,7 +198,7 @@ window.TMS_MODS={
   const{rg,gb,r,l,ex}=reportData(H),tot=sumH(l,H),value=l.reduce((a,x)=>a+val(H,x),0),exs=ex.reduce((a,x)=>a+H.num(x.amount),0),days=new Set(l.map(x=>x.date)).size,g={};
   l.forEach(x=>{const k=gb==='client'?cName(H,x.project):gb==='day'?x.date:pName(H,x.project);(g[k]=g[k]||{h:0,v:0,n:0});g[k].h+=H.num(x.hours);g[k].v+=val(H,x);g[k].n++});
   const keys=Object.keys(g).sort((a,b)=>gb==='day'?(a<b?-1:1):g[b].h-g[a].h);
-  let h='<div class="toolbar"><div class="seg2" id="rrg" style="flex:none">'+Object.keys(RANGES).map(k=>'<button data-do="rrange" data-v="'+k+'" class="'+(k===rg?'on':'')+'">'+RANGES[k]+'</button>').join('')+'</div><div class="seg2" style="flex:none">'+[['project','Projekty'],['client','Klienti'],['day','Dni']].map(x=>'<button data-do="rgroup" data-v="'+x[0]+'" class="'+(gb===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div><button class="btn ghost" data-do="rexport">⬇ Export CSV</button></div>';
+  let h='<div class="toolbar"><div class="seg2" id="rrg" style="flex:none">'+Object.keys(RANGES).map(k=>'<button data-do="rrange" data-v="'+k+'" class="'+(k===rg?'on':'')+'">'+RANGES[k]+'</button>').join('')+'</div><div class="seg2" style="flex:none">'+[['project','Projekty'],['client','Klienti'],['day','Dni']].map(x=>'<button data-do="rgroup" data-v="'+x[0]+'" class="'+(gb===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div><button class="btn ghost" data-do="rexport">⬇ Export CSV</button><button class="btn ghost" data-do="rinvoice">🧾 Podklad na faktúru</button></div>';
   h+='<div class="small" style="margin:-4px 0 12px">'+H.fdate(r[0])+' – '+H.fdate(r[1])+'</div>';
   h+=kpis([['Hodiny',hm(tot)+' h',l.length+' záznamov'],['Fakturovateľné',H.eur(value),'podľa sadzieb projektov'],['Pracovné dni',days,days?'priemer '+hm(tot/days)+' h/deň':'—'],['Výdavky',H.eur(exs),ex.length+' dokladov','warn']]);
   if(!l.length)return h+'<div class="empty"><span class="ei">📊</span>V tomto období nie sú žiadne záznamy času.</div>';
@@ -216,6 +216,13 @@ window.TMS_MODS={
   h+='<div class="tw"><table class="dt"><thead><tr><th>Klient</th><th class="num">Projekty</th><th class="num">Aktívne</th><th class="num">Hodiny</th><th class="num">Fakturovateľné</th><th class="num">Hodnota zákaziek</th><th class="num">Výdavky</th></tr></thead><tbody>'
    +rows.map(r=>'<tr data-id="'+H.esc(r.c.id)+'" data-col="contacts"><td><b>'+H.esc(r.c.name)+'</b>'+(r.c.company?'<div class="small">'+H.esc(r.c.company)+'</div>':'')+'</td><td class="num">'+r.n+'</td><td class="num">'+r.act+'</td><td class="num" data-v="'+H.r2(r.h)+'">'+hm(r.h)+'</td><td class="num" data-v="'+H.r2(r.v)+'">'+H.eur(r.v)+'</td><td class="num" data-v="'+r.w+'">'+H.eur(r.w)+'</td><td class="num" data-v="'+r.e+'">'+H.eur(r.e)+'</td></tr>').join('')+'</tbody></table></div>';
   return h};
+ /* podklad na faktúru: samostatný HTML súbor (otvor a vytlač ako PDF), zoskupený podľa klienta a projektu */
+ const exportInvoice=H=>{const{l,r}=reportData(H),by={};l.filter(x=>x.billable!==false).forEach(x=>{const c=cName(H,x.project),p=pName(H,x.project);((by[c]=by[c]||{})[p]=by[c][p]||[]).push(x)});
+  const e=H.esc,rows=Object.keys(by).sort().map(c=>{let ct=0,cv=0;const body=Object.keys(by[c]).sort().map(p=>{const es=by[c][p].sort((a,b)=>a.date<b.date?-1:1),rate=pRate(H,es[0].project),h=es.reduce((a,x)=>a+H.num(x.hours),0);ct+=h;cv+=h*rate;
+     return '<tr class="p"><td colspan="3"><b>'+e(p)+'</b></td><td class="n">'+H.r2(h)+' h</td><td class="n">'+H.eur(rate)+'</td><td class="n">'+H.eur(h*rate)+'</td></tr>'+es.map(x=>'<tr><td>'+H.fdate(x.date)+'</td><td colspan="2">'+e(x.note||'')+'</td><td class="n">'+H.r2(H.num(x.hours))+' h</td><td></td><td></td></tr>').join('')}).join('');
+    return '<h2>'+e(c)+'</h2><table><tr><th>Dátum</th><th colspan="2">Popis</th><th class="n">Hodiny</th><th class="n">Sadzba</th><th class="n">Suma</th></tr>'+body+'<tr class="t"><td colspan="3">Spolu '+e(c)+'</td><td class="n">'+H.r2(ct)+' h</td><td></td><td class="n">'+H.eur(cv)+'</td></tr></table>'}).join('');
+  const html='<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><title>Podklad na faktúru '+r[0]+' – '+r[1]+'</title><style>body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#111;max-width:900px;margin:30px auto;padding:0 20px}h1{font-size:22px;margin-bottom:2px}h2{font-size:16px;margin:26px 0 8px}table{width:100%;border-collapse:collapse}th,td{padding:5px 8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.p td{background:#f3f4f6}tr.t td{font-weight:700;border-top:2px solid #111}.s{color:#555}@media print{body{margin:0}}</style></head><body><h1>Podklad na faktúru</h1><div class="s">Obdobie '+H.fdate(r[0])+' – '+H.fdate(r[1])+' · vygenerované '+H.fdate(H.today())+'</div>'+(rows||'<p>V tomto období nie sú žiadne fakturovateľné hodiny.</p>')+'</body></html>';
+  const b=new Blob([html],{type:'text/html;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='podklad-faktura-'+r[0]+'_'+r[1]+'.html';a.click()};
  const stopTimer=(H,D)=>{const tm=+LS.getItem('elsys.timer');if(!tm)return;const me=tmeta(),hrs=Math.max(0.01,Math.round((Date.now()-tm)/36000)/100);LS.removeItem('elsys.timer');LS.removeItem('elsys.timer.meta');D.put('time',{date:H.today(),hours:hrs,project:me.project||'',note:me.note||'Stopky'})};
  const taskName=m=>'Zo schôdzky: '+m.title;
  return{n:3,ns:'elsys',name:'Práca ElsysPro',sql:'elsys-supabase.sql',a:'#fbbf24',b:'#f97316',
@@ -297,7 +304,8 @@ window.TMS_MODS={
   else if(a==='wk'){LS.setItem('elsys.wkoff',ds.d==='0'?'0':String((+LS.getItem('elsys.wkoff')||0)+(+ds.d)));ctx.render()}
   else if(a==='rrange'){LS.setItem('elsys.rrange',ds.v);ctx.render()}
   else if(a==='rgroup'){LS.setItem('elsys.rgroup',ds.v);ctx.render()}
-  else if(a==='rexport')exportCsv(H)},
+  else if(a==='rexport')exportCsv(H)
+  else if(a==='rinvoice')exportInvoice(H)},
  cal:{prefix:'ElsysPro – ',build:(add,H)=>{
   H.list('projects').forEach(p=>{if(p.deadline&&p.status!=='Hotový')add('p:'+p.id,'termín projektu: '+p.name,p.deadline)});
   H.list('tasks').forEach(t=>{if(t.due&&(t.progress||0)<100)add('t:'+t.id,'úloha: '+t.title,t.due)});

@@ -28,6 +28,8 @@ test('elsys: casovac, tyzdenny vykaz, reporty a export', async () => {
   await expect(page.locator('.kpis')).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-do="rexport"]')]);
   expect(dl.suggestedFilename()).toMatch(/^elsys-cas-.*\.csv$/);
+  const [inv] = await Promise.all([page.waitForEvent('download'), page.click('[data-do="rinvoice"]')]);
+  expect(inv.suggestedFilename()).toMatch(/^podklad-faktura-.*\.html$/);
   // triedenie tabulky
   await page.click('.dt th.num');
   // tabulkovy rezim zaznamov
