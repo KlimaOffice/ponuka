@@ -1,9 +1,54 @@
 # Redizajn 6.0 (radikálny)
 
-**ŠTART: 2026-12-15 09:32:50** (koniec nie skôr ako 12:32:50). Záloha: `E:\TMS-zaloha3`.
+**ŠTART: 2026-12-15 09:32:50** · koniec: (doplní sa na konci)
+**Záloha pred prácou:** `E:\TMS-zaloha3` · git v `E:\TMS\TMS` (commit po každom kroku, návrat cez `git log` a `git checkout <commit> -- súbor`).
+**Klima Office (`klima-office.html`):** nezmenený.
+**Testy:** `npx playwright test` (vrátane `tests\v6.spec.js`, `dizajn.spec.js`, `elsys-casovac.spec.js`).
+**Screenshoty:** `screenshots\` (desktop aj mobil 390 px, všetky záložky všetkých modulov, vzorové dáta).
+
+## Nový dizajnový systém (tms-ui.css, tms-shell.js)
+- Prepísaný `tms-ui.css`: tokeny (farby, typografia, rádiusy, tiene, čas prechodov), tmavý aj svetlý režim, voliteľný akcent, plynulé prechody do 200 ms.
+- **Ľavé menu** s ikonami, zbaliteľné na lištu (Ctrl+B), na mobile zásuvka. **Prepínač modulov** (klik na názov modulu hore vľavo, Alt+1…6).
+- **Horná lišta:** drobečková navigácia, hľadanie, prepínač režimu, nápoveda skratiek, tlačidlo Pridať.
+- **Command palette (Ctrl+K alebo /):** príkazy (prejsť na záložku, pridať záznam pre každú sekciu, otvoriť modul, režim, zbaliť menu, nastavenia, záloha) + hľadanie vo všetkých záznamoch. `>` = len príkazy.
+- **Toasty** (uložené, pridané, zmazané s tlačidlom **Späť**), **skeleton** pri načítaní, prázdne stavy s ikonou, karta **Začíname** v prázdnych moduloch, dialóg `Shell.ask` namiesto `prompt`.
+- Komponenty: KPI karty, tabuľky s triedením (`.dt`), tabuľkový režim zoznamov, `Posledné aktivity` na úvode.
+- **Vzhľad a záloha:** režim, akcent, hustota (pohodlná/kompaktná), veľkosť písma (3 stupne).
+- **Prístupnosť:** fokus viditeľný, položky zoznamov ovládateľné klávesnicou (Tab, Enter), fokus v oknách a návrat, preskočiť na obsah, kontrast, `prefers-reduced-motion`.
+- **Mobil 390 px:** menu ako zásuvka, dotykové prvky min. 44 px, test, že žiadna záložka nepreteká.
+- Hub: rovnaký plochý vzhľad, na kartách krátky stav modulu (napr. „3.3 h tento týždeň“).
+
+## 1 · Súkromný čas
+Štatistiky (nálada podľa dňa, návyky 30 dní, heatmapa 13 týždňov, spánok, tréningy), týždenná mriežka návykov (klik = splnené), denník na úvode, nálada v pixeloch, časová os dňa, štítky a pripnutie poznámok.
+
+## 3 · Práca ElsysPro
+Časovač (aj čip bežiaceho času v hornej lište vo všetkých záložkách), týždenný výkaz s úpravou hodín priamo v bunke, reporty podľa projektu/klienta/dňa s CSV exportom, prehľad klientov, sadzba projektu, fakturovateľné hodiny.
+
+## 4 · Stavba novodomu
+Plán vs. skutočnosť po kategóriách (plán sa ukladá do nastavení: `catBudget`), čerpanie rozpočtu v čase, prehľad dodávateľov, zápis vyrovnania s partnerkou (`settlements` v tabuľke `docs`), KPI a posledné aktivity.
+
+## 5 · Kalendár
+Mini-mesiac v menu, zmena dĺžky udalosti ťahaním, vytvorenie udalosti ťahaním v týždni/dni, plochý vzhľad, Späť po zmazaní, KPI v prehľade týždňa, chips modulov na mobile v jednom riadku.
+
+## 6 · Rozpočet
+Presun peňazí medzi obálkami, príspevok na cieľ sporenia, najbližšie platby, trend bilancie, KPI.
+
+## Čo ostáva
+- Mobilný kalendár nemá ťahanie (len dotyk na klik).
+- Elsys: fakturačný podklad v PDF; Rozpočet: účty a čistý majetok.
+- Webovú verziu treba nahrať znova (všetky `*.html` okrem `klima-office.html`, `tms-*.js`, `tms-ui.css`).
+- Skutočnú synchronizáciu so Supabase a Windows pripomienky som neskúšal.
+
+## SQL pre Supabase
+**Netreba spúšťať žiadne nové SQL.** Nové údaje (štítky, sadzba projektu, plán po kategóriách, vyrovnania) sa ukladajú ako JSON do existujúcej tabuľky `docs`.
+Ak si ešte nespustil `sql\kalendar-update-4.sql` v projekte kalendára, sprav to:
+
+```sql
+alter table public.events drop constraint if exists events_module_check;
+alter table public.events add constraint events_module_check check (module between 0 and 6);
+```
 
 ---
-
 # Redizajn modulov 1, 3, 4, 5, 6 (verzia 5.0.0, 15. 12. 2026)
 
 **Inštalátor:** `dist\TMS-Setup-5.0.0.exe` (zbudovaný, nespustený).
