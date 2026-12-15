@@ -86,6 +86,14 @@
 #view.go-next{animation:vFade2 .2s var(--ease)}#view.go-prev{animation:vFade2 .2s var(--ease)}#view.go-fade{animation:vFade2 .2s var(--ease)}@keyframes vFade2{from{opacity:0;transform:translateY(4px)}}
 @media (max-width:860px){.hb,.chip{min-height:44px}.cell{min-height:56px}}
 @media (max-width:860px){#range{min-width:0;font-size:16px;flex-basis:100%;order:5}.side{display:none}.cell{padding:3px}.ev{font-size:10.5px;padding:2px 4px}.ev b{display:none}.dn{width:22px;height:22px;font-size:12px}.mhead div{padding:6px 2px;font-size:10px}.ar .t{width:64px;font-size:12.5px}}
+#mini{padding:10px 4px 6px;border-top:1px solid var(--line);margin-top:6px}#mini .mh{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;margin-bottom:6px;text-transform:capitalize}
+#mini .mh button{width:28px;height:28px;border-radius:6px;color:var(--muted)}#mini .mh button:hover{background:rgba(var(--w),.08);color:var(--ink)}
+#mini .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}#mini .w{font-size:10px;color:var(--muted);padding:2px 0}
+#mini .mg button{font-size:11.5px;height:26px;border-radius:6px;position:relative;font-variant-numeric:tabular-nums}#mini .mg button:hover{background:rgba(var(--w),.08)}
+#mini .mg .o{opacity:.4}#mini .mg .t{background:var(--a);color:var(--on-a);font-weight:700;opacity:1}#mini .mg .s:not(.t){box-shadow:0 0 0 1.5px var(--a) inset}
+#mini .mg .h::after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--a)}#mini .mg .t.h::after{background:var(--on-a)}
+html[data-nav=min] #mini{display:none}
+@media (max-height:760px){#mini{display:none}}
 </style>
 <script defer src="tms-core.js"></script>
 <script defer src="tms-shell.js"></script>
@@ -226,7 +234,19 @@ function range(){
   if(view==='day')return DNL[(cur.getDay()+6)%7]+' '+cur.getDate()+'. '+MN[cur.getMonth()];
   return 'Nasledujúce dni od '+cur.getDate()+'. '+MN[cur.getMonth()];
 }
+/* mini-mesiac v bočnom menu (vzor Google Calendar): klik na deň skočí v kalendári, bodky = dni s udalosťami */
+let miniM=null;
+function mini(){
+  let box=$('#mini');if(!box){box=document.createElement('div');box.id='mini';const f=$('#side .sidefoot');f.parentNode.insertBefore(box,f);
+    box.onclick=e=>{const b=e.target.closest('[data-m]');if(b){miniM=new Date(miniM.getFullYear(),miniM.getMonth()+(+b.dataset.m),1);mini();return}const d=e.target.closest('[data-d]');if(d){cur=sod(new Date(d.dataset.d+'T12:00'));if(view==='overview'||view==='agenda'||view==='month')view=view==='month'?'month':view;render('go-fade')}}}
+  const base=miniM||new Date(cur.getFullYear(),cur.getMonth(),1),y=base.getFullYear(),m=base.getMonth();miniM=new Date(y,m,1);
+  const first=monday(new Date(y,m,1)),evs=evsBetween(first,addDays(first,42)),has={};evs.forEach(e=>{has[TMS.dstr(sod(e.starts_at))]=1});
+  let h='<div class="mh"><button data-m="-1" aria-label="Predchádzajúci mesiac">‹</button><b>'+MN[m]+' '+y+'</b><button data-m="1" aria-label="Nasledujúci mesiac">›</button></div><div class="mg">'+DN.map(d=>'<span class="w">'+d[0]+'</span>').join('');
+  for(let i=0;i<42;i++){const d=addDays(first,i),k=TMS.dstr(d);h+='<button data-d="'+k+'" class="'+(d.getMonth()!==m?'o ':'')+(same(d,new Date())?'t ':'')+(same(d,cur)?'s ':'')+(has[k]?'h':'')+'">'+d.getDate()+'</button>'}
+  box.innerHTML=h+'</div>';
+}
 function render(anim){
+  mini();
   const v=$('#view');
   const sc=$('#sc'),keep=sc?sc.scrollTop:null;
   v.className='calv';
