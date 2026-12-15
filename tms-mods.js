@@ -1,0 +1,311 @@
+/* Konfigurácia modulov: 1 Súkromný čas, 3 Práca ElsysPro, 6 Rozpočet. Používa tms-mod.js. */
+(function(){
+'use strict';
+const T=(l,k,t,x)=>Object.assign({k,l,t},x||{});
+const PRG=T('Pokrok','progress','pct');
+const LS=window.localStorage;
+const ring=(p,sub)=>'<div class="ringwrap"><div class="ring" id="ring"><div><div><b>'+p+' %</b><span>'+sub+'</span></div></div></div></div>';
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+(y.progress||0),0)/a.length):0;
+/* filtre zoznamov */
+const uniq=a=>Array.from(new Set(a.filter(Boolean)));
+const selF=(k,l)=>({k,l,opts:all=>uniq(all.map(d=>d[k])).sort().map(v=>[v,v]),test:(d,v)=>d[k]===v});
+const refF=(k,l,col)=>({k,l,opts:(all,H)=>uniq(all.map(d=>d[k])).map(id=>[id,H.name(col,id)]).filter(o=>o[1]),test:(d,v)=>d[k]===v});
+const monthF={k:'month',l:'Všetky mesiace',opts:all=>uniq(all.map(d=>(d.date||'').slice(0,7))).sort().reverse().map(m=>[m,monthLabel(m)]),test:(d,v)=>(d.date||'').slice(0,7)===v};
+const stateF={k:'state',l:'Všetky stavy',opts:all=>all.length?[['open','Otvorené'],['late','Po termíne'],['done','Hotové']]:[],test:(d,v,H)=>{const done=(d.progress||0)>=100;return v==='done'?done:v==='late'?!done&&!!d.due&&d.due<H.today():!done}};
+/* rýchle zadanie */
+const taskQuick=(H,extra)=>H.quick('task','<input type="text" name="title" class="grow" placeholder="Nová úloha… (Enter)" aria-label="Nová úloha">'+(extra||'')+'<input type="date" name="due" aria-label="Termín">','Pridať');
+const quickTask=(v,H,D)=>{const t=String(v.title||'').trim();if(!t)return false;D.put('tasks',Object.assign({title:t,due:v.due||'',progress:0,note:''},v.project?{project:v.project}:{}))};
+const tasksSec=(extra,projects)=>({one:'úloha',tab:'Úlohy',sort:(d,H)=>((d.progress||0)>=100?'z':'a')+(d.due||'9'),
+  hint:'Úlohu pridáš aj rýchlo: napíš ju hore a stlač Enter.',
+  filters:projects?[stateF,refF('project','Všetky projekty','projects')]:[stateF],
+  top:H=>'<div class="qbar">'+taskQuick(H,projects?projects(H):'')+'</div>',
+  fields:[T('Úloha','title','text',{req:1})].concat(extra||[],[T('Termín','due','date'),PRG,T('Poznámka','note','long')]),
+  row:(d,H)=>({t:d.title,s:[d.due&&'do '+H.fdate(d.due),d.project&&H.name('projects',d.project)].filter(Boolean).join(' · '),b:(d.progress||0)>=100?'Hotové':(d.due&&d.due<H.today()?'Po termíne':''),bc:(d.progress||0)>=100?'g':'r',p:d.progress||0})});
+const goalsSec={tab:'Ciele a míľniky',one:'cieľ',sort:(d,H)=>((d.progress||0)>=100?'z':'a')+(d.date||'9'),
+  fields:[T('Cieľ / míľnik','title','text',{req:1}),T('Termín','date','date'),PRG,T('Poznámka','note','long')],
+  row:(d,H)=>({t:d.title,s:d.date?'do '+H.fdate(d.date):'',b:(d.progress||0)>=100?'Splnené':(d.date&&d.date<H.today()?'Po termíne':''),bc:(d.progress||0)>=100?'g':'r',p:d.progress||0})};
+const ym=H=>H.today().slice(0,7);
+const MN=['január','február','marec','apríl','máj','jún','júl','august','september','október','november','december'];
+const monthLabel=k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4);
+const addM=(k,n)=>{const d=new Date(+k.slice(0,4),+k.slice(5,7)-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const lsRows=pre=>{const o=[];for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k.indexOf(pre)===0){try{o.push(JSON.parse(LS.getItem(k)))}catch(e){}}}return o};
+const docRows=(ns,col)=>{try{return JSON.parse(LS.getItem(ns+'.docs')||'[]').filter(r=>r.col===col&&!r.deleted&&r.data).map(r=>r.data)}catch(e){return[]}};
+
+window.TMS_MODS={
+/* ================= 1 · SÚKROMNÝ ČAS ================= */
+1:H=>({n:1,ns:'sukromny',name:'Súkromný čas',sql:'sukromny-supabase.sql',a:'#c084fc',b:'#7c3aed',
+ ico:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ defaults:{},settings:[],
+ nav:[{g:'',items:['home']},{g:'Dnes',items:['daily','habits','tasks']},{g:'Telo',items:['health']},{g:'Plány',items:['goals','trips','family','lists']},{g:'Archív',items:['notes']}],
+ icons:{home:'home',daily:'smile',habits:'repeat',tasks:'check',health:'heart',goals:'target',trips:'plane',family:'gift',lists:'list',notes:'book'},
+ sec:{
+  daily:{tab:'Denný režim',one:'záznam dňa',sort:d=>d.date||'0',rev:1,filters:[monthF],hint:'Stačí jeden klik na náladu na Prehľade, zvyšok môžeš doplniť neskôr.',
+   fields:[T('Dátum','date','date',{def:H.today,req:1}),T('Nálada','mood','mood',{def:()=>4}),T('Energia (1–5)','energy','stars'),T('Spánok (hodiny)','sleep','num'),T('Čo sa dnes podarilo / poznámka','note','long')],
+   row:(d,H)=>({t:['😞','😕','😐','🙂','😄'][(d.mood||3)-1]+' '+H.fdate(d.date),s:[d.energy&&'energia '+'★'.repeat(d.energy),d.sleep&&'spánok '+d.sleep+' h',(d.note||'').slice(0,100)].filter(Boolean).join(' · ')}),
+   top:H=>{const all=H.list('daily').sort((a,b)=>a.date<b.date?-1:1).slice(-21),m=all.filter(x=>x.mood);const dayFill=(k)=>all.map(x=>x[k]||null);
+     return '<div class="grid" style="margin-bottom:14px">'+H.card('Nálada za posledné dni',m.length>1?H.line(all.map(x=>x.mood||null),all.map(x=>x.date.slice(8)+'.'+x.date.slice(5,7)+'.'),{min:1,max:5}):'<div class="small">Zapisuj náladu a uvidíš graf.</div>')+H.card('Priemery (14 dní)',(function(){const r=all.slice(-14),a=k=>{const v=r.filter(x=>x[k]);return v.length?(v.reduce((s,x)=>s+(+x[k]),0)/v.length).toFixed(1):'–'};return '<div class="big">'+a('mood')+' / 5</div><div class="small">nálada · energia '+a('energy')+' · spánok '+a('sleep')+' h</div>'})())+'</div>'}},
+  habits:{tab:'Návyky',one:'návyk',sort:d=>d.name,hint:'Začni jedným malým návykom, napr. 10 minút čítania.',
+   fields:[T('Návyk (napr. beh, čítanie)','name','text',{req:1}),T('Pripomenúť o (ak ešte nesplnený)','remind','time'),T('Poznámka','note','long')],
+   row:(d,H)=>{const done=(d.log||[]).indexOf(H.today())>=0,st=H.streak(d.log),last=[];for(let i=13;i>=0;i--)last.push((d.log||[]).indexOf(H.addDays(H.today(),-i))>=0);
+     return{t:d.name,s:'séria '+st+(st===1?' deň':st>=2&&st<=4?' dni':' dní')+' · spolu '+(d.log||[]).length+'×'+(d.remind?' · pripomienka '+d.remind:''),html:'<div style="display:flex;gap:3px;margin-top:7px">'+last.map(x=>'<i style="width:14px;height:14px;border-radius:5px;background:'+(x?'var(--a)':'rgba(var(--w),.12)')+'"></i>').join('')+'</div>',act:done?'✓ Dnes splnené':'Splnil som dnes',actOn:!done}},
+   onAct:(d,H,D)=>{const t=H.today(),l=(d.log||[]).slice(),i=l.indexOf(t);if(i>=0)l.splice(i,1);else l.push(t);D.put('habits',Object.assign({},d,{log:l}))}},
+  tasks:tasksSec(),
+  health:{tab:'Zdravie a šport',one:'záznam',sort:d=>d.date||'0',rev:1,filters:[selF('kind','Všetky druhy'),monthF],
+   fields:[T('Dátum','date','date',{def:H.today,req:1}),T('Druh','kind','sel',{o:['Tréning','Váha','Lekár','Kontrola','Iné']}),T('Váha (kg)','weight','num'),T('Trvanie tréningu (min)','mins','num'),T('Čo (napr. beh 5 km, posilka)','value','text'),T('Ďalší termín (lekár, kontrola)','next','date'),T('Poznámka','note','long')],
+   row:(d,H)=>({t:H.fdate(d.date)+' · '+d.kind+(d.weight?' · '+d.weight+' kg':'')+(d.value?' · '+d.value:''),s:[d.mins&&d.mins+' min',d.next&&'ďalší termín '+H.fdate(d.next),d.note].filter(Boolean).join(' · ')}),
+   top:H=>{const all=H.list('health'),w=all.filter(x=>x.weight).sort((a,b)=>a.date<b.date?-1:1).slice(-24),mo=ym(H),tr=all.filter(x=>x.kind==='Tréning'&&(x.date||'').slice(0,7)===mo),mins=tr.reduce((a,x)=>a+H.num(x.mins),0);
+     const dw=w.length>1?(w[w.length-1].weight-w[0].weight):0;
+     return '<div class="row qbar" style="flex-wrap:wrap">'+H.quick('weight','<input type="number" step="any" inputmode="decimal" name="weight" class="n" placeholder="Váha kg" aria-label="Váha dnes">','Zapísať váhu')+H.quick('train','<input type="number" inputmode="numeric" name="mins" class="n" placeholder="Minúty" aria-label="Trvanie tréningu"><input type="text" name="value" class="grow" placeholder="Čo (beh, posilka…)" aria-label="Aký tréning">','Zapísať tréning')+'</div><div class="grid" style="margin-bottom:14px">'+H.card('Váha',w.length>1?H.line(w.map(x=>+x.weight),w.map(x=>x.date.slice(8)+'.'+x.date.slice(5,7)+'.'),{unit:' kg',fmt:v=>v+' kg'})+'<div class="small">zmena '+(dw>0?'+':'')+dw.toFixed(1)+' kg od prvého záznamu</div>':'<div class="small">Zapíš váhu (druh Váha) a uvidíš graf.</div>')+H.card('Tréningy tento mesiac','<div class="big">'+tr.length+'×</div><div class="small">spolu '+mins+' min'+(tr.length?' · priemer '+Math.round(mins/tr.length)+' min':'')+'</div>')+'</div>'}},
+  goals:goalsSec,
+  trips:{tab:'Výlety',one:'výlet',sort:d=>d.from||'9',
+   fields:[T('Kam','name','text',{req:1}),T('Od','from','date'),T('Do','to','date'),T('Rozpočet (€)','budget','num'),T('Zoznam vecí, plán, poznámky','note','long'),T('Fotky a dokumenty','files','files')],
+   row:(d,H)=>({t:d.name,s:[d.from&&H.fdate(d.from)+(d.to?' – '+H.fdate(d.to):''),d.budget&&'rozpočet '+H.eur(d.budget)].filter(Boolean).join(' · '),files:d.files})},
+  family:{tab:'Dôležité dátumy',one:'dátum',sort:(d,H)=>d.yearly?H.nextYearly(d.date):(d.date||'9'),
+   fields:[T('Čo (narodeniny, výročie…)','title','text',{req:1}),T('Dátum','date','date',{req:1}),T('Opakuje sa každý rok','yearly','bool',{def:()=>true}),T('Poznámka (darček, nápady)','note','long')],
+   row:(d,H)=>{const nx=d.yearly?H.nextYearly(d.date):d.date,days=nx?H.diffDays(nx,H.today()):null;return{t:d.title,s:[nx&&H.fdate(nx),d.note&&d.note.slice(0,80)].filter(Boolean).join(' · '),b:days==null?'':days<0?'Už bolo':days===0?'Dnes':'o '+days+' d',bc:days!=null&&days<=7&&days>=0?'o':''}}},
+  lists:{tab:'Zoznamy',one:'zoznam',sort:d=>d.name,lines:'items',filters:[selF('kind','Všetky druhy')],hint:'Nákup, balenie na dovolenku, veci na vyskúšanie.',
+   fields:[T('Názov (nákup, balíček na dovolenku…)','name','text',{req:1}),T('Druh','kind','sel',{o:['Nákup','Balíček','Chcem vyskúšať','Iné']}),T('Položky','items','lines')],
+   row:(d,H)=>{const it=d.items||[],dn=it.filter(x=>x.done).length;return{t:d.name,s:d.kind+' · '+dn+'/'+it.length,p:it.length?dn/it.length*100:0,html:'<div>'+it.map((x,i)=>'<div class="chkl '+(x.done?'done':'')+'" data-chk="'+i+'"><div class="cb"></div><span>'+H.esc(x.t)+'</span></div>').join('')+'</div><div style="margin-top:8px">'+H.quick('litem','<input type="text" name="t" class="grow" placeholder="Pridať položku… (Enter)" aria-label="Nová položka">','+','<input type="hidden" name="id" value="'+H.esc(d.id)+'">')+'</div>'}}},
+  notes:{tab:'Poznámky',one:'poznámka',sort:d=>d.date||'0',rev:1,
+   fields:[T('Názov','title','text',{req:1}),T('Dátum','date','date',{def:H.today}),T('Text','note','long'),T('Súbory','files','files')],
+   row:(d,H)=>({t:d.title,s:(d.note||'').slice(0,120),files:d.files})}
+ },
+ home:H=>{
+  const g=H.list('goals'),t=H.list('tasks'),p=g.length?avg(g):avg(t),habits=H.list('habits').sort((a,b)=>a.name<b.name?-1:1),fam=H.list('family').map(d=>({d,n:d.yearly?H.nextYearly(d.date):d.date})).filter(x=>x.n&&x.n>=H.today()).sort((a,b)=>a.n<b.n?-1:1).slice(0,4);
+  const over=t.filter(x=>x.due&&x.due<H.today()&&(x.progress||0)<100).length,doneH=habits.filter(d=>(d.log||[]).indexOf(H.today())>=0).length,days=H.list('daily').sort((a,b)=>a.date<b.date?-1:1).slice(-14),todayD=H.list('daily').find(x=>x.date===H.today()),open=H.list('lists').reduce((a,l)=>a+(l.items||[]).filter(x=>!x.done).length,0);
+  /* týždeň a mesiac v číslach */
+  const td=H.today(),wk=H.mondayOf(td),health=H.list('health'),daily=H.list('daily');
+  const per=[[wk,td],[H.addDays(wk,-7),H.addDays(wk,-1)],[td.slice(0,8)+'01',td]].map(([a,b])=>{const n=H.diffDays(b,a)+1,inR=x=>x>=a&&x<=b,
+    hab=habits.reduce((s,h)=>s+(h.log||[]).filter(inR).length,0),tr=health.filter(x=>x.kind==='Tréning'&&inR(x.date||'')),dd=daily.filter(x=>inR(x.date||'')),
+    av=k=>{const v=dd.filter(x=>x[k]);return v.length?(v.reduce((s,x)=>s+(+x[k]),0)/v.length).toFixed(1):'–'};
+    return[habits.length?Math.round(hab/(habits.length*n)*100)+' %':'–',tr.length+'× / '+tr.reduce((s,x)=>s+H.num(x.mins),0)+' min',av('mood'),av('sleep')]});
+  const stats=H.table(['','Týždeň','Minulý','Mesiac'],['Návyky','Tréningy','Nálada','Spánok (h)'].map((l,i)=>[l].concat(per.map(p=>p[i]))));
+  return{p,h:H.hero(H.dnow(),H.greet()+', Martin','Dnes máš splnených '+doneH+' z '+habits.length+' návykov'+(over?' · '+over+' úloh po termíne':'')+'.')
+   +'<div class="qbar">'+taskQuick(H)+'</div>'
+   +'<div class="grid">'
+   +H.card('Pokrok cieľov',ring(p,g.length?'z cieľov':t.length?'z úloh':'zatiaľ bez cieľov'))
+   +H.card('Návyky dnes',habits.length?habits.map(d=>{const done=(d.log||[]).indexOf(H.today())>=0;return '<div class="item" style="margin-bottom:6px;cursor:default" data-col="habits" data-id="'+H.esc(d.id)+'"><div style="flex:1"><div class="t">'+H.esc(d.name)+'</div><div class="s">séria '+H.streak(d.log)+' dní</div></div><button class="btn sm '+(done?'ghost':'')+'" data-act="1">'+(done?'✓':'Splnené')+'</button></div>'}).join(''):'<div class="small">Pridaj návyky v záložke Návyky.</div>')
+   +H.card('Ako sa dnes máš',H.quick('mood','<div class="mood">'+['😞','😕','😐','🙂','😄'].map((e,i)=>'<button name="mood" value="'+(i+1)+'" aria-label="Nálada '+(i+1)+'" class="'+(todayD&&todayD.mood===i+1?'on':'')+'">'+e+'</button>').join('')+'</div>')+'<div class="small" style="margin:10px 0">'+(todayD?'Dnešný záznam je uložený.':'Jedným klikom zapíšeš dnešnú náladu.')+'</div><button class="btn sm ghost" data-go="daily">Denný režim</button>')
+   +'<div class="card wide"><h3>Týždeň a mesiac</h3>'+stats+'</div>'
+   +H.card('Nálada (14 dní)',days.length>1?H.line(days.map(x=>x.mood||null),days.map(x=>x.date.slice(8)+'.'),{min:1,max:5,h:120}):'<div class="small">Zatiaľ málo záznamov.</div>')
+   +H.card('Blížiace sa dátumy',fam.length?fam.map(x=>'<div class="row" style="margin-bottom:6px"><div class="small" style="flex:1;color:var(--ink)">'+H.esc(x.d.title)+'<br>'+H.fdate(x.n)+'</div><span class="badge '+(x.n===H.today()?'o':'')+'">'+(x.n===H.today()?'Dnes':'o '+H.diffDays(x.n,H.today())+' d')+'</span></div>').join(''):'<div class="small">Žiadne v zozname.</div>')
+   +H.card('Zoznamy','<div class="big">'+open+'</div><div class="small">nesplnených položiek vo všetkých zoznamoch</div><div style="margin-top:8px"><button class="btn sm ghost" data-go="lists">Otvoriť zoznamy</button></div>')
+   +'</div>'}},
+ quick:{task:quickTask,
+  mood:(v,H,D)=>{const t=H.today(),ex=H.list('daily').find(x=>x.date===t);D.put('daily',Object.assign({date:t,note:''},ex,{mood:+v.mood}))},
+  weight:(v,H,D)=>{const w=H.num(v.weight);if(!w)return false;D.put('health',{date:H.today(),kind:'Váha',weight:w})},
+  train:(v,H,D)=>{const m=H.num(v.mins),x=String(v.value||'').trim();if(!m&&!x)return false;D.put('health',{date:H.today(),kind:'Tréning',mins:m||'',value:x})},
+  litem:(v,H,D)=>{const t=String(v.t||'').trim(),l=D.get('lists',v.id);if(!t||!l)return false;D.put('lists',Object.assign({},l,{items:(l.items||[]).concat({t,done:false})}))}},
+ cal:{prefix:'Súkromné – ',build:(add,H)=>{
+  H.list('tasks').forEach(t=>{if(t.due&&(t.progress||0)<100)add('t:'+t.id,'úloha: '+t.title,t.due)});
+  H.list('goals').forEach(g=>{if(g.date&&(g.progress||0)<100)add('g:'+g.id,'cieľ: '+g.title,g.date)});
+  H.list('health').forEach(h=>{if(h.next&&h.next>=H.today())add('h:'+h.id,(h.kind||'Zdravie')+(h.note?': '+h.note.slice(0,40):''),h.next)});
+  H.list('family').forEach(f=>{const n=f.yearly?H.nextYearly(f.date):f.date;if(n&&n>=H.today())add('f:'+f.id,f.title,n)});
+  H.list('trips').forEach(t=>{if(t.from&&(t.to||t.from)>=H.today())add('v:'+t.id,'výlet: '+t.name,t.from,{end:t.to||t.from})});
+  H.list('habits').forEach(h=>{if(h.remind&&(h.log||[]).indexOf(H.today())<0){const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');if(h.remind>=hm)add('hb:'+h.id+':'+H.today(),'návyk: '+h.name,H.today(),{time:h.remind,remind_min:0})}})}}
+}),
+/* ================= 3 · PRÁCA ELSYSPRO ================= */
+3:H=>{
+ const projSel=H=>{const last=LS.getItem('elsys.lastProject');return '<select name="project" aria-label="Projekt"><option value="">Projekt…</option>'+H.list('projects').filter(p=>p.status!=='Hotový').sort((a,b)=>a.name<b.name?-1:1).map(p=>'<option value="'+H.esc(p.id)+'" '+(p.id===last?'selected':'')+'>'+H.esc(p.name)+'</option>').join('')+'</select>'};
+ const timeQuick=H=>H.quick('time','<input type="text" inputmode="decimal" name="hours" class="n" placeholder="Hodiny" aria-label="Hodiny">'+projSel(H)+'<input type="text" name="note" class="grow" placeholder="Čo som robil" aria-label="Čo som robil"><input type="date" name="date" value="'+H.today()+'" aria-label="Dátum">','Zapísať čas');
+ const sumH=(l,H)=>H.r2(l.reduce((a,x)=>a+H.num(x.hours),0));
+ const taskName=m=>'Zo schôdzky: '+m.title;
+ return{n:3,ns:'elsys',name:'Práca ElsysPro',sql:'elsys-supabase.sql',a:'#fbbf24',b:'#f97316',
+ ico:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ defaults:{rate:0},settings:[{k:'rate',l:'Hodinová sadzba (€/h), nepovinné',t:'num'}],
+ nav:[{g:'',items:['home']},{g:'Práca',items:['projects','tasks','time','meetings']},{g:'Plán',items:['goals']},{g:'Ľudia',items:['contacts']},{g:'Doklady',items:['expenses','docs']}],
+ icons:{home:'home',projects:'kanban',tasks:'check',time:'clock',meetings:'users',goals:'target',contacts:'users',expenses:'cash',docs:'file'},
+ sec:{
+  projects:{tab:'Projekty',one:'projekt',sort:d=>(d.status==='Hotový'?'z':'a')+(d.deadline||'9'),
+   board:{field:'status',cols:['Nový','Rozpracovaný','Čaká','Hotový'],onMove:(o,c)=>{if(c==='Hotový')o.progress=100}},
+   fields:[T('Projekt / zákazka','name','text',{req:1}),T('Klient','client','ref',{c:'contacts',n:'name'}),T('Stav','status','sel',{o:['Nový','Rozpracovaný','Čaká','Hotový']}),PRG,T('Termín','deadline','date'),T('Hodnota zákazky (€)','value','num'),T('Poznámky','note','long')],
+   row:(d,H)=>({t:d.name,s:[d.client&&H.name('contacts',d.client),d.deadline&&'termín '+H.fdate(d.deadline),d.value&&H.eur(d.value),(function(){const h=H.list('time').filter(x=>x.project===d.id).reduce((a,x)=>a+H.num(x.hours),0);return h?h+' h odpracovaných':''})()].filter(Boolean).join(' · '),b:d.status,bc:d.status==='Hotový'?'g':d.status==='Čaká'?'o':'b',p:d.progress||0})},
+  tasks:tasksSec([T('Projekt','project','ref',{c:'projects',n:'name'})],projSel),
+  goals:goalsSec,
+  time:{tab:'Čas a hodiny',one:'záznam času',sort:d=>d.date||'0',rev:1,hint:'Hodiny zapíšeš hore za pár sekúnd, alebo spusti stopky.',
+   filters:[monthF,refF('project','Všetky projekty','projects')],sum:(l,H)=>'<b>'+sumH(l,H)+' h</b>'+(H.num(H.cfg().rate)?' · '+H.eur(sumH(l,H)*H.num(H.cfg().rate)):''),
+   fields:[T('Dátum','date','date',{def:H.today,req:1}),T('Hodiny','hours','num',{req:1}),T('Projekt','project','ref',{c:'projects',n:'name'}),T('Čo som robil','note','long')],
+   row:(d,H)=>({t:H.fdate(d.date)+' · '+H.num(d.hours)+' h'+(d.project?' · '+H.name('projects',d.project):''),s:(d.note||'').slice(0,120)}),
+   top:H=>{const t=H.today(),wk=H.mondayOf(t),all=H.list('time'),w=all.filter(x=>x.date>=wk&&x.date<=H.addDays(wk,6)).reduce((a,x)=>a+H.num(x.hours),0),m=all.filter(x=>(x.date||'').slice(0,7)===t.slice(0,7)),mh=m.reduce((a,x)=>a+H.num(x.hours),0),rate=H.num(H.cfg().rate),by={};m.forEach(x=>{const k=x.project?H.name('projects',x.project):'Bez projektu';by[k]=(by[k]||0)+H.num(x.hours)});
+    const tm=LS.getItem('elsys.timer'),el=tm?Math.floor((Date.now()-(+tm))/60000):0;
+    return '<div class="toolbar" style="margin-bottom:10px">'+(tm?'<button class="btn" data-do="timer">⏹ Zastaviť stopky ('+Math.floor(el/60)+' h '+el%60+' min)</button>':'<button class="btn" data-do="timer">⏱ Spustiť stopky</button>')+'</div><div class="qbar">'+timeQuick(H)+'</div><div class="grid" style="margin-bottom:14px">'+H.card('Tento týždeň','<div class="big">'+H.r2(w)+' h</div>')+H.card('Tento mesiac','<div class="big">'+H.r2(mh)+' h</div>'+(rate?'<div class="small">hodnota '+H.eur(mh*rate)+'</div>':''))+H.card('Podľa projektu (mesiac)',Object.keys(by).length?H.bars(Object.keys(by).map(k=>[k,H.r2(by[k])]).sort((a,b)=>b[1]-a[1]),v=>v+' h'):'<div class="small">Zatiaľ nič.</div>')+'</div>'}},
+  contacts:{tab:'Kontakty a klienti',one:'kontakt',sort:d=>d.name,
+   fields:[T('Meno','name','text',{req:1}),T('Firma','company','text'),T('Funkcia','role','text'),T('Telefón','phone','text'),T('E-mail','email','email'),T('Poznámky a história komunikácie','note','long')],
+   row:d=>({t:d.name+(d.company?' · '+d.company:''),s:[d.role,d.phone,d.email].filter(Boolean).join(' · ')})},
+  meetings:{tab:'Schôdzky a porady',one:'schôdzka',sort:d=>(d.date||'0')+(d.time||''),rev:1,
+   fields:[T('Názov','title','text',{req:1}),T('Dátum','date','date',{def:H.today,req:1}),T('Čas','time','time'),T('S kým','with','text'),T('Zápis zo schôdzky','note','long'),T('Prílohy','files','files')],
+   row:(d,H)=>({t:d.title,s:[H.fdate(d.date)+(d.time?' '+d.time:''),d.with,(d.note||'').slice(0,80)].filter(Boolean).join(' · '),files:d.files,act:H.list('tasks').some(t=>t.title===taskName(d))?'✓ v úlohách':'→ úloha'}),
+   onAct:(d,H,D)=>{if(!H.list('tasks').some(t=>t.title===taskName(d)))D.put('tasks',{title:taskName(d),progress:0,due:'',note:(d.note||'').slice(0,500)})}},
+  expenses:{tab:'Pracovné výdavky',one:'výdavok',sort:d=>d.date||'0',rev:1,filters:[monthF,selF('category','Všetky kategórie'),refF('project','Všetky projekty','projects')],sum:(l,H)=>'<b>'+H.eur(l.reduce((a,x)=>a+H.num(x.amount),0))+'</b>',
+   fields:[T('Za čo','title','text',{req:1}),T('Suma (€)','amount','num',{req:1}),T('Dátum','date','date',{def:H.today}),T('Projekt','project','ref',{c:'projects',n:'name'}),T('Kategória','category','sel',{o:['Materiál','Cestovné','Služby','Nástroje','Iné']}),T('Doklad','files','files'),T('Poznámka','note','long')],
+   row:(d,H)=>({t:d.title,s:[H.fdate(d.date),d.category,d.project&&H.name('projects',d.project)].filter(Boolean).join(' · '),amt:H.eur(d.amount),files:d.files}),
+   top:H=>{const m=H.list('expenses').filter(e=>(e.date||'').slice(0,7)===ym(H)),s=m.reduce((a,e)=>a+H.num(e.amount),0),cat={};m.forEach(e=>{cat[e.category||'Iné']=(cat[e.category||'Iné']||0)+H.num(e.amount)});
+    return '<div class="grid" style="margin-bottom:14px">'+H.card('Tento mesiac','<div class="big">'+H.eur(s)+'</div>')+H.card('Podľa kategórie',Object.keys(cat).length?H.bars(Object.keys(cat).map(k=>[k,cat[k]]),H.eur):'<div class="small">Zatiaľ nič.</div>')+'</div>'}},
+  docs:{tab:'Dokumenty',one:'dokument',sort:d=>d.date||'0',rev:1,filters:[refF('project','Všetky projekty','projects')],
+   fields:[T('Názov','title','text',{req:1}),T('Projekt','project','ref',{c:'projects',n:'name'}),T('Dátum','date','date',{def:H.today}),T('Súbory','files','files'),T('Poznámka','note','long')],
+   row:(d,H)=>({t:d.title,s:[H.fdate(d.date),d.project&&H.name('projects',d.project)].filter(Boolean).join(' · '),files:d.files})}
+ },
+ home:H=>{
+  const pr=H.list('projects'),act=pr.filter(p=>p.status!=='Hotový'),t=H.today(),wk=H.mondayOf(t),all=H.list('time'),w=all.filter(x=>x.date>=wk&&x.date<=H.addDays(wk,6)).reduce((a,x)=>a+H.num(x.hours),0),mh=all.filter(x=>(x.date||'').slice(0,7)===t.slice(0,7)).reduce((a,x)=>a+H.num(x.hours),0);
+  const tasks=H.list('tasks'),over=tasks.filter(x=>x.due&&x.due<t&&(x.progress||0)<100).length,p=act.length?avg(act):(pr.length?100:0);
+  const dl=act.filter(x=>x.deadline).map(x=>({t:x.name,d:x.deadline})).concat(tasks.filter(x=>x.due&&(x.progress||0)<100).map(x=>({t:x.title,d:x.due}))).sort((a,b)=>a.d<b.d?-1:1).slice(0,5);
+  const weeks=[];for(let i=7;i>=0;i--){const s=H.addDays(wk,-7*i),e=H.addDays(s,6);weeks.push({l:s.slice(8)+'.'+s.slice(5,7),a:all.filter(x=>x.date>=s&&x.date<=e).reduce((a,x)=>a+H.num(x.hours),0),b:0})}
+  const cnt=s=>pr.filter(x=>x.status===s).length;
+  /* porovnanie období */
+  const exp=H.list('expenses'),meet=H.list('meetings'),rate=H.num(H.cfg().rate),m0=t.slice(0,7),m1=addM(m0,-1);
+  const ranges=[x=>x>=wk&&x<=H.addDays(wk,6),x=>x>=H.addDays(wk,-7)&&x<wk,x=>x.slice(0,7)===m0,x=>x.slice(0,7)===m1];
+  const hrs=ranges.map(f=>sumH(all.filter(x=>f(x.date||'')),H));
+  const stats=H.table(['','Týždeň','Minulý','Mesiac','Minulý'],[['Hodiny'].concat(hrs)].concat(rate?[['Hodnota'].concat(hrs.map(v=>H.eur(v*rate)))]:[],[['Výdavky'].concat(ranges.map(f=>H.eur(exp.filter(x=>f(x.date||'')).reduce((a,x)=>a+H.num(x.amount),0)))),['Schôdzky'].concat(ranges.map(f=>meet.filter(x=>f(x.date||'')).length))]));
+  return{p,h:H.hero(H.dnow(),H.greet()+', Martin',act.length+' aktívnych projektov · tento týždeň '+H.r2(w)+' h'+(over?' · '+over+' úloh po termíne':'')+'.')
+   +'<div class="qbar">'+timeQuick(H)+'</div><div class="qbar">'+taskQuick(H,projSel(H))+'</div>'
+   +'<div class="grid">'
+   +H.card('Pokrok aktívnych projektov',ring(p,act.length?act.length+' aktívnych':'bez projektov'))
+   +H.card('Odpracované hodiny','<div class="big">'+H.r2(w)+' h</div><div class="small">tento týždeň · mesiac '+H.r2(mh)+' h</div>')
+   +'<div class="card wide"><h3>Týždne a mesiace</h3>'+stats+'</div>'
+   +H.card('Projekty podľa stavu','<div class="small">Nový: <b>'+cnt('Nový')+'</b> · Rozpracovaný: <b>'+cnt('Rozpracovaný')+'</b> · Čaká: <b>'+cnt('Čaká')+'</b> · Hotový: <b>'+cnt('Hotový')+'</b></div><div style="margin-top:10px"><button class="btn sm ghost" data-go="projects">Otvoriť tabuľu</button></div>')
+   +H.card('Najbližšie termíny',dl.length?dl.map(x=>'<div class="row" style="margin-bottom:6px"><div class="small" style="flex:1;color:var(--ink)">'+H.esc(x.t)+'</div><span class="badge '+(x.d<t?'r':'')+'">'+H.fdate(x.d)+'</span></div>').join(''):'<div class="small">Žiadne termíny.</div>')
+   +H.card('Hodiny po týždňoch',H.cols(weeks,{la:'hodiny',fmt:v=>H.r2(v)+' h',h:140}))
+   +H.card('Prehľad','<div class="small">Úlohy po termíne: <b class="'+(over?'r':'g')+'">'+over+'</b></div><div class="small">Kontakty: '+H.list('contacts').length+'</div><div class="small">Schôdzky vpredu: '+H.list('meetings').filter(m=>m.date>=t).length+'</div>')
+   +'</div>'}},
+ doAction:(a,ds,H,D,ctx)=>{if(a!=='timer')return;const tm=LS.getItem('elsys.timer');if(!tm){LS.setItem('elsys.timer',String(Date.now()));ctx.render();return}const mins=Math.max(1,Math.round((Date.now()-(+tm))/60000)),hrs=Math.max(0.25,Math.round(mins/15)/4);LS.removeItem('elsys.timer');D.put('time',{date:H.today(),hours:hrs,note:'Stopky'});ctx.render()},
+ cal:{prefix:'ElsysPro – ',build:(add,H)=>{
+  H.list('projects').forEach(p=>{if(p.deadline&&p.status!=='Hotový')add('p:'+p.id,'termín projektu: '+p.name,p.deadline)});
+  H.list('tasks').forEach(t=>{if(t.due&&(t.progress||0)<100)add('t:'+t.id,'úloha: '+t.title,t.due)});
+  H.list('goals').forEach(g=>{if(g.date&&(g.progress||0)<100)add('g:'+g.id,'cieľ: '+g.title,g.date)});
+  H.list('meetings').forEach(m=>{if(m.date&&m.date>=H.today())add('m:'+m.id,'schôdzka: '+m.title,m.date,m.time?{time:m.time,remind_min:30}:{})});}},
+ quick:{task:quickTask,
+  time:(v,H,D)=>{const h=H.num(v.hours);if(!(h>0))return false;LS.setItem('elsys.lastProject',v.project||'');D.put('time',{date:v.date||H.today(),hours:h,project:v.project||'',note:String(v.note||'').trim()})}}
+}},
+/* ================= 6 · ROZPOČET ================= */
+6:H=>{
+ const CATS=['Bývanie','Jedlo','Doprava','Zdravie','Zábava','Cestovanie','Poistenie','Úvery','Predplatné','Stavba','Iné'],NEEDS=['Bývanie','Jedlo','Doprava','Zdravie','Poistenie','Úvery'],WANTS=['Zábava','Cestovanie','Predplatné','Iné'];
+ let vm=null;const VM=()=>vm||(vm=ym(H));
+ const S=()=>Object.assign({salary:0,payDay:10,klimaOn:1,klimaShare:100,stavbaOn:1,salaryFrom:'2026-01'},H.cfg());
+ /* Klima Office: čistý zisk mesiaca (zisk z ukončených montáží − výdavky), rovnako ako v module Obrat a zisk */
+ const klima=k=>{const q={};lsRows('klimaoffice:quotes/').forEach(d=>{if(d&&d.id)q[d.id]=d});let profit=0,n=0;
+  lsRows('klimaoffice:montaze/').forEach(m=>{if(!m||m.status!=='hotova')return;const d=q[m.quoteId];if(!d)return;const dt=((m.startDate||m.completedAt||'').slice(0,10))||d.date||'';if(dt.slice(0,7)===k){profit+=(d.totals&&d.totals.profit)||0;n++}});
+  let exp=0;lsRows('klimaoffice:expenses/').forEach(e=>{if(e&&(e.date||'').slice(0,7)===k)exp+=+e.amount||0});return{profit,exp,net:profit-exp,n}};
+ const ovr=(src,k)=>{const o=H.list('ovr').find(x=>x.src===src&&x.month===k);return o?H.num(o.amount):null};
+ const stavbaCfgShare=()=>{try{const r=JSON.parse(LS.getItem('stavba.docs')||'[]').find(x=>x.col==='settings'&&!x.deleted);return r&&r.data&&r.data.share!=null?+r.data.share:50}catch(e){return 50}};
+ const stavbaMonth=k=>{const sh=stavbaCfgShare();return docRows('stavba','expenses').filter(e=>e.paid&&(e.date||'').slice(0,7)===k).reduce((a,e)=>a+H.num(e.amount)*((e.share==null?sh:e.share)/100),0)};
+ const recFor=k=>H.list('recurring').filter(r=>{const st=(r.start||'0000-00').slice(0,7),en=(r.end||'9999-99').slice(0,7);if(k<st||k>en)return false;if(r.freq==='Ročne')return k.slice(5,7)===(r.start||'').slice(5,7);return true});
+ const recDate=(r,k)=>k+'-'+String(Math.min(28,Math.max(1,+r.day||1))).padStart(2,'0');
+ const month=k=>{const s=S(),sal=ovr('mzda',k),sv=(k>=(s.salaryFrom||'0000-00'))?H.num(s.salary):0,kl=klima(k),klo=ovr('klima',k),klv=s.klimaOn?(klo!=null?klo:kl.net*(H.num(s.klimaShare)/100)):0;
+  const tx=H.list('tx').filter(t=>(t.date||'').slice(0,7)===k),txi=tx.filter(t=>t.type==='Príjem').reduce((a,t)=>a+H.num(t.amount),0),txe=tx.filter(t=>t.type!=='Príjem');
+  const rec=recFor(k),recSum=rec.reduce((a,r)=>a+(r.type==='Príjem'?0:H.num(r.amount)),0),recInc=rec.reduce((a,r)=>a+(r.type==='Príjem'?H.num(r.amount):0),0),stv=s.stavbaOn?stavbaMonth(k):0;
+  const salV=sal!=null?sal:sv,income=salV+klv+txi+recInc,cat={};
+  txe.forEach(t=>{const c=t.category||'Iné';cat[c]=(cat[c]||0)+H.num(t.amount)});rec.forEach(r=>{if(r.type==='Príjem')return;const c=r.category||'Iné';cat[c]=(cat[c]||0)+H.num(r.amount)});if(stv)cat['Stavba']=(cat['Stavba']||0)+stv;
+  const exp=Object.keys(cat).reduce((a,c)=>a+cat[c],0);
+  return{k,salary:salV,salaryAuto:sal==null,klima:klv,klimaAuto:klo==null,klimaRaw:kl,txi,recInc,income,exp,bal:income-exp,cat,rec,recSum,stv,fixed:recSum}};
+ const last=n=>{const r=[];for(let i=n-1;i>=0;i--)r.push(month(addM(ym(H),-i)));return r};
+ const envSpent=(c,m)=>m.cat[c]||0;
+ const mfmt=H.eur;
+ const txQuick=()=>{const last=LS.getItem('rozpocet.lastCat')||'Jedlo';return H.quick('tx','<input type="text" inputmode="decimal" name="amount" class="n" placeholder="Suma €" aria-label="Suma"><input type="text" name="title" class="grow" placeholder="Za čo / od koho" aria-label="Za čo"><select name="category" aria-label="Kategória">'+CATS.map(c=>'<option '+(c===last?'selected':'')+'>'+c+'</option>').join('')+'</select><select name="type" aria-label="Typ"><option>Výdavok</option><option>Príjem</option></select><input type="date" name="date" value="'+H.today()+'" aria-label="Dátum">','Pridať')};
+ /* upozornenie na obálky v tomto mesiaci */
+ const envWarn=()=>{const m=month(ym(H)),st=H.list('envelopes').map(e=>({c:e.category,l:H.num(e.limit),s:envSpent(e.category,m)})).filter(e=>e.l>0),over=st.filter(e=>e.s>e.l),near=st.filter(e=>e.s<=e.l&&e.s>=e.l*.8);
+  return (over.length?'<div class="tip r qbar"><b>⚠ Prekročené obálky:</b> '+over.map(e=>H.esc(e.c)+' o '+mfmt(e.s-e.l)).join(', ')+'</div>':'')+(near.length?'<div class="tip w qbar"><b>Obálky tesne pred limitom:</b> '+near.map(e=>H.esc(e.c)+' (zostáva '+mfmt(e.l-e.s)+')').join(', ')+'</div>':'')};
+ /* aktívne (neukončené) pravidelné platby */
+ const activeRec=()=>H.list('recurring').filter(r=>r.type!=='Príjem'&&(!r.end||r.end.slice(0,7)>=ym(H)));
+ const COLORS=['#a3e635','#38bdf8','#fbbf24','#fb7185','#c084fc','#34d399','#f97316','#22d3ee','#f472b6','#94a3b8','#818cf8'];
+ const donut=cat=>{const rows=Object.keys(cat).map(k=>[k,cat[k]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),sum=rows.reduce((a,x)=>a+x[1],0);if(!sum)return '<div class="small">V tomto mesiaci zatiaľ žiadne výdavky.</div>';
+  let at=0;const stops=rows.map((x,i)=>{const from=at;at+=x[1]/sum*100;return COLORS[i%COLORS.length]+' '+from.toFixed(2)+'% '+at.toFixed(2)+'%'}).join(',');
+  return '<div class="row" style="flex-wrap:wrap;gap:18px"><div role="img" aria-label="Podiel kategórií na výdavkoch" style="width:150px;height:150px;border-radius:50%;flex:none;background:conic-gradient('+stops+');mask:radial-gradient(circle,transparent 46px,#000 47px);-webkit-mask:radial-gradient(circle,transparent 46px,#000 47px)"></div><div style="flex:1;min-width:160px">'+rows.map((x,i)=>'<div class="row small" style="gap:8px;margin-bottom:4px"><i style="width:10px;height:10px;border-radius:3px;background:'+COLORS[i%COLORS.length]+'"></i><span style="flex:1;color:var(--ink)">'+H.esc(x[0])+'</span><span>'+mfmt(x[1])+' · '+Math.round(x[1]/sum*100)+' %</span></div>').join('')+'</div></div>'};
+ const diff=(a,b)=>{const d=a-b;return Math.abs(d)<.005?'–':'<b class="'+(d>0?'r':'g')+'">'+(d>0?'+':'−')+mfmt(Math.abs(d))+'</b>'};
+ const mnav=()=>'<div class="toolbar" style="margin-bottom:10px"><button class="btn ghost sm" data-do="mprev">‹</button><b style="min-width:150px;text-align:center;text-transform:capitalize">'+monthLabel(VM())+'</b><button class="btn ghost sm" data-do="mnext">›</button><button class="btn ghost sm" data-do="mnow">Dnes</button></div>';
+ const advisor=()=>{
+  const s=S(),cur=month(ym(H)),h3=[1,2,3].map(i=>month(addM(ym(H),-i))),kl3=h3.reduce((a,m)=>a+m.klima,0)/3,sal=H.num(s.salary),exInc=sal+Math.max(0,kl3)+cur.txi*0+cur.recInc;
+  const avgCat={};h3.forEach(m=>Object.keys(m.cat).forEach(c=>avgCat[c]=(avgCat[c]||0)+m.cat[c]/3));
+  const fixed=cur.fixed,var3=Object.keys(avgCat).reduce((a,c)=>a+avgCat[c],0)-h3.reduce((a,m)=>a+m.fixed,0)/3;
+  const tips=[],need=Object.keys(cur.cat).filter(c=>NEEDS.indexOf(c)>=0).reduce((a,c)=>a+cur.cat[c],0),want=Object.keys(cur.cat).filter(c=>NEEDS.indexOf(c)<0&&c!=='Stavba').reduce((a,c)=>a+cur.cat[c],0),inc=cur.income||exInc||1,sv=cur.bal;
+  if(cur.income<=0)tips.push({c:'w',t:'Chýba príjem',x:'Tento mesiac nemáš zadaný žiadny príjem. Nastav mzdu v ⚙ Nastaveniach alebo pridaj príjem v Transakciách, potom sa dajú vyrátať odporúčania.'});else   tips.push({c:'',t:'Pravidlo 50/30/20',x:'Potreby '+Math.round(need/inc*100)+' % (cieľ 50 %), priania '+Math.round(want/inc*100)+' % (cieľ 30 %), úspora '+Math.round(sv/inc*100)+' % (cieľ 20 %). '+(sv/inc<.2?'Do cieľa 20 % ti chýba asi '+mfmt(Math.max(0,inc*.2-sv))+' mesačne.':'Úsporu máš nad cieľom, dobre.')});
+  Object.keys(cur.cat).forEach(c=>{const e=H.list('envelopes').find(x=>x.category===c),lim=e?H.num(e.limit):0,a=avgCat[c]||0;
+    if(lim&&cur.cat[c]>lim)tips.push({c:'r',t:c+': prekročená obálka',x:'Minuté '+mfmt(cur.cat[c])+' z limitu '+mfmt(lim)+'. Zníž o '+mfmt(cur.cat[c]-lim)+' alebo uprav obálku.'});
+    else if(a>30&&cur.cat[c]>a*1.25&&c!=='Stavba')tips.push({c:'w',t:c+': výrazne nad priemerom',x:'Tento mesiac '+mfmt(cur.cat[c])+' vs. priemer 3 mesiacov '+mfmt(a)+'. Skús ušetriť okolo '+mfmt(cur.cat[c]-a)+'.'})});
+  const subs=activeRec().filter(r=>r.category==='Predplatné');if(subs.length){const sum=subs.reduce((a,r)=>a+H.num(r.amount)/(r.freq==='Ročne'?12:1),0),n=subs.length;tips.push({c:'',t:'Predplatné',x:'Mesačne platíš '+mfmt(sum)+' za '+n+' '+(n===1?'službu':n<5?'služby':'služieb')+' ('+mfmt(sum*12)+' ročne). Zruš to, čo nepoužívaš.'})}
+  H.list('savings').forEach(g=>{const left=Math.max(0,H.num(g.target)-H.num(g.saved));if(!left)return;let need2='';if(g.deadline){const mo=Math.max(1,Math.round(H.diffDays(g.deadline,H.today())/30.4));need2=' Do '+H.fdate(g.deadline)+' treba odkladať '+mfmt(left/mo)+' mesačne.'}tips.push({c:need2&&sv<left/Math.max(1,Math.round(H.diffDays(g.deadline,H.today())/30.4))?'w':'',t:'Cieľ: '+g.name,x:'Zostáva nasporiť '+mfmt(left)+'.'+need2})});
+  const kShare=exInc?Math.max(0,kl3)/exInc:0,monthlyCost=Math.max(1,var3+fixed);
+  if(s.klimaOn)tips.push({c:kShare>.4?'w':'',t:'Kolísavý príjem z Klima Office',x:'Klima tvorí asi '+Math.round(kShare*100)+' % tvojho príjmu. Odporúčaná rezerva (3 mesiace nákladov) je '+mfmt(monthlyCost*3)+'.'});
+  const soon=[];recFor(ym(H)).forEach(r=>{const d=recDate(r,ym(H));if(d>=H.today()&&H.diffDays(d,H.today())<=14&&r.type!=='Príjem')soon.push(r)});
+  if(soon.length)tips.push({c:'',t:'Najbližších 14 dní',x:'Splatné: '+soon.map(r=>r.name+' '+mfmt(r.amount)).join(', ')+'. Spolu '+mfmt(soon.reduce((a,r)=>a+H.num(r.amount),0))+'.'});
+  if(cur.stv>0&&cur.income)tips.push({c:cur.stv/cur.income>.4?'w':'',t:'Stavba',x:'Tvoj podiel na výdavkoch stavby je tento mesiac '+mfmt(cur.stv)+' ('+Math.round(cur.stv/cur.income*100)+' % príjmu).'});
+  /* návrh rozpočtu na mesiac */
+  const income=exInc||inc,save=Math.max(income*.2,0),free=Math.max(0,income-fixed-save),wts={};let wsum=0;Object.keys(avgCat).forEach(c=>{if(c==='Stavba')return;const v=Math.max(0,avgCat[c]-(h3.reduce((a,m)=>a+m.rec.filter(r=>r.category===c&&r.type!=='Príjem').reduce((x,r)=>x+H.num(r.amount),0),0)/3));if(v>0){wts[c]=v;wsum+=v}});
+  const plan=Object.keys(wts).map(c=>[c,wsum?free*wts[c]/wsum:0]).sort((a,b)=>b[1]-a[1]);
+  return{tips,plan,income,save,fixed,free};
+ };
+ return{n:6,ns:'rozpocet',name:'Rozpočet',sql:'rozpocet-supabase.sql',a:'#a3e635',b:'#65a30d',
+ ico:'<path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2z"/><circle cx="16.5" cy="14.5" r="1"/>',
+ defaults:{salary:0,payDay:10,klimaOn:1,klimaShare:100,stavbaOn:1,salaryFrom:'2026-01'},
+ settings:[{k:'salary',l:'Mzda z ElsysPro (TPP), čistá mesačne (€)',t:'num'},{k:'salaryFrom',l:'Mzda sa počíta od mesiaca (RRRR-MM)',t:'text'},{k:'payDay',l:'Deň výplaty',t:'num'},{k:'klimaOn',l:'Zisk z Klima Office automaticky (1 = áno, 0 = nie)',t:'num'},{k:'klimaShare',l:'Koľko % zisku z Klima Office berieš ako príjem',t:'num'},{k:'stavbaOn',l:'Započítať výdavky zo Stavby (1 = áno)',t:'num'}],
+ nav:[{g:'',items:['home']},{g:'Peniaze',items:['tx','income','recurring']},{g:'Plánovanie',items:['compare','envelopes','savings','advisor']}],
+ icons:{home:'home',tx:'cash',income:'wallet',recurring:'repeat',compare:'chart',envelopes:'box',savings:'piggy',advisor:'spark'},
+ views:{
+  compare:{tab:'Porovnanie',render:H=>{const k=VM(),m=month(k),p=month(addM(k,-1)),h3=[1,2,3].map(i=>month(addM(k,-i))),av=c=>h3.reduce((a,x)=>a+(x.cat[c]||0),0)/3,six=[5,4,3,2,1,0].map(i=>month(addM(k,-i)));
+   const cats=Array.from(new Set(six.concat(h3).reduce((a,x)=>a.concat(Object.keys(x.cat)),[]))).sort((a,b)=>(m.cat[b]||0)-(m.cat[a]||0));
+   return mnav()+'<div class="grid">'+H.card('Výdavky podľa kategórií',donut(m.cat))
+    +H.card('Oproti minulému mesiacu','<div class="big">'+mfmt(m.exp)+'</div><div class="small">'+monthLabel(p.k)+': '+mfmt(p.exp)+' · rozdiel '+diff(m.exp,p.exp)+'</div><div class="small">príjem '+mfmt(m.income)+' · rozdiel '+mfmt(m.income-p.income)+'</div>')+'</div>'
+    +(cats.length?'<div class="card" style="margin-top:14px"><h3>Kategórie</h3>'+H.table(['Kategória','Tento mesiac','Minulý','Rozdiel','Priemer 3 mes.'],cats.map(c=>[H.esc(c),mfmt(m.cat[c]||0),mfmt(p.cat[c]||0),diff(m.cat[c]||0,p.cat[c]||0),mfmt(av(c))]))+'</div>'
+     +'<div class="card" style="margin-top:14px"><h3>Posledných 6 mesiacov</h3>'+H.table(['Kategória'].concat(six.map(x=>x.k.slice(5)+'/'+x.k.slice(2,4))),cats.map(c=>[H.esc(c)].concat(six.map(x=>x.cat[c]?Math.round(x.cat[c]).toLocaleString('sk-SK'):'–'))).concat([['<b>Spolu</b>'].concat(six.map(x=>'<b>'+Math.round(x.exp).toLocaleString('sk-SK')+'</b>'))]))+'<div class="note">Sumy v eurách, zaokrúhlené.</div></div>':'')}},
+  income:{tab:'Príjmy',render:H=>{const m=month(VM()),s=S(),kr=m.klimaRaw;
+   return mnav()+'<div class="grid">'
+   +H.card('Mzda z ElsysPro (TPP)','<div class="big">'+mfmt(m.salary)+'</div><div class="small">'+(m.salaryAuto?'automaticky z nastavení (⚙) · výplata '+s.payDay+'. v mesiaci':'upravené ručne')+'</div><div class="mrow"><button class="btn sm ghost" data-do="ovr" data-src="mzda">Zmeniť sumu</button>'+(m.salaryAuto?'':'<button class="btn sm ghost" data-do="ovrx" data-src="mzda">Vrátiť automat</button>')+'</div>')
+   +H.card('Zisk z Klima Office','<div class="big">'+mfmt(m.klima)+'</div><div class="small">'+(m.klimaAuto?'automaticky: zisk z '+kr.n+' montáží '+mfmt(kr.profit)+' − výdavky '+mfmt(kr.exp)+(H.num(s.klimaShare)!==100?' · berieš '+s.klimaShare+' %':''):'upravené ručne (automat by dal '+mfmt(kr.net*(H.num(s.klimaShare)/100))+')')+'</div>'+(s.klimaOn?'':'<div class="note">Automatický zisk je vypnutý v ⚙.</div>')+'<div class="mrow"><button class="btn sm ghost" data-do="ovr" data-src="klima">Zmeniť sumu</button>'+(m.klimaAuto?'':'<button class="btn sm ghost" data-do="ovrx" data-src="klima">Vrátiť automat</button>')+'</div>')
+   +H.card('Ďalšie príjmy','<div class="big">'+mfmt(m.txi+m.recInc)+'</div><div class="small">z transakcií a pravidelných príjmov</div><div class="mrow"><button class="btn sm ghost" data-go="tx">Pridať príjem</button></div>')
+   +H.card('Spolu príjem','<div class="big">'+mfmt(m.income)+'</div><div class="small">výdavky '+mfmt(m.exp)+' · bilancia <b class="'+(m.bal<0?'r':'g')+'">'+mfmt(m.bal)+'</b></div>')
+   +'</div>'}},
+  advisor:{tab:'Optimalizácia',render:H=>{const a=advisor();
+   return H.hero('Odporúčania na mesiac '+monthLabel(ym(H)),'Ako najlepšie naložiť s rozpočtom','Počíta sa z tvojich údajov: mzda, zisk z Klima Office (priemer 3 mesiacov), pravidelné platby, obálky a ciele.')
+   +'<div class="grid"><div class="card"><h3>Návrh rozpočtu na mesiac</h3><div class="small">Očakávaný príjem <b>'+mfmt(a.income)+'</b> · pevné platby <b>'+mfmt(a.fixed)+'</b> · odporúčaná úspora (20 %) <b>'+mfmt(a.save)+'</b> · na bežné výdavky <b>'+mfmt(a.free)+'</b></div>'+(a.plan.length?'<div style="margin-top:10px">'+H.bars(a.plan.map(x=>[x[0],Math.round(x[1])]),mfmt)+'</div><div class="mrow"><button class="btn sm" data-do="applyenv">Použiť ako obálky</button></div>':'<div class="note">Návrh sa vytvorí, keď budeš mať aspoň pár výdavkov z minulých mesiacov.</div>')+'</div>'
+   +'<div class="card"><h3>Čo môžeš zlepšiť</h3>'+a.tips.map(t=>'<div class="tip '+t.c+'"><b>'+H.esc(t.t)+'</b><br>'+H.esc(t.x)+'</div>').join('')+'</div></div>'}}
+ },
+ doAction:(a,ds,H,D,ctx)=>{
+  if(a==='mprev'){vm=addM(VM(),-1);ctx.render()}else if(a==='mnext'){vm=addM(VM(),1);ctx.render()}else if(a==='mnow'){vm=ym(H);ctx.render()}
+  else if(a==='ovr'){const m=month(VM()),cur=ds.src==='mzda'?m.salary:m.klima,v=prompt('Suma pre '+(ds.src==='mzda'?'mzdu':'zisk z Klima Office')+' v mesiaci '+monthLabel(VM())+' (€):',String(Math.round(cur*100)/100));if(v===null)return;const ex=H.list('ovr').find(x=>x.src===ds.src&&x.month===VM());D.put('ovr',{id:ex?ex.id:undefined,src:ds.src,month:VM(),amount:H.num(v)})}
+  else if(a==='ovrx'){const ex=H.list('ovr').find(x=>x.src===ds.src&&x.month===VM());if(ex)D.del('ovr',ex.id)}
+  else if(a==='csv'){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=[['Dátum','Typ','Názov','Kategória','Suma']].concat(H.list('tx').sort((x,y)=>x.date<y.date?-1:1).map(t=>[t.date,t.type,t.title,t.category,H.num(t.amount)])),blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}),el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download='rozpocet-transakcie.csv';el.click()}
+  else if(a==='applyenv'){advisor().plan.forEach(p=>{const ex=H.list('envelopes').find(e=>e.category===p[0]);D.put('envelopes',{id:ex?ex.id:undefined,category:p[0],limit:Math.round(p[1])})});}
+ },
+ quick:{tx:(v,H,D)=>{const a=H.num(v.amount),t=String(v.title||'').trim();if(!(a>0))return false;LS.setItem('rozpocet.lastCat',v.category);D.put('tx',{title:t||v.category,amount:a,date:v.date||H.today(),type:v.type,category:v.category,note:''})}},
+ sec:{
+  tx:{tab:'Transakcie',one:'transakciu',sort:d=>d.date||'0',rev:1,hint:'Výdavok zapíšeš hore: suma, za čo, Enter.',
+   filters:[monthF,selF('type','Príjmy aj výdavky'),selF('category','Všetky kategórie')],
+   sum:(l,H)=>{const s=t=>l.filter(x=>(x.type==='Príjem')===t).reduce((a,x)=>a+H.num(x.amount),0);return 'výdavky <b>'+H.eur(s(false))+'</b> · príjmy <b>'+H.eur(s(true))+'</b>'},
+   fields:[T('Za čo / od koho','title','text',{req:1}),T('Suma (€)','amount','num',{req:1}),T('Dátum','date','date',{def:H.today}),T('Typ','type','sel',{o:['Výdavok','Príjem']}),T('Kategória','category','sel',{o:CATS}),T('Poznámka','note','long')],
+   row:(d,H)=>({t:d.title,s:[H.fdate(d.date),d.category].filter(Boolean).join(' · '),amt:(d.type==='Príjem'?'+':'−')+H.eur(d.amount),b:d.type==='Príjem'?'Príjem':'',bc:'g'}),
+   top:H=>{const m=month(ym(H));return '<div class="qbar">'+txQuick()+'</div>'+envWarn()+'<div class="toolbar" style="margin-bottom:10px"><button class="btn ghost sm" data-do="csv">Exportovať do CSV</button></div>'+'<div class="grid" style="margin-bottom:14px">'+H.card('Tento mesiac','<div class="big">'+mfmt(m.bal)+'</div><div class="small">príjem '+mfmt(m.income)+' · výdavky '+mfmt(m.exp)+'</div>')+H.card('Výdavky podľa kategórie',Object.keys(m.cat).length?H.bars(Object.keys(m.cat).map(k=>[k,m.cat[k]]).sort((a,b)=>b[1]-a[1]),mfmt):'<div class="small">Zatiaľ nič.</div>')+'</div>'}},
+  recurring:{tab:'Pravidelné platby',one:'pravidelnú platbu',sort:d=>d.name,
+   fields:[T('Názov (nájom, poistka, úver…)','name','text',{req:1}),T('Suma (€)','amount','num',{req:1}),T('Typ','type','sel',{o:['Výdavok','Príjem']}),T('Kategória','category','sel',{o:CATS}),T('Frekvencia','freq','sel',{o:['Mesačne','Ročne']}),T('Deň v mesiaci','day','num',{def:()=>1}),T('Od (dátum prvej platby)','start','date',{def:H.today}),T('Do (nepovinné)','end','date')],
+   row:(d,H)=>({t:d.name,s:[d.freq+' · '+d.day+'. v mesiaci',d.category].filter(Boolean).join(' · '),amt:(d.type==='Príjem'?'+':'−')+H.eur(d.amount),b:d.type==='Príjem'?'Príjem':'',bc:'g'}),
+   top:H=>{const m=month(ym(H));return '<div class="grid" style="margin-bottom:14px">'+H.card('Pevné platby tento mesiac','<div class="big">'+mfmt(m.recSum)+'</div><div class="small">'+m.rec.filter(r=>r.type!=='Príjem').length+' platieb</div>')+'</div>'}},
+  envelopes:{tab:'Obálky',one:'obálku',sort:d=>d.category,
+   fields:[T('Kategória','category','sel',{o:CATS,req:1}),T('Mesačný limit (€)','limit','num',{req:1}),T('Poznámka','note','long')],
+   row:(d,H)=>{const m=month(ym(H)),sp=envSpent(d.category,m),lim=H.num(d.limit),p=lim?sp/lim*100:0;return{t:d.category,s:'minuté '+H.eur(sp)+' z '+H.eur(lim)+' · zostáva '+H.eur(lim-sp),p:Math.min(100,p),b:p>=100?'Prekročené':p>=80?'Pozor':'V poriadku',bc:p>=100?'r':p>=80?'o':'g'}}},
+  savings:{tab:'Ciele sporenia',one:'cieľ sporenia',sort:d=>d.deadline||'9',
+   fields:[T('Na čo (rezerva, dovolenka, stavba…)','name','text',{req:1}),T('Cieľová suma (€)','target','num',{req:1}),T('Už nasporené (€)','saved','num'),T('Termín','deadline','date'),T('Poznámka','note','long')],
+   row:(d,H)=>{const t=H.num(d.target),sv=H.num(d.saved),p=t?sv/t*100:0,mo=d.deadline?Math.max(1,Math.round(H.diffDays(d.deadline,H.today())/30.4)):0;return{t:d.name,s:H.eur(sv)+' z '+H.eur(t)+(d.deadline?' · do '+H.fdate(d.deadline)+' (treba '+H.eur(Math.max(0,t-sv)/mo)+' mesačne)':''),p:Math.min(100,p),b:p>=100?'Splnené':'',bc:'g'}}}
+ },
+ home:H=>{
+  const cur=month(ym(H)),ms=last(12),rows=ms.map(m=>({l:m.k.slice(5),a:m.income,b:m.exp})),today=H.today(),dim=new Date(+today.slice(0,4),+today.slice(5,7),0).getDate(),dd=+today.slice(8);
+  /* bilancia už obsahuje všetky pravidelné platby mesiaca, predpoveď preto odpočíta len zvyšok bežných výdavkov */
+  const upc=recFor(ym(H)).filter(r=>r.type!=='Príjem'&&recDate(r,ym(H))>today).reduce((a,r)=>a+H.num(r.amount),0),avgVar=[1,2,3].map(i=>month(addM(ym(H),-i))).reduce((a,m)=>a+(m.exp-m.fixed-m.stv),0)/3,rest=Math.max(0,avgVar-(cur.exp-cur.fixed-cur.stv)),fcast=cur.bal-rest,envs=H.list('envelopes'),a=advisor();
+  const goals=H.list('savings').sort((x,y)=>(x.deadline||'9')<(y.deadline||'9')?-1:1).slice(0,3);
+  return{p:null,h:H.hero(H.dnow(),'Rozpočet · '+monthLabel(ym(H)),'Bilancia mesiaca '+mfmt(cur.bal)+' · príjem '+mfmt(cur.income)+' · výdavky '+mfmt(cur.exp))
+   +'<div class="qbar">'+txQuick()+'</div>'+envWarn()
+   +'<div class="grid">'
+   +H.card('Bilancia mesiaca','<div class="big '+(cur.bal<0?'r':'g')+'">'+mfmt(cur.bal)+'</div><div class="small">príjem '+mfmt(cur.income)+' (mzda '+mfmt(cur.salary)+', Klima '+mfmt(cur.klima)+')</div><div class="small">výdavky '+mfmt(cur.exp)+' (z toho stavba '+mfmt(cur.stv)+')</div>')
+   +H.card('Predpoveď na koniec mesiaca','<div class="big '+(fcast<0?'r':'')+'">'+mfmt(fcast)+'</div><div class="small">po odpočítaní očakávaných bežných výdavkov do konca mesiaca ('+mfmt(rest)+', podľa priemeru 3 mesiacov). Pravidelné platby sú už v bilancii, z toho ešte len príde '+mfmt(upc)+'. Mesiac je z '+Math.round(dd/dim*100)+' % za nami.</div>')
+   +H.card('Porovnanie s minulým mesiacom',(function(){const p=month(addM(ym(H),-1));return '<div class="small">výdavky teraz <b>'+mfmt(cur.exp)+'</b> · '+monthLabel(p.k)+' <b>'+mfmt(p.exp)+'</b></div><div class="big">'+diff(cur.exp,p.exp)+'</div><div style="margin-top:8px"><button class="btn sm ghost" data-go="compare">Grafy a porovnanie</button></div>'})())
+   +H.card('Príjmy vs. výdavky (12 mesiacov)',H.cols(rows,{la:'príjem',lb:'výdavky',fmt:mfmt}))
+   +H.card('Obálky',envs.length?envs.map(e=>{const sp=envSpent(e.category,cur),lim=H.num(e.limit),p=lim?sp/lim*100:0;return '<div style="margin-bottom:9px"><div class="row"><span class="small" style="flex:1;color:var(--ink)">'+H.esc(e.category)+'</span><span class="small">'+mfmt(sp)+' / '+mfmt(lim)+'</span></div>'+H.pb(p,p>=100?'red':p>=80?'amb':'')+'</div>'}).join(''):'<div class="small">Obálky nastav v záložke Obálky alebo ich vytvor z Optimalizácie.</div>')
+   +H.card('Kam idú peniaze (tento mesiac)',Object.keys(cur.cat).length?H.bars(Object.keys(cur.cat).map(k=>[k,Math.round(cur.cat[k])]).sort((x,y)=>y[1]-x[1]),mfmt):'<div class="small">Zatiaľ žiadne výdavky.</div>')
+   +H.card('Predpoveď bilancie (3 mesiace)',(function(){const h3=[1,2,3].map(i=>month(addM(ym(H),-i))),kl=Math.max(0,h3.reduce((x,m)=>x+m.klima,0)/3),vr=h3.reduce((x,m)=>x+(m.exp-m.fixed-m.stv),0)/3,sv=S(),rows=[1,2,3].map(i=>{const k=addM(ym(H),i),m=month(k);return{l:k.slice(5),a:Math.round(m.income-m.klima+(sv.klimaOn?kl:0)),b:Math.round(m.fixed+Math.max(0,vr))}});if(!rows.some(r=>r.a||r.b))return '<div class="small">Zatiaľ nie je z čoho počítať. Nastav mzdu v ⚙.</div>';return H.cols(rows,{la:'príjem',lb:'výdavky',fmt:mfmt})+'<div class="small" style="margin-top:6px">Mzda a pravidelné platby presne, Klima a ostatné výdavky podľa priemeru 3 mesiacov.</div>'})())
+   +H.card('Ciele sporenia',goals.length?goals.map(g=>{const p=H.num(g.target)?H.num(g.saved)/H.num(g.target)*100:0;return '<div style="margin-bottom:9px"><div class="row"><span class="small" style="flex:1;color:var(--ink)">'+H.esc(g.name)+'</span><span class="small">'+Math.round(p)+' %</span></div>'+H.pb(p)+'</div>'}).join(''):'<div class="small">Zatiaľ žiadne ciele sporenia.</div>')
+   +H.card('Rada na tento mesiac',a.tips.slice(0,3).map(t=>'<div class="tip '+t.c+'"><b>'+H.esc(t.t)+'</b><br>'+H.esc(t.x)+'</div>').join('')+'<div style="margin-top:10px"><button class="btn sm ghost" data-go="advisor">Všetky odporúčania</button></div>')
+   +'</div>'}},
+ cal:{prefix:'Rozpočet – ',build:(add,H)=>{
+  const k0=ym(H),ks=[k0,addM(k0,1)];ks.forEach(k=>H.list('recurring').forEach(r=>{if(r.type==='Príjem')return;if(recFor(k).indexOf(r)<0)return;const d=recDate(r,k);if(d>=H.today())add('r:'+r.id+':'+d,'platba: '+r.name+' ('+mfmt(r.amount)+')',d,{time:'09:00',remind_min:1440})}));
+  const s=S();if(H.num(s.salary)>0){ks.forEach(k=>{const d=k+'-'+String(Math.min(28,Math.max(1,+s.payDay||1))).padStart(2,'0');if(d>=H.today()&&k>=(s.salaryFrom||'0000-00'))add('sal:'+d,'výplata '+mfmt(s.salary),d)})}
+  H.list('savings').forEach(g=>{if(g.deadline&&H.num(g.saved)<H.num(g.target))add('s:'+g.id,'termín sporenia: '+g.name,g.deadline)})}}
+ };}
+};
+})();
