@@ -69,7 +69,7 @@ window.TMS_MODS={
 /* ================= 1 · SÚKROMNÝ ČAS ================= */
 1:H=>({n:1,ns:'sukromny',name:'Súkromný čas',sql:'sukromny-supabase.sql',a:'#c084fc',b:'#7c3aed',
  ico:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
- defaults:{},settings:[],
+ defaults:{},settings:[],onboard:[['Zapíš dnešnú náladu alebo deň','daily'],['Pridaj prvý návyk (napr. čítanie)','habits'],['Nastav si cieľ alebo úlohu','goals']],
  views:{stats:{tab:'Štatistiky',render:statsView}},
  nav:[{g:'',items:['home','stats']},{g:'Dnes',items:['daily','habits','tasks']},{g:'Telo',items:['health']},{g:'Plány',items:['goals','trips','family','lists']},{g:'Archív',items:['notes']}],
  icons:{home:'home',stats:'chart',daily:'smile',habits:'repeat',tasks:'check',health:'heart',goals:'target',trips:'plane',family:'gift',lists:'list',notes:'book'},
@@ -218,6 +218,7 @@ window.TMS_MODS={
  const taskName=m=>'Zo schôdzky: '+m.title;
  return{n:3,ns:'elsys',name:'Práca ElsysPro',sql:'elsys-supabase.sql',a:'#fbbf24',b:'#f97316',
  ico:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ onboard:[['Pridaj klienta alebo kontakt','contacts'],['Vytvor prvý projekt','projects'],['Spusti časovač alebo zapíš hodiny','timer']],
  defaults:{rate:0,weekTarget:40},settings:[{k:'rate',l:'Hodinová sadzba (€/h), nepovinné',t:'num'},{k:'weekTarget',l:'Týždenný cieľ hodín',t:'num'}],
  nav:[{g:'',items:['home']},{g:'Čas',items:['timer','week','time','reports']},{g:'Práca',items:['projects','tasks','meetings']},{g:'Plán',items:['goals']},{g:'Ľudia',items:['clients','contacts']},{g:'Doklady',items:['expenses','docs']}],
  icons:{home:'home',timer:'clock',week:'cal',reports:'chart',clients:'users',projects:'kanban',tasks:'check',time:'list',meetings:'users',goals:'target',contacts:'users',expenses:'cash',docs:'file'},
@@ -355,7 +356,7 @@ window.TMS_MODS={
   const plan=Object.keys(wts).map(c=>[c,wsum?free*wts[c]/wsum:0]).sort((a,b)=>b[1]-a[1]);
   return{tips,plan,income,save,fixed,free};
  };
- return{n:6,ns:'rozpocet',name:'Rozpočet',sql:'rozpocet-supabase.sql',a:'#a3e635',b:'#65a30d',
+ return{onboard:[['Nastav mzdu a deň výplaty (Nastavenia)','tx'],['Zapíš prvú transakciu','tx'],['Vytvor obálku na jedlo alebo dopravu','envelopes']],n:6,ns:'rozpocet',name:'Rozpočet',sql:'rozpocet-supabase.sql',a:'#a3e635',b:'#65a30d',
  ico:'<path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2z"/><circle cx="16.5" cy="14.5" r="1"/>',
  defaults:{salary:0,payDay:10,klimaOn:1,klimaShare:100,stavbaOn:1,salaryFrom:'2026-01'},
  settings:[{k:'salary',l:'Mzda z ElsysPro (TPP), čistá mesačne (€)',t:'num'},{k:'salaryFrom',l:'Mzda sa počíta od mesiaca (RRRR-MM)',t:'text'},{k:'payDay',l:'Deň výplaty',t:'num'},{k:'klimaOn',l:'Zisk z Klima Office automaticky (1 = áno, 0 = nie)',t:'num'},{k:'klimaShare',l:'Koľko % zisku z Klima Office berieš ako príjem',t:'num'},{k:'stavbaOn',l:'Započítať výdavky zo Stavby (1 = áno)',t:'num'}],

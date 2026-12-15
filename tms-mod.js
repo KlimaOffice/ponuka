@@ -80,10 +80,15 @@ function listView(col){
   h+=all.length?'<div class="list">'+all.map(d=>itemHtml(col,d)).join('')+'</div><div class="tnone">Hľadaniu nič nezodpovedá.</div>':'<div class="empty"><span class="ei">'+(every.length?'🔍':'✨')+'</span>'+(every.length?'Vybranému filtru nič nezodpovedá.':'Zatiaľ tu nič nie je.<br>Použi tlačidlo Pridať hore.'+(S.hint?'<br><small>'+S.hint+'</small>':''))+'</div>';
   return h;
 }
+/* prázdny modul: karta „Začíname“ s tromi krokmi (M.onboard=[[text,záložka],…]) */
+function onboard(){
+  if(!M.onboard||M.tabs.some(c=>D.list(c).length))return '';
+  return '<div class="card onb" style="margin-bottom:14px"><h3>Začíname</h3><div class="small" style="margin-bottom:10px">Modul je zatiaľ prázdny. Tri kroky na rozbeh:</div><ol class="steps">'+M.onboard.map((s,i)=>'<li><span>'+(i+1)+'</span><b>'+esc(s[0])+'</b><button class="btn sm ghost" data-go="'+s[1]+'">Otvoriť</button></li>').join('')+'</ol></div>';
+}
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const v=$('#view'),keep=v.scrollTop;let p=null;
-  if(tab==='home'){const r=M.home(H);v.innerHTML=r.h;p=r.p}else v.innerHTML=listView(tab);
+  if(tab==='home'){const r=M.home(H);v.innerHTML=onboard()+r.h;p=r.p}else v.innerHTML=listView(tab);
   if(M.after)M.after(tab,H,D);
   TMSShell.applyFind();
   v.scrollTop=keep;if(p!=null){const r=$('#ring');if(r)requestAnimationFrame(()=>requestAnimationFrame(()=>r.style.setProperty('--p',p)))}

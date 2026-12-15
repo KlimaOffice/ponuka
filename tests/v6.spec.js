@@ -98,6 +98,24 @@ test('6.0: kalendar - zmena dlzky udalosti tahanim a mini-mesiac', async () => {
   await b.close();
 });
 
+test('6.0: prazdny modul ukaze kartu Zaciname a nema chyby', async () => {
+  const { url } = require('./helpers');
+  const b = await chromium.launch(), errors = [];
+  for (const pg of ['sukromny', 'elsys', 'rozpocet', 'stavba', 'calendar']) {
+    const c = await b.newContext({ viewport: { width: 1400, height: 900 }, locale: 'sk-SK' });
+    await c.route(/^https?:/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    const p = await c.newPage();
+    p.on('pageerror', e => errors.push(pg + ': ' + e.message));
+    p.on('console', m => { if (m.type() === 'error') errors.push(pg + ': ' + m.text()); });
+    await p.goto(url(pg + '.html'));
+    await p.waitForTimeout(400);
+    if (['sukromny', 'elsys', 'rozpocet'].includes(pg)) await expect(p.locator('.onb')).toBeVisible();
+    await c.close();
+  }
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: stavba plan po kategoriach sa ulozi', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'stavba.html', {}, errors);
