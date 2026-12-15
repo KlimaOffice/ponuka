@@ -67,7 +67,7 @@ function initFx(){
 function parseNum(t){const m=t.match(/-?\d[\d\s ]*(?:,\d+)?/);if(!m)return null;const s=m[0],v=parseFloat(s.replace(/[\s ]/g,'').replace(',','.'));if(!isFinite(v))return null;return{s,v,dec:(s.split(',')[1]||'').length,i:m.index}}
 function decorate(){
   const v=$('#view');if(!v)return;let k=0;
-  {const b=document.querySelector('#tabs button.on');if(b){if(b.scrollIntoView)try{b.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}const sp=b.querySelector('span'),h=$('#ttl');if(h&&sp)h.textContent=sp.textContent;const ad=$('#tadd');if(ad)ad.style.display=addBtn()?'':'none'}}
+  {const b=document.querySelector('#tabs button.on');if(b){if(b.scrollIntoView)try{b.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}const sp=b.querySelector('span'),h=$('#ttl');if(h&&sp)h.textContent=sp.textContent;const ad=$('#tadd');if(ad)ad.style.display=addBtn()&&!$('#view #add')?'':'none'}}
   v.querySelectorAll('table.dt:not([data-sorted])').forEach(t=>{t.dataset.sorted=1;Shell.sortTable(t)});
   v.querySelectorAll('.grid>.card,.list>.item').forEach(el=>{el.style.setProperty('--k',Math.min(k++,14))});
   if(LS.getItem('tms.fx')==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;

@@ -193,7 +193,11 @@ function weekSum(){
   return `<div class="wsum"><b>${n} ${n===1?'udalosť':n>=2&&n<=4?'udalosti':'udalostí'} · ${hf(hours)} h</b>${MODS.filter(m=>by[m.n]).map(m=>`<span style="--c:${m.a}"><i></i>${esc(m.name)} ${by[m.n].n}${by[m.n].h?' ('+hf(by[m.n].h)+' h)':''}</span>`).join('')}</div>`;
 }
 function overview(){
-  const s=monday(cur);let h='<div class="ov">';
+  const s=monday(cur);
+  const wev=evsBetween(s,addDays(s,7)),td=evsBetween(sod(new Date()),addDays(sod(new Date()),1)),now=Date.now(),nx=evsBetween(new Date(),addDays(new Date(),30)).filter(e=>+new Date(e.starts_at)>now)[0],
+   hrs=wev.reduce((a,e)=>a+(e.all_day?0:Math.max(0,(+new Date(e.ends_at)-+new Date(e.starts_at))/36e5)),0),busy=new Set(wev.map(e=>sod(e.starts_at).getTime())).size,hf=v=>(Math.round(v*10)/10).toLocaleString('sk-SK');
+  const kpi=(l,v,sub)=>`<div class="kpi"><small>${l}</small><b>${v}</b><span>${sub||'&nbsp;'}</span></div>`;
+  let h='<div class="kpis" style="margin:12px 12px 0">'+kpi('Dnes',td.length,td.length?'udalostí v pláne':'voľný deň')+kpi('Tento týždeň',wev.length,'udalostí')+kpi('Obsadené hodiny',hf(hrs)+' h','v kalendári tento týždeň')+kpi('Voľné dni',7-busy,'z 7 dní týždňa')+kpi('Najbližšia udalosť',nx?esc(nx.title).slice(0,22):'–',nx?new Date(nx.starts_at).toLocaleDateString('sk-SK',{day:'numeric',month:'numeric'})+' '+(nx.all_day?'celý deň':hm(new Date(nx.starts_at))):'nič naplánované')+'</div><div class="ov">';
   for(let i=0;i<7;i++){const d=addDays(s,i),ev=dayEvents(d),tk=tasksOf(d);
     h+=`<div class="ovd ${same(d,new Date())?'today':''}" data-gd="${TMS.dstr(d)}"><h4>${DNL[i]} <span>${d.getDate()}. ${MN[d.getMonth()].slice(0,3)} ${wxS(d)}</span></h4>${tk.map(t=>`<div class="tk-row ${t.done?'done':''}" data-task="${esc(t.id)}" data-day="${TMS.dstr(d)}" style="--c:${col(t.module)}"><div class="cb"></div><span>${esc(t.title)}</span><i class="dot"></i></div>`).join('')}${ev.map(chipHtml).join('')||(tk.length?'':'<div class="note">Voľno</div>')}</div>`}
   return h+'</div>';
