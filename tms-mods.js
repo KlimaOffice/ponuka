@@ -225,7 +225,12 @@ window.TMS_MODS={
  nav:[{g:'',items:['home']},{g:'Čas',items:['timer','week','time','reports']},{g:'Práca',items:['projects','tasks','meetings']},{g:'Plán',items:['goals']},{g:'Ľudia',items:['clients','contacts']},{g:'Doklady',items:['expenses','docs']}],
  icons:{home:'home',timer:'clock',week:'cal',reports:'chart',clients:'users',projects:'kanban',tasks:'check',time:'list',meetings:'users',goals:'target',contacts:'users',expenses:'cash',docs:'file'},
  views:{clients:{tab:'Klienti – prehľad',render:clientsView},timer:{tab:'Časovač',render:timerView},week:{tab:'Týždenný výkaz',render:weekView},reports:{tab:'Reporty a export',render:reportsView}},
- after:tab=>{clearInterval(window.__tmTick);const el=document.getElementById('tm-el');if(tab==='timer'&&el&&el.dataset.st)window.__tmTick=setInterval(()=>{const e=document.getElementById('tm-el');if(e&&e.dataset.st)e.textContent=hms(Date.now()-(+e.dataset.st));else clearInterval(window.__tmTick)},1000)},
+ after:tab=>{clearInterval(window.__tmTick);
+  const st=+LS.getItem('elsys.timer')||0,top=document.getElementById('top');let chip=document.getElementById('tmchip');
+  if(!st){if(chip)chip.remove()}
+  else if(top){if(!chip){chip=document.createElement('button');chip.id='tmchip';chip.className='tchip';chip.title='Bežiaci časovač – klikni pre otvorenie';chip.onclick=()=>{const b=document.querySelector('#tabs [data-t=timer]');if(b)b.click()};top.insertBefore(chip,document.getElementById('tsrch'))}chip.innerHTML='<i></i><span></span>';chip.dataset.st=st}
+  const tick=()=>{const c=document.getElementById('tmchip');if(c){const sp=c.querySelector('span');if(sp)sp.textContent=hms(Date.now()-(+c.dataset.st))}const e=document.getElementById('tm-el');if(e&&e.dataset.st)e.textContent=hms(Date.now()-(+e.dataset.st))};
+  if(st){tick();window.__tmTick=setInterval(tick,1000)}},
  sec:{
   projects:{tab:'Projekty',one:'projekt',sort:d=>(d.status==='Hotový'?'z':'a')+(d.deadline||'9'),
    board:{field:'status',cols:['Nový','Rozpracovaný','Čaká','Hotový'],onMove:(o,c)=>{if(c==='Hotový')o.progress=100}},

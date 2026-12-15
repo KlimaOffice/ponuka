@@ -11,6 +11,10 @@ test('elsys: casovac, tyzdenny vykaz, reporty a export', async () => {
   await page.click('[data-do="tstart"]');
   await expect(page.locator('#tm-el')).toBeVisible();
   await page.waitForTimeout(1500);
+  await page.click('#tabs button[data-t="projects"]');
+  await expect(page.locator('#tmchip')).toBeVisible();
+  await page.click('#tmchip');
+  await expect(page.locator('#tm-el')).toBeVisible();
   expect(await page.textContent('#tm-el')).toMatch(/^0:00:0\d/);
   await page.click('[data-do="tstop"]');
   await expect(page.locator('#view')).toContainText('Test casovaca');
