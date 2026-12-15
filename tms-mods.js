@@ -102,7 +102,7 @@ window.TMS_MODS={
   goals:goalsSec,
   trips:{tab:'Výlety',one:'výlet',sort:d=>d.from||'9',
    fields:[T('Kam','name','text',{req:1}),T('Od','from','date'),T('Do','to','date'),T('Rozpočet (€)','budget','num'),T('Zoznam vecí, plán, poznámky','note','long'),T('Fotky a dokumenty','files','files')],
-   row:(d,H)=>({t:d.name,s:[d.from&&H.fdate(d.from)+(d.to?' – '+H.fdate(d.to):''),d.budget&&'rozpočet '+H.eur(d.budget)].filter(Boolean).join(' · '),files:d.files})},
+   row:(d,H)=>({t:d.name,s:[d.from&&H.fdate(d.from)+(d.to?' – '+H.fdate(d.to):''),d.budget&&'rozpočet '+H.eur(d.budget)].filter(Boolean).join(' · '),files:d.files,b:d.from&&d.from>=H.today()?(d.from===H.today()?'Dnes':'o '+H.diffDays(d.from,H.today())+' d'):'',bc:d.from&&H.diffDays(d.from,H.today())<=14&&d.from>=H.today()?'o':'b'})},
   family:{tab:'Dôležité dátumy',one:'dátum',sort:(d,H)=>d.yearly?H.nextYearly(d.date):(d.date||'9'),
    fields:[T('Čo (narodeniny, výročie…)','title','text',{req:1}),T('Dátum','date','date',{req:1}),T('Opakuje sa každý rok','yearly','bool',{def:()=>true}),T('Poznámka (darček, nápady)','note','long')],
    row:(d,H)=>{const nx=d.yearly?H.nextYearly(d.date):d.date,days=nx?H.diffDays(nx,H.today()):null;return{t:d.title,s:[nx&&H.fdate(nx),d.note&&d.note.slice(0,80)].filter(Boolean).join(' · '),b:days==null?'':days<0?'Už bolo':days===0?'Dnes':'o '+days+' d',bc:days!=null&&days<=7&&days>=0?'o':''}}},

@@ -77,7 +77,7 @@ function addBtn(){return document.querySelector('#view #addb,#view #add')}
 function toggleTheme(){const cur=document.documentElement.dataset.theme;LS.setItem('tms.theme',cur==='light'?'dark':'light');applyTheme()}
 function keyHelp(){
   let k=$('#kh');if(!k){k=document.createElement('div');k.id='kh';document.body.appendChild(k);k.onclick=e=>{if(e.target===k||e.target.id==='khx')k.classList.remove('show')}}
-  const rows=[['Ctrl K  alebo  /','Hľadať a príkazy (> = len príkazy)'],['Ctrl B','Zbaliť / rozbaliť menu'],['N','Pridať novú položku'],['Shift D','Svetlý / tmavý režim'],['1 – 9','Prepnúť záložku modulu'],['Alt 1 – 6','Prepnúť modul'],['Esc','Zavrieť okno / späť'],['?','Táto nápoveda']];
+  const rows=[['Ctrl K  alebo  /','Hľadať a príkazy (> = len príkazy)'],['Ctrl B','Zbaliť / rozbaliť menu'],['N','Pridať novú položku'],['Shift D','Svetlý / tmavý režim'],['1 – 9','Prepnúť záložku modulu'],['Alt 1 – 6','Prepnúť modul'],['Enter / Ctrl+Enter','Uložiť formulár (Ctrl+Enter aj z poznámky)'],['Tab, Enter','Prechádzať a otvoriť položku klávesnicou'],['Esc','Zavrieť okno / späť'],['?','Táto nápoveda']];
   k.innerHTML='<div class="dlg"><h3>Klávesové skratky</h3><table>'+rows.map(r=>'<tr><td><span class="kbd" style="margin:0">'+r[0]+'</span></td><td>'+r[1]+'</td></tr>').join('')+'</table><div class="mrow"><button class="btn ghost" id="khx">Zavrieť</button></div></div>';
   k.classList.add('show');
 }
