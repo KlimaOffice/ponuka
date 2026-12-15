@@ -97,6 +97,7 @@ function render(){
   const v=$('#view'),keep=v.scrollTop;let p=null;
   if(tab==='home'){const r=M.home(H);v.innerHTML=onboard()+r.h+recent();p=r.p}else v.innerHTML=listView(tab);
   if(M.after)M.after(tab,H,D);
+  if(M.counts){const c=M.counts(H);document.querySelectorAll('#tabs button').forEach(b=>{const n=c[b.dataset.t];let e=b.querySelector('.cnt');if(n){if(!e){e=document.createElement('em');e.className='cnt';b.appendChild(e)}e.textContent=n}else if(e)e.remove()})}
   TMSShell.applyFind();
   v.scrollTop=keep;if(p!=null){const r=$('#ring');if(r)requestAnimationFrame(()=>requestAnimationFrame(()=>r.style.setProperty('--p',p)))}
 }
