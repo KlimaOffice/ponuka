@@ -215,7 +215,14 @@ function home(){
    +'<div class="card"><h3>Náklady podľa kategórií</h3>'+(function(){const c=CATS.map(k=>[k,spentBy('cat',k)]).filter(x=>x[1]>0),mx=Math.max(1,...c.map(x=>x[1]));return c.length?'<div class="bars">'+c.map(x=>'<div class="br"><span>'+x[0]+'</span><div class="pb" style="margin:0"><i style="width:'+x[1]/mx*100+'%"></i></div><span>'+eur(x[1])+'</span></div>').join('')+'</div>':'<div class="small">Zatiaľ žiadne výdavky.</div>'})()+'</div>'
    +'<div class="card"><h3>Remeselníci</h3>'+(function(){const c=D.list('contractors'),by={};D.list('expenses').forEach(e=>{if(e.supplier)by[e.supplier]=(by[e.supplier]||0)+num(e.amount)});const k=Object.keys(by).sort((a,b)=>by[b]-by[a]).slice(0,4);return '<div class="small">'+c.length+' kontaktov</div>'+(k.length?'<div class="bars" style="margin-top:8px">'+k.map(n=>'<div class="br"><span>'+esc(n)+'</span><div class="pb" style="margin:0"><i style="width:'+by[n]/by[k[0]]*100+'%"></i></div><span>'+eur(by[n])+'</span></div>').join('')+'</div>':'<div class="small">Dodávateľa zadáš pri výdavku.</div>')})()+'</div></div>'
    +(st.length?'<h2 style="margin-top:20px">Etapy</h2><div class="list">'+st.sort((a,b)=>(a.start||'9')<(b.start||'9')?-1:1).map(d=>itemHtml('stages',d)).join('')+'</div>':'<div class="empty" style="margin-top:10px">Začni v záložke <b>Etapy</b>: vlož štandardné etapy stavby a nastav rozpočet v ⚙.</div>');
-  return{h:html,p:prog};
+  return{h:html+recentHtml(),p:prog};
+}
+/* posledné aktivity: 5 naposledy zmenených záznamov */
+function recentHtml(){
+  let rows=[];try{rows=JSON.parse(localStorage.getItem('stavba.docs')||'[]')}catch(e){}
+  const it=rows.filter(r=>!r.deleted&&r.data&&SEC[r.col]&&r.col!=='stages').sort((a,b)=>String(b.updated_at||'')<String(a.updated_at||'')?-1:1).slice(0,5);
+  if(!it.length)return '';
+  return '<div class="sec-h"><h2>Posledné aktivity</h2></div><div class="list">'+it.map(r=>{const d=D.get(r.col,r.id);return d?itemHtml(r.col,d).replace('<div class="item" ','<div class="item" data-col="'+r.col+'" ').replace('<div class="t">','<div class="t"><span class="badge" style="margin-right:8px">'+esc(SEC[r.col].tab)+'</span>'):''}).join('')+'</div>';
 }
 
 /* ---------- v4: predpoveď rozpočtu, harmonogram, galéria, kontrolné zoznamy ---------- */
@@ -327,7 +334,7 @@ $('#view').addEventListener('click',e=>{
   const act=e.target.closest('[data-act]');if(act){const it=act.closest('.item'),d=D.get(tab,it.dataset.id);if(d){D.put('tasks',{title:(d.text||'').split('\n')[0].slice(0,80),due:'',progress:0,note:'Z návštevy '+fdate(d.date)});act.textContent='✓ pridané'}return}
   if(e.target.id==='addb')return edit(tab);
   if(e.target.id==='seed'){['Pozemok a povolenia','Základy','Hrubá stavba','Strecha','Okná a dvere','Inštalácie (elektro, voda, kúrenie, klíma)','Omietky a stierky','Podlahy','Dokončovacie práce','Kolaudácia'].forEach(n=>D.put('stages',{name:n,status:'Plánované',progress:0,budget:0}));return}
-  const it=e.target.closest('.item');if(it){const col=it.closest('.list')&&tab==='home'?'stages':tab;edit(col,D.get(col,it.dataset.id))}
+  const it=e.target.closest('.item');if(it){const col=it.dataset.col||(it.closest('.list')&&tab==='home'?'stages':tab);edit(col,D.get(col,it.dataset.id))}
 });
 /* ---------- formulár ---------- */
 function modal(h){$('#dlg').innerHTML=h;$('#modal').classList.add('show')}

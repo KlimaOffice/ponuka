@@ -26,7 +26,7 @@ const H={esc,eur,pad,today,fdate,num,addDays,mondayOf,diffDays,ds,
   line(vals,labels,o){o=o||{};const W=600,Hh=o.h||170,m={l:8,r:8,t:14,b:22},pts=vals.map((v,i)=>v==null?null:[i,v]).filter(Boolean);if(pts.length<2)return'<div class="small">Zatiaľ málo údajov na graf.</div>';
     const lo=o.min!=null?o.min:Math.min(...pts.map(p=>p[1])),hi=o.max!=null?o.max:Math.max(...pts.map(p=>p[1])),sp=(hi-lo)||1,x=i=>m.l+(W-m.l-m.r)*i/Math.max(1,vals.length-1),y=v=>m.t+(Hh-m.t-m.b)*(1-(v-lo)/sp);
     const d=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(''),area=d+'L'+x(pts[pts.length-1][0])+','+(Hh-m.b)+'L'+x(pts[0][0])+','+(Hh-m.b)+'Z';
-    return '<svg class="chart" viewBox="0 0 '+W+' '+Hh+'"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a)" stop-opacity=".45"/><stop offset="1" stop-color="var(--a)" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#lg)"/><path d="'+d+'" fill="none" stroke="var(--a)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+pts.map(p=>'<circle cx="'+x(p[0]).toFixed(1)+'" cy="'+y(p[1]).toFixed(1)+'" r="3.5" fill="var(--a)"><title>'+(labels?labels[p[0]]+': ':'')+p[1]+(o.unit||'')+'</title></circle>').join('')+(labels?labels.map((l,i)=>(i%Math.ceil(labels.length/8)===0)?'<text x="'+x(i).toFixed(1)+'" y="'+(Hh-6)+'" text-anchor="middle">'+l+'</text>':'').join(''):'')+'<text x="'+m.l+'" y="10">'+(o.fmt?o.fmt(hi):hi)+'</text></svg>'},
+    return '<svg class="chart" viewBox="0 0 '+W+' '+Hh+'"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a)" stop-opacity=".45"/><stop offset="1" stop-color="var(--a)" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#lg)"/><path d="'+d+'" fill="none" stroke="var(--a)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+pts.map(p=>'<circle cx="'+x(p[0]).toFixed(1)+'" cy="'+y(p[1]).toFixed(1)+'" r="3.5" fill="var(--a)"><title>'+(labels?labels[p[0]]+': ':'')+p[1]+(o.unit||'')+'</title></circle>').join('')+(labels?labels.map((l,i)=>(i%Math.ceil(labels.length/8)===0)?'<text x="'+x(i).toFixed(1)+'" y="'+(Hh-6)+'" text-anchor="'+(i===0?'start':i===labels.length-1?'end':'middle')+'">'+l+'</text>':'').join(''):'')+'<text x="'+m.l+'" y="10">'+(o.fmt?o.fmt(hi):hi)+'</text></svg>'},
   cols(rows,o){o=o||{};const W=600,Hh=o.h||190,m={l:8,r:8,t:12,b:22},n=rows.length,mx=Math.max(1,...rows.map(r=>Math.max(r.a||0,r.b||0))),gw=(W-m.l-m.r)/n,bw=Math.min(22,gw*.34),y=v=>m.t+(Hh-m.t-m.b)*(1-v/mx);
     return '<svg class="chart" viewBox="0 0 '+W+' '+Hh+'">'+rows.map((r,i)=>{const cx=m.l+gw*i+gw/2;return '<rect x="'+(cx-bw-1)+'" y="'+y(r.a||0)+'" width="'+bw+'" height="'+Math.max(0,Hh-m.b-y(r.a||0))+'" rx="4" fill="var(--a)"><title>'+r.l+' · '+(o.la||'')+' '+(o.fmt?o.fmt(r.a||0):r.a)+'</title></rect><rect x="'+(cx+1)+'" y="'+y(r.b||0)+'" width="'+bw+'" height="'+Math.max(0,Hh-m.b-y(r.b||0))+'" rx="4" fill="'+(o.cb||'var(--red)')+'" opacity=".85"><title>'+r.l+' · '+(o.lb||'')+' '+(o.fmt?o.fmt(r.b||0):r.b)+'</title></rect><text x="'+cx+'" y="'+(Hh-6)+'" text-anchor="middle">'+r.l+'</text>'}).join('')+'</svg>'},
   card:(t,h)=>'<div class="card"><h3>'+t+'</h3>'+h+'</div>',
@@ -85,10 +85,17 @@ function onboard(){
   if(!M.onboard||M.tabs.some(c=>D.list(c).length))return '';
   return '<div class="card onb" style="margin-bottom:14px"><h3>Začíname</h3><div class="small" style="margin-bottom:10px">Modul je zatiaľ prázdny. Tri kroky na rozbeh:</div><ol class="steps">'+M.onboard.map((s,i)=>'<li><span>'+(i+1)+'</span><b>'+esc(s[0])+'</b><button class="btn sm ghost" data-go="'+s[1]+'">Otvoriť</button></li>').join('')+'</ol></div>';
 }
+/* posledné aktivity: 5 naposledy zmenených záznamov (podľa updated_at v lokálnej cache) */
+function recent(){
+  let rows=[];try{rows=JSON.parse(localStorage.getItem(M.ns+'.docs')||'[]')}catch(e){}
+  const it=rows.filter(r=>!r.deleted&&r.data&&M.sec[r.col]&&r.col!=='settings').sort((a,b)=>String(b.updated_at||'')<String(a.updated_at||'')?-1:1).slice(0,5);
+  if(!it.length)return '';
+  return '<div class="sec-h"><h2>Posledné aktivity</h2></div><div class="list">'+it.map(r=>{const d=D.get(r.col,r.id);return d?itemHtml(r.col,d).replace('<div class="t">','<div class="t"><span class="badge" style="margin-right:8px">'+esc(M.sec[r.col].tab)+'</span>'):''}).join('')+'</div>';
+}
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const v=$('#view'),keep=v.scrollTop;let p=null;
-  if(tab==='home'){const r=M.home(H);v.innerHTML=onboard()+r.h;p=r.p}else v.innerHTML=listView(tab);
+  if(tab==='home'){const r=M.home(H);v.innerHTML=onboard()+r.h+recent();p=r.p}else v.innerHTML=listView(tab);
   if(M.after)M.after(tab,H,D);
   TMSShell.applyFind();
   v.scrollTop=keep;if(p!=null){const r=$('#ring');if(r)requestAnimationFrame(()=>requestAnimationFrame(()=>r.style.setProperty('--p',p)))}

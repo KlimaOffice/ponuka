@@ -96,7 +96,7 @@ kbd,.kbd{font:600 10.5px var(--font);background:rgba(var(--w),.1);border-radius:
 .pb.red i{background:var(--red)}.pb.amb i{background:var(--amb)}
 .lamp{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:currentColor}.g{color:var(--grn)}.o{color:var(--amb)}.r{color:var(--red)}
 .bars{display:flex;flex-direction:column;gap:9px}.bars .br{display:grid;grid-template-columns:minmax(0,120px) minmax(40px,1fr) auto;gap:10px;align-items:center;font-size:13px}.bars .br span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .br span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
-.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font-size:17px}
+.chart{width:100%;max-width:720px;height:auto;display:block}.chart text{fill:var(--muted);font-size:15px}
 /* ---------- zoznamy, tabuľky ---------- */
 .list{display:flex;flex-direction:column;gap:8px}
 .item{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:var(--r-m);background:var(--surf);border:1px solid var(--line);cursor:pointer;transition:border-color var(--t),background var(--t);animation:rise .25s var(--ease) both;animation-delay:calc(var(--k,0)*20ms)}
@@ -224,3 +224,4 @@ input[type=range]{width:100%;accent-color:var(--a)}
 .hgrid td{padding:6px 8px}@media (max-width:860px){.hchk{width:34px;height:34px}.hchk.on::after{left:11px;top:6px}}
 .cellb{min-width:48px;padding:4px 8px;border-radius:var(--r-s);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}.cellb:hover{background:rgba(var(--w),.1)}.cellb.e{color:var(--muted);font-weight:400;opacity:.5}.cellb.e:hover{opacity:1}
 .steps{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}.steps li{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:var(--r-s);background:var(--surf2)}.steps li span{width:24px;height:24px;border-radius:50%;background:var(--a);color:var(--on-a);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}.steps li b{flex:1;font-weight:600;font-size:13.5px}.onb{border-color:color-mix(in srgb,var(--a) 50%,var(--line))}
+.grid .card:not(.wide) .chart text{font-size:20px}
