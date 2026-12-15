@@ -170,6 +170,7 @@ function totals(){
   const c=cfg(),ex=D.list('expenses'),paid=ex.filter(e=>e.paid),unpaid=ex.filter(e=>!e.paid);
   const spent=paid.reduce((a,e)=>a+num(e.amount),0),open=unpaid.reduce((a,e)=>a+num(e.amount),0);
   let bal=0;paid.forEach(e=>{const sh=(e.share==null?c.share:e.share)/100,a=num(e.amount);bal+=e.paidBy==='partner'?-a*sh:a*(1-sh)}); /* + = partnerka dlhuje mne */
+  D.list('settlements').forEach(s=>{const v=num(s.amount);bal+=s.dir==='toPartner'?v:-v}); /* zapísané vyrovnanie: partnerka poslala mne (−) alebo ja jej (+) */
   const mine=paid.reduce((a,e)=>{const sh=(e.share==null?c.share:e.share)/100;return a+num(e.amount)*sh},0);
   return{spent,open,bal,mine,plan:num(c.budget),usable:num(c.budget)*(1-c.reserve/100),c,paid,unpaid};
 }
@@ -181,11 +182,20 @@ function catPlanHtml(){
    +rows.map(r=>{const d=r.plan-r.act,p=r.plan?r.act/r.plan*100:0;return '<tr><td>'+r.k+'</td><td><input type="number" step="any" inputmode="decimal" class="cbin" data-cb="'+r.k+'" value="'+(r.plan||'')+'" placeholder="0" aria-label="Plán pre kategóriu '+r.k+'" style="width:110px;text-align:right;padding:4px 8px;min-height:32px"></td><td>'+eur(r.act)+'</td><td class="'+(r.plan?(d<0?'r':'g'):'')+'">'+(r.plan?(d<0?'−':'+')+eur(Math.abs(d)):'–')+'</td><td><div class="pb '+(p>=100?'red':p>=80?'amb':'')+'" style="margin:0"><i style="width:'+Math.min(100,p)+'%"></i></div></td></tr>'}).join('')
    +'<tr><td><b>Spolu</b></td><td><b>'+eur(pt)+'</b></td><td><b>'+eur(at)+'</b></td><td class="'+(pt?(pt-at<0?'r':'g'):'')+'"><b>'+(pt?(pt-at<0?'−':'+')+eur(Math.abs(pt-at)):'–')+'</b></td><td></td></tr></table></div><div class="note">Plán zadaj pri kategórii a uloží sa po opustení poľa. Zaplatené výdavky sa počítajú podľa kategórie.</div></div>';
 }
+/* v6: zápis vyrovnania s partnerkou (kto komu poslal), dlh sa tým zníži; ukladá sa do docs ako druh „settlements“ */
+function settleHtml(t){
+  const hist=D.list('settlements').sort((a,b)=>(a.date||'')<(b.date||'')?1:-1).slice(0,3);
+  return '<div class="mrow" style="margin-top:10px"><button class="btn sm ghost" id="settleb">Zapísať vyrovnanie</button></div>'+(hist.length?'<div class="small" style="margin-top:8px">Posledné vyrovnania: '+hist.map(s=>fdate(s.date)+' '+(s.dir==='toPartner'?'→ '+esc(t.c.partner):'← '+esc(t.c.partner))+' '+eur(s.amount)).join(' · ')+'</div>':'');
+}
+function settle(){
+  const t=totals(),def=Math.abs(Math.round(t.bal*100)/100);
+  TMSShell.ask({title:'Zapísať vyrovnanie',sub:t.bal>0?t.c.partner+' ti dlhuje '+eur(def)+'. Zapíš sumu, ktorú ti poslala.':(t.bal<0?'Ty dlžíš '+eur(def)+'. Zapíš sumu, ktorú si poslal.':'Zatiaľ nie je čo vyrovnať.'),label:'Suma (€)',type:'number',value:def||'',ok:'Zapísať'},v=>{const a=num(v);if(!(a>0))return;D.put('settlements',{date:today(),amount:a,dir:t.bal<0?'toPartner':'toMe'});TMSShell.toast('Vyrovnanie zapísané: '+eur(a))});
+}
 function budgetHtml(){
   const t=totals(),[lc,lt]=lampOf(t),cat=CATS.map(k=>[k,spentBy('cat',k)]),mx=Math.max(1,...cat.map(x=>x[1])),meth={};t.paid.forEach(e=>{const m=e.method||'—';meth[m]=(meth[m]||0)+num(e.amount)});
   const bal=Math.abs(Math.round(t.bal*100)/100);
   return '<div class="grid" style="margin-bottom:14px"><div class="card"><h3>Rozpočet</h3><div class="big">'+eur(t.spent)+'</div><div class="small">minuté z plánu '+eur(t.plan)+' · zostáva '+eur(t.plan-t.spent)+'</div><div class="pb '+(lc==='r'?'red':lc==='o'?'amb':'')+'"><i style="width:'+Math.min(100,t.plan?t.spent/t.plan*100:0)+'%"></i></div><div class="small" style="margin-top:8px"><span class="lamp '+lc+'"></span>'+lt+'</div>'+(t.open?'<div class="small">Nezaplatené faktúry: '+eur(t.open)+'</div>':'')+'</div>'
-   +'<div class="card"><h3>Vyrovnanie s partnerkou</h3>'+(bal<.005?'<div class="big">Vyrovnané</div>':'<div class="big">'+eur(bal)+'</div><div class="small">'+(t.bal>0?esc(t.c.partner)+' ti dlhuje':'Ty dlžíš: '+esc(t.c.partner))+'</div>')+'<div class="small" style="margin-top:8px">Môj podiel na zaplatených výdavkoch: '+eur(t.mine)+'</div></div>'
+   +'<div class="card"><h3>Vyrovnanie s partnerkou</h3>'+(bal<.005?'<div class="big">Vyrovnané</div>':'<div class="big">'+eur(bal)+'</div><div class="small">'+(t.bal>0?esc(t.c.partner)+' ti dlhuje':'Ty dlžíš: '+esc(t.c.partner))+'</div>')+'<div class="small" style="margin-top:8px">Môj podiel na zaplatených výdavkoch: '+eur(t.mine)+'</div>'+settleHtml(t)+'</div>'
    +'<div class="card"><h3>Podľa kategórie</h3><div class="bars">'+cat.map(x=>'<div class="br"><span>'+x[0]+'</span><div class="pb" style="margin:0"><i style="width:'+x[1]/mx*100+'%"></i></div><span>'+eur(x[1])+'</span></div>').join('')+'</div><div class="small" style="margin-top:10px">'+Object.keys(meth).map(k=>k+': '+eur(meth[k])).join(' · ')+'</div></div></div>';
 }
 /* v5: KPI karty a výdavky po mesiacoch (vzor Buildertrend / Procore) */
@@ -330,6 +340,7 @@ $('#view').addEventListener('submit',e=>{
 $('#view').addEventListener('click',e=>{
   if(e.target.closest('form'))return;
   if(e.target.id==='csv')return csv();
+  if(e.target.id==='settleb')return settle();
   const th=e.target.closest('[data-f]');if(th){const it=th.closest('.item'),d=D.get(tab,it.dataset.id);if(d&&d.files)openFile(d.files[+th.dataset.f]);return}
   const act=e.target.closest('[data-act]');if(act){const it=act.closest('.item'),d=D.get(tab,it.dataset.id);if(d){D.put('tasks',{title:(d.text||'').split('\n')[0].slice(0,80),due:'',progress:0,note:'Z návštevy '+fdate(d.date)});act.textContent='✓ pridané'}return}
   if(e.target.id==='addb')return edit(tab);

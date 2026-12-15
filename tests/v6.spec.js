@@ -217,6 +217,13 @@ test('6.0: stavba plan po kategoriach sa ulozi', async () => {
   const cb = await r.page.evaluate(() => JSON.parse(localStorage.getItem('stavba.docs')).find(x => x.col === 'settings' && !x.deleted).data.catBudget);
   expect(cb['Materiál']).toBe(5000);
   await expect(r.page.locator('.cbin[data-cb="Materiál"]')).toHaveValue('5000');
+  // vyrovnanie s partnerkou: dlh 1000 sa po zapisani vynuluje
+  await expect(r.page.locator('#view')).toContainText('Jana ti dlhuje');
+  await r.page.click('#settleb');
+  await expect(r.page.locator('#askv')).toHaveValue('1000');
+  await r.page.click('#askok');
+  await expect(r.page.locator('#view')).toContainText('Vyrovnané');
+  await expect(r.page.locator('#view')).toContainText('Posledné vyrovnania');
   expect(errors).toEqual([]);
   await b.close();
 });
