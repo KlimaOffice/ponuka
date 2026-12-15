@@ -120,6 +120,20 @@ test('6.0: zmazanie sa da vratit tlacidlom Spat (modul aj kalendar)', async () =
   await b.close();
 });
 
+test('6.0: polozky sa daju otvorit klavesnicou (Enter)', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'elsys.html', {}, errors);
+  await goTab(r.page, 'expenses');
+  await r.page.locator('.item').first().focus();
+  await r.page.keyboard.press('Enter');
+  await expect(r.page.locator('#modal')).toHaveClass(/show/);
+  await expect(r.page.locator('#dlg input').first()).toBeFocused();
+  await r.page.keyboard.press('Escape');
+  await expect(r.page.locator('#modal')).not.toHaveClass(/show/);
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: prazdny modul ukaze kartu Zaciname a nema chyby', async () => {
   const { url } = require('./helpers');
   const b = await chromium.launch(), errors = [];

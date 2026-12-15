@@ -38,6 +38,7 @@ Shell.build=function(o){
   const mo=$('#modal');let prev=null;
   new MutationObserver(()=>{if(mo.classList.contains('show')){if(!prev)prev=document.activeElement;if(!mo.contains(document.activeElement)){const f=mo.querySelector('input:not([type=hidden]),select,textarea,button');if(f)f.focus({preventScroll:true})}}else if(prev){try{prev.focus({preventScroll:true})}catch(e){}prev=null}}).observe(mo,{attributes:true,attributeFilter:['class']});
   mo.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea,button:not([disabled])')).filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+  $('#view').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.tagName!=='BUTTON'){e.preventDefault();e.target.click()}});
   initFx();
 };
 function modUrl(k){const m=MODS[k];return(k===2?(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html'):m.page)+'?hub=1'}
@@ -103,6 +104,7 @@ function parseNum(t){const m=t.match(/-?\d[\d\s ]*(?:,\d+)?/);if(!m)return null
 function decorate(){
   const v=$('#view');if(!v)return;let k=0;
   {const b=document.querySelector('#tabs button.on');if(b){if(b.scrollIntoView)try{b.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}const sp=b.querySelector('span'),h=$('#ttl');if(h&&sp){const ch=h.textContent!==sp.textContent;h.textContent=sp.textContent;v.classList.toggle('anim',ch)}const ad=$('#tadd');if(ad)ad.style.display=addBtn()&&!$('#view #add')?'':'none'}}
+  v.querySelectorAll('.item:not([tabindex]),.kc:not([tabindex]),.dt tbody tr[data-id]:not([tabindex]),.ar:not([tabindex]),.ev:not([tabindex]),.eb:not([tabindex]),.card.click:not([tabindex])').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button')});
   v.querySelectorAll('table.dt:not([data-sorted])').forEach(t=>{t.dataset.sorted=1;Shell.sortTable(t)});
   v.querySelectorAll('.grid>.card,.list>.item').forEach(el=>{el.style.setProperty('--k',Math.min(k++,14))});
   if(LS.getItem('tms.fx')==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
