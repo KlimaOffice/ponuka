@@ -64,7 +64,7 @@ kbd,.kbd{font:600 10.5px var(--font);background:rgba(var(--w),.1);border-radius:
 #top #tadd{height:34px;padding:0 13px;font-size:13px}
 #tnav{display:none}
 #stage{flex:1;min-height:0;position:relative;overflow:hidden}
-#view{position:absolute;inset:0;overflow:auto;padding:22px 28px 40px;animation:vIn .22s var(--ease)}
+#view{position:absolute;inset:0;overflow:auto;padding:22px 28px 40px;animation:vIn .2s var(--ease)}
 @keyframes vIn{from{opacity:0;transform:translateY(5px)}}
 #scrim{display:none}
 /* ---------- karty, KPI ---------- */
@@ -83,16 +83,16 @@ kbd,.kbd{font:600 10.5px var(--font);background:rgba(var(--w),.1);border-radius:
 .kpi span{font-size:12px;color:var(--muted)}.kpi.up b{color:var(--grn)}.kpi.down b{color:var(--red)}.kpi.warn b{color:var(--amb)}
 .kpi::after{content:"";position:absolute;left:16px;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--a)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
-#view.anim .kpi,#view.anim .grid>.card{animation:rise .28s var(--ease) both;animation-delay:calc(var(--k,0)*30ms)}
+#view.anim .kpi,#view.anim .grid>.card{animation:rise .2s var(--ease) both;animation-delay:calc(var(--k,0)*30ms)}
 .sec-h{display:flex;align-items:center;gap:10px;margin:20px 0 10px}.sec-h h2{margin:0}.sec-h .sp{flex:1}
 .row{display:flex;gap:12px;align-items:center}.row .grow{flex:1;min-width:0}
 .hr{height:1px;background:var(--line);margin:14px 0}
 .ringwrap{display:grid;place-items:center;padding:6px}
 @property --p{syntax:'<number>';inherits:false;initial-value:0}
-.ring{--p:0;width:150px;height:150px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),rgba(var(--w),.09) 0);display:grid;place-items:center;transition:--p .9s var(--ease)}
+.ring{--p:0;width:150px;height:150px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),rgba(var(--w),.09) 0);display:grid;place-items:center;transition:--p .6s var(--ease)}
 .ring>div{width:116px;height:116px;border-radius:50%;background:var(--surf);display:grid;place-items:center;text-align:center}
 .ring b{font-size:30px;letter-spacing:-.03em}.ring span{display:block;font-size:11px;color:var(--muted)}
-.pb{height:6px;border-radius:99px;background:rgba(var(--w),.1);overflow:hidden;margin-top:8px}.pb i{display:block;height:100%;border-radius:99px;background:var(--a);width:0;transition:width .6s var(--ease)}
+.pb{height:6px;border-radius:99px;background:rgba(var(--w),.1);overflow:hidden;margin-top:8px}.pb i{display:block;height:100%;border-radius:99px;background:var(--a);width:0;transition:width .4s var(--ease)}
 .pb.red i{background:var(--red)}.pb.amb i{background:var(--amb)}
 .lamp{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:currentColor}.g{color:var(--grn)}.o{color:var(--amb)}.r{color:var(--red)}
 .bars{display:flex;flex-direction:column;gap:9px}.bars .br{display:grid;grid-template-columns:minmax(0,120px) minmax(40px,1fr) auto;gap:10px;align-items:center;font-size:13px}.bars .br span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .br span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
@@ -100,7 +100,7 @@ kbd,.kbd{font:600 10.5px var(--font);background:rgba(var(--w),.1);border-radius:
 /* ---------- zoznamy, tabuľky ---------- */
 .list{display:flex;flex-direction:column;gap:8px}
 .item{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:var(--r-m);background:var(--surf);border:1px solid var(--line);cursor:pointer;transition:border-color var(--t),background var(--t)}
-#view.anim .item{animation:rise .25s var(--ease) both;animation-delay:calc(var(--k,0)*20ms)}
+#view.anim .item{animation:rise .2s var(--ease) both;animation-delay:calc(var(--k,0)*20ms)}
 .item:hover{border-color:var(--line2);background:var(--surf2)}.item .t{font-weight:600;font-size:14px}.item .s{font-size:12.5px;color:var(--muted);margin-top:2px}
 .badge{font-size:11.5px;padding:2px 9px;border-radius:99px;background:rgba(var(--w),.1);font-weight:600;white-space:nowrap;color:var(--ink)}
 .badge.g{background:rgba(34,197,94,.16);color:#4ade80}.badge.o{background:rgba(251,191,36,.16);color:#fbbf24}.badge.r{background:rgba(244,63,94,.16);color:#fb7185}.badge.b{background:rgba(56,189,248,.16);color:#38bdf8}
@@ -192,7 +192,7 @@ input[type=range]{width:100%;accent-color:var(--a)}
 @media (max-width:860px){
   :root{--navw:0px}
   #app{grid-template-columns:minmax(0,1fr)}
-  #side{position:fixed;left:0;top:0;bottom:0;width:284px;max-width:86vw;transform:translateX(-102%);transition:transform .22s var(--ease);box-shadow:var(--sh2);padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
+  #side{position:fixed;left:0;top:0;bottom:0;width:284px;max-width:86vw;transform:translateX(-102%);transition:transform .2s var(--ease);box-shadow:var(--sh2);padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
   body.navopen #side{transform:none}
   #scrim{display:block;position:fixed;inset:0;z-index:25;background:rgba(5,6,10,.55);opacity:0;pointer-events:none;transition:opacity .2s}
   body.navopen #scrim{opacity:1;pointer-events:auto}

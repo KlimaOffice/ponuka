@@ -144,6 +144,33 @@ test('6.0: polozky sa daju otvorit klavesnicou (Enter)', async () => {
   await b.close();
 });
 
+test('6.0: dymovy test - kazda zalozka sa otvori, formular sa otvori a zavrie, nastavenia, vzhlad', async () => {
+  const b = await chromium.launch(), errors = [];
+  for (const pg of ['sukromny.html', 'elsys.html', 'stavba.html', 'rozpocet.html', 'calendar.html']) {
+    const r = await open(b, pg, {}, errors);
+    const tabs = await r.page.$$eval('#tabs button', bs => bs.map(x => x.dataset.t));
+    for (const t of tabs) {
+      await goTab(r.page, t);
+      if (await r.page.locator('#addb').count()) {
+        await r.page.click('#addb');
+        await expect(r.page.locator('#modal'), pg + '/' + t).toHaveClass(/show/);
+        await r.page.keyboard.press('Escape');
+        await expect(r.page.locator('#modal'), pg + '/' + t).not.toHaveClass(/show/);
+      }
+    }
+    await r.page.click('#bset');
+    await expect(r.page.locator('#modal')).toHaveClass(/show/);
+    await r.page.keyboard.press('Escape');
+    await r.page.click('#bui');
+    await expect(r.page.locator('#dlg')).toContainText('Vzhľad');
+    await r.page.click('#swt .sw:nth-child(3)');
+    await r.page.click('#mx');
+    await r.context.close();
+  }
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: prazdny modul ukaze kartu Zaciname a nema chyby', async () => {
   const { url } = require('./helpers');
   const b = await chromium.launch(), errors = [];
