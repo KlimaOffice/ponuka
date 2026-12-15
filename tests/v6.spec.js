@@ -295,8 +295,9 @@ test('6.0: pripomienka zalohy po 14 dnoch ponukne stiahnutie zalohy', async () =
   const r = await open(b, 'elsys.html', {}, errors);
   await r.page.evaluate(() => { localStorage.setItem('tms.lastBackup', String(Date.now() - 20 * 864e5)); localStorage.removeItem('tms.nudged'); });
   await r.page.reload();
-  await expect(r.page.locator('.toast')).toContainText('zálohu', { timeout: 15000 });
-  const [dl] = await Promise.all([r.page.waitForEvent('download'), r.page.click('.toast button')]);
+  const nt = r.page.locator('.toast', { hasText: 'zálohu' }).first();
+  await expect(nt).toBeVisible({ timeout: 15000 });
+  const [dl] = await Promise.all([r.page.waitForEvent('download'), nt.locator('button').click()]);
   expect(dl.suggestedFilename()).toMatch(/^tms-zaloha-/);
   const last = await r.page.evaluate(() => Date.now() - (+localStorage.getItem('tms.lastBackup')));
   expect(last).toBeLessThan(10000);
