@@ -304,6 +304,22 @@ test('6.0: pripomienka zalohy po 14 dnoch ponukne stiahnutie zalohy', async () =
   await b.close();
 });
 
+test('6.0: hub - mriezka modulov, prepinanie na karusel, otvorenie modulu', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'hub.html', {}, errors);
+  await expect(r.page.locator('.gc')).toHaveCount(6);
+  await expect(r.page.locator('.gc').first()).toBeVisible();
+  await expect(r.page.locator('#scene')).toBeHidden();
+  await r.page.click('#bview');
+  await expect(r.page.locator('#scene')).toBeVisible();
+  await expect(r.page.locator('.gc').first()).toBeHidden();
+  await r.page.click('#bview');
+  await r.page.click('.gc:nth-child(3)');
+  await r.page.waitForURL(u => u.pathname.endsWith('/elsys.html'), { timeout: 8000 });
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: Enter v poli formulara uklada, Ctrl+Enter v poznamke tiez', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'elsys.html', {}, errors);

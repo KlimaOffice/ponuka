@@ -215,6 +215,18 @@ textarea,input[type=password],input[type=text],input[type=date],input[type=numbe
 html[data-theme=light] .btn,html[data-theme=light] .go{color:var(--on-a)}
 html[data-theme=light] #dots button{background:rgba(20,30,60,.22)}html[data-theme=light] #dots button.on{background:var(--a)}html[data-theme=light] #ringp .bgc{stroke:rgba(20,30,60,.12)}html[data-theme=light] .it .cb{border-color:rgba(20,30,60,.35)}html[data-theme=light] .pill{border-color:var(--line)}
 @media (max-width:980px){main{padding:72px 14px 24px}.hb{min-height:44px}.go{min-height:48px}}
+/* mriežka modulov (launcher): na počítači predvolené zobrazenie, karusel zostáva voliteľný a na dotyku */
+#mgrid{display:none}
+body.gridview #mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:min(980px,100%);align-content:center}
+body.gridview #scene,body.gridview #info{display:none}
+.gc{text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:var(--r-l);padding:20px;display:flex;flex-direction:column;gap:6px;position:relative;min-height:196px;transition:border-color .16s,transform .16s;color:var(--ink)}
+.gc:hover,.gc.sel{border-color:var(--a)}.gc:hover{transform:translateY(-2px)}.gc:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.gico{width:46px;height:46px;border-radius:13px;background:var(--a);display:grid;place-items:center;margin-bottom:8px}.gico svg{width:26px;height:26px;stroke:var(--on-a);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gn{position:absolute;top:18px;right:18px;font-size:12px;color:var(--muted);letter-spacing:.12em;font-weight:700}
+.gc b{font-size:18px;letter-spacing:-.02em}.gd{color:var(--muted);font-size:13px;line-height:1.45;flex:1}
+.gc .pill{align-self:flex-start;margin-top:6px}.gc kbd{position:absolute;bottom:18px;right:18px;font:600 10.5px Inter,"Segoe UI",sans-serif;background:rgba(var(--w),.1);border-radius:5px;padding:1px 6px;color:var(--muted)}
+@media (max-width:1250px){body.gridview #mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -224,6 +236,7 @@ html[data-theme=light] #dots button{background:rgba(20,30,60,.22)}html[data-them
   <div><h1>Time Management System</h1><small id="date"></small></div>
   <div class="sp"></div>
   <div id="clock">--:--</div>
+  <button class="hb" id="bview" aria-label="Prepnúť zobrazenie modulov">▦ <span>Mriežka</span></button>
   <button class="hb" id="bsearch" aria-label="Hľadať">🔎 <span>Hľadať</span></button>
   <button class="hb" id="bui" aria-label="Vzhľad a záloha">🎨 <span>Vzhľad</span></button>
   <button class="hb" id="bplan" aria-label="Ranný plán">☀ <span>Ranný plán</span></button>
@@ -236,6 +249,7 @@ html[data-theme=light] #dots button{background:rgba(20,30,60,.22)}html[data-them
       <div id="tilt"><div id="ring"></div></div>
       <button class="arrow" id="next" aria-label="Ďalší modul"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
+    <div id="mgrid" aria-label="Moduly"></div>
     <div id="info"><div class="t" id="it"></div><div class="d" id="id"></div><button class="go" id="go">Otvoriť</button><div id="dots"></div></div>
   </div>
   <aside id="today">
@@ -275,6 +289,13 @@ const modColor=m=>(MODS[m-1]||{a:'#94a3b8'}).a;
 const ring=$('#ring');
 ring.innerHTML=MODS.map((m,i)=>`<div class="mc" data-i="${i}" style="--i:${i};--a:${m.a};--b:${m.b}" role="button" tabindex="-1" aria-label="${esc(m.name)}"><div class="face"><div class="num">0${m.n}</div><div class="ico"><svg viewBox="0 0 24 24">${m.ico}</svg></div><h2>${esc(m.name)}</h2><p>${esc(m.desc)}</p><div class="foot"><span class="pill ok" data-badge="${m.n}">${m.ready?'Pripravené':'Čoskoro'}</span></div></div></div>`).join('');
 $('#dots').innerHTML=MODS.map((m,i)=>`<button data-i="${i}" aria-label="${esc(m.name)}"></button>`).join('');
+/* ---------- mriežka modulov ---------- */
+const GV=()=>localStorage.getItem('tms.hubview')||(matchMedia('(min-width:981px) and (hover:hover)').matches?'grid':'carousel');
+$('#mgrid').innerHTML=MODS.map((m,i)=>`<button class="gc" data-i="${i}" style="--a:${m.a}" aria-label="${esc(m.name)}"><span class="gico"><svg viewBox="0 0 24 24">${m.ico}</svg></span><span class="gn">0${m.n}</span><b>${esc(m.name)}</b><span class="gd">${esc(m.desc)}</span><span class="pill ok" data-badge="${m.n}"></span><kbd>Alt ${m.n}</kbd></button>`).join('');
+function applyView(){const g=GV()==='grid';document.body.classList.toggle('gridview',g);const b=$('#bview');b.innerHTML=(g?'◉ ':'▦ ')+'<span>'+(g?'Karusel':'Mriežka')+'</span>';paint()}
+$('#bview').onclick=()=>{localStorage.setItem('tms.hubview',GV()==='grid'?'carousel':'grid');applyView()};
+document.querySelectorAll('.gc').forEach(c=>c.addEventListener('click',()=>{cur=+c.dataset.i;localStorage.setItem('tms.last',cur+1);window.__gc=c;paint();enter()}));
+
 function norm(a){a=((a%360)+540)%360-180;return a}
 function paint(){
   ring.style.setProperty('--rot',rot+'deg');
@@ -283,6 +304,7 @@ function paint(){
   document.documentElement.style.setProperty('--c1',m.a);document.documentElement.style.setProperty('--c2',m.b);
   document.querySelectorAll('.mc').forEach(c=>{const i=+c.dataset.i;const d=Math.abs(norm(i*STEP+rot));c.dataset.pos=d<20?'front':d<100?'side':'back';c.setAttribute('tabindex',d<20?'0':'-1')});
   document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('on',i===cur));
+  document.querySelectorAll('.gc').forEach((c,i)=>c.classList.toggle('sel',i===cur&&document.body.classList.contains('gridview')));
   $('#it').textContent=m.n+'. '+m.name;$('#id').textContent=m.desc;
   $('#go').textContent=m.ready?'Otvoriť '+m.name:'Zobraziť modul';
 }
@@ -314,7 +336,7 @@ sc.addEventListener('pointerleave',()=>{$('#tilt').style.transform=''});
 function enter(){
   if(busy)return;busy=true;
   const m=MODS[cur];
-  const card=document.querySelector('.mc[data-pos=front]');const r=card.getBoundingClientRect();
+  const card=(document.body.classList.contains('gridview')&&window.__gc)||document.querySelector('.mc[data-pos=front]');const r=card.getBoundingClientRect();
   document.documentElement.style.setProperty('--fx',((r.left+r.width/2)/innerWidth*100)+'% '+((r.top+r.height/2)/innerHeight*100)+'%');
   document.body.classList.add('entering');
   setTimeout(()=>{
@@ -353,6 +375,7 @@ function renderToday(){
   $('#items').insertAdjacentHTML('beforeend',extra);
   let evToday=0;try{const a=new Date();a.setHours(0,0,0,0);evToday=TMS.events.list(a,new Date(+a+86400000)).length+TMS.expand(a,new Date(+a+86400000)).length}catch(e){}
   MODS.forEach(m=>{const b=document.querySelector('[data-badge="'+m.n+'"]');if(!b)return;if(m.n===5){b.textContent=evToday?evToday+' udalost'+(evToday===1?'':evToday<5?'i':'í')+' dnes':'Pripravené';return}const open=it.filter(t=>t.module===m.n&&!t.done).length,all=it.filter(t=>t.module===m.n).length;b.textContent=all?(open?open+' úloh'+(open===1?'a':open<5?'y':'')+' dnes':'Dnes hotovo'):(stat(m.n)||(m.ready?'Pripravené':'Čoskoro'))});
+  document.querySelectorAll('#mgrid [data-badge]').forEach(g=>{const f=document.querySelector('#ring [data-badge="'+g.dataset.badge+'"]');if(f)g.textContent=f.textContent});
 }
 /* krátky stav modulu na karte (keď nie sú plánované úlohy) */
 function docsOf(ns,col){try{return JSON.parse(localStorage.getItem(ns+'.docs')||'[]').filter(r=>r.col===col&&!r.deleted&&r.data).map(r=>r.data)}catch(e){return[]}}
@@ -436,7 +459,7 @@ $('#bplan').onclick=openPlan;$('#bplan2').onclick=openPlan;$('#bset').onclick=op
 function tick(){const n=new Date();$('#clock').textContent=n.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'});const ds=n.toLocaleDateString('sk-SK',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#date').textContent=ds.charAt(0).toUpperCase()+ds.slice(1)}
 tick();setInterval(tick,15000);
 /* ---------- štart ---------- */
-paint();renderToday();
+applyView();renderToday();
 if(isEl)klimaTMS.onOpenPlan(()=>{leaveMod();openPlan()});
 let arr=null;try{arr=sessionStorage.getItem('tms.arrive');sessionStorage.removeItem('tms.arrive')}catch(e){}
 if(arr){const m=MODS[+arr-1];if(m){cur=+arr-1;rot=-cur*STEP;paint()}document.documentElement.style.setProperty('--fx','50% 50%');document.body.classList.add('arrive');setTimeout(()=>document.body.classList.remove('arrive'),FAST?650:1200)}
