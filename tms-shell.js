@@ -38,7 +38,8 @@ Shell.build=function(o){
   /* prístupnosť: fokus do okna, návrat fokusu, Tab zostane v okne */
   const mo=$('#modal');let prev=null;
   new MutationObserver(()=>{if(mo.classList.contains('show')){if(!prev)prev=document.activeElement;if(!mo.contains(document.activeElement)){const f=mo.querySelector('input:not([type=hidden]),select,textarea,button');if(f)f.focus({preventScroll:true})}}else if(prev){try{prev.focus({preventScroll:true})}catch(e){}prev=null}}).observe(mo,{attributes:true,attributeFilter:['class']});
-  mo.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea,button:not([disabled])')).filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+  mo.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.defaultPrevented&&e.target.id!=='askv'&&((e.ctrlKey||e.metaKey)||(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&e.target.type!=='file'))&&e.target.tagName!=='BUTTON'){const p=mo.querySelector('#msave');if(p){e.preventDefault();p.click();return}}
+if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea,button:not([disabled])')).filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
   $('#view').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.tagName!=='BUTTON'){e.preventDefault();e.target.click()}});
   initFx();
 };

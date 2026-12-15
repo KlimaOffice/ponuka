@@ -138,7 +138,9 @@ test('6.0: polozky sa daju otvorit klavesnicou (Enter)', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'elsys.html', {}, errors);
   await goTab(r.page, 'expenses');
+  await expect(r.page.locator('.item').first()).toHaveAttribute('role', 'button');
   await r.page.locator('.item').first().focus();
+  await expect(r.page.locator('.item').first()).toBeFocused();
   await r.page.keyboard.press('Enter');
   await expect(r.page.locator('#modal')).toHaveClass(/show/);
   await expect(r.page.locator('#dlg input').first()).toBeFocused();
@@ -194,6 +196,24 @@ test('6.0: mobil 390 px - vsetky zalozky vsetkych modulov bez pretekania', async
     await r.context.close();
   }
   expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
+test('6.0: Enter v poli formulara uklada, Ctrl+Enter v poznamke tiez', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'elsys.html', {}, errors);
+  await goTab(r.page, 'contacts');
+  await r.page.click('#addb');
+  await r.page.fill('#f_name', 'Enter Test');
+  await r.page.press('#f_name', 'Enter');
+  await expect(r.page.locator('#modal')).not.toHaveClass(/show/);
+  await expect(r.page.locator('.item', { hasText: 'Enter Test' })).toHaveCount(1);
+  await r.page.click('#addb');
+  await r.page.fill('#f_name', 'Ctrl Test');
+  await r.page.fill('#f_note', 'poznamka');
+  await r.page.press('#f_note', 'Control+Enter');
+  await expect(r.page.locator('.item', { hasText: 'Ctrl Test' })).toHaveCount(1);
   expect(errors).toEqual([]);
   await b.close();
 });
