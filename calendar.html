@@ -280,8 +280,8 @@ function exportIcs(){
 }
 /* import z .ics (Google Kalendár, Outlook, Apple): základné udalosti vrátane opakovania DAILY/WEEKLY/MONTHLY/YEARLY */
 function importIcs(){
-  const inp=document.createElement('input');inp.type='file';inp.accept='.ics,text/calendar';
-  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const txt=(await f.text()).replace(/\r?\n[ \t]/g,'').split(/\r?\n/),ev=[];let c=null;
+  const old=document.getElementById('icsin');if(old)old.remove();const inp=document.createElement('input');inp.type='file';inp.id='icsin';inp.accept='.ics,text/calendar';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;const txt=(await f.text()).replace(/\r?\n[ \t]/g,'').split(/\r?\n/),ev=[];let c=null;
     const pd=v=>{const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(v||'');if(!m)return null;return m[4]===undefined?{d:new Date(+m[1],+m[2]-1,+m[3],0,0),all:true}:{d:m[7]?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])):new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]),all:false}};
     const un=s=>String(s||'').replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
     txt.forEach(l=>{if(l==='BEGIN:VEVENT')c={};else if(l==='END:VEVENT'){if(c&&c.s&&c.t)ev.push(c);c=null}else if(c){const i=l.indexOf(':');if(i<0)return;const k=l.slice(0,i).split(';')[0].toUpperCase(),v=l.slice(i+1);
