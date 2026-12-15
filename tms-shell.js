@@ -64,6 +64,8 @@ function keyHelp(){
 function shortcuts(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target,k=$('#kh');
   if(e.key==='Escape'&&k&&k.classList.contains('show')){k.classList.remove('show');e.stopPropagation();return}
+  if(e.key==='Escape'&&document.body.classList.contains('navopen')){document.body.classList.remove('navopen');e.stopPropagation();return}
+  if(e.key==='Escape'){const m=$('#msw');if(m&&m.classList.contains('show')){m.classList.remove('show');e.stopPropagation();return}}
   if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
   if($('#modal').classList.contains('show')||$('#gs').classList.contains('show'))return;
   if(e.key==='/'){e.preventDefault();openSearch()}

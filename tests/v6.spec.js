@@ -1,0 +1,56 @@
+﻿const { test, expect, chromium } = require('@playwright/test');
+const { open, goTab } = require('./helpers');
+
+test('6.0: paleta prikazov, zbalenie menu, toast', async () => {
+  const b = await chromium.launch(), errors = [];
+  const { page } = await open(b, 'elsys.html', {}, errors);
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#gs')).toHaveClass(/show/);
+  await expect(page.locator('#gsres .gh').first()).toHaveText('Príkazy');
+  await page.fill('#gsin', 'reporty');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#ttl')).toContainText('Reporty');
+  // zbalenie menu
+  await page.keyboard.press('Control+b');
+  expect(await page.evaluate(() => document.documentElement.dataset.nav)).toBe('min');
+  await page.keyboard.press('Control+b');
+  expect(await page.evaluate(() => document.documentElement.dataset.nav)).toBeUndefined();
+  // prepinac modulov
+  await page.click('#mswb');
+  await expect(page.locator('#msw button')).toHaveCount(6);
+  await page.keyboard.press('Escape');
+  await page.click('#view', { position: { x: 5, y: 5 } });
+  // toast po ulozeni
+  await goTab(page, 'contacts');
+  await page.click('#addb');
+  await page.fill('#f_name', 'Test Klient');
+  await page.click('#msave');
+  await expect(page.locator('.toast').first()).toContainText('Pridané');
+  // prehlad klientov
+  await goTab(page, 'clients');
+  await expect(page.locator('.dt tbody tr').first()).toContainText('Test Klient');
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
+test('6.0: statistiky, dodavatelia, presun medzi obalkami', async () => {
+  const b = await chromium.launch(), errors = [];
+  let r = await open(b, 'sukromny.html', {}, errors);
+  await goTab(r.page, 'stats');
+  await expect(r.page.locator('.heat')).toBeVisible();
+  await r.context.close();
+  r = await open(b, 'stavba.html', {}, errors);
+  await goTab(r.page, 'suppliers');
+  await expect(r.page.locator('.dt')).toBeVisible();
+  await r.context.close();
+  r = await open(b, 'rozpocet.html', {}, errors);
+  await goTab(r.page, 'envelopes');
+  await r.page.click('[data-do="envmove"]');
+  await r.page.fill('#mva', '50');
+  await r.page.click('#mvok');
+  await expect(r.page.locator('.toast').first()).toContainText('Presunuté');
+  const lims = await r.page.evaluate(() => JSON.parse(localStorage.getItem('rozpocet.docs')).filter(x => x.col === 'envelopes' && !x.deleted).map(x => x.data.limit));
+  expect(lims.reduce((a, b) => a + b, 0)).toBe(350);
+  expect(errors).toEqual([]);
+  await b.close();
+});
