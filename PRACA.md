@@ -1,3 +1,83 @@
+# Prihlasovanie (verzia 6.1.0, 15. 12. 2026)
+
+**Inštalátor:** `dist\TMS-Setup-6.1.0.exe` (zbudovaný, nespustený). **Záloha pred prácou:** `E:\TMS-zaloha4`, git commit pred zmenami aj po každom kroku.
+**Klima Office (`klima-office.html`):** nezmenený. Je to samostatná appka, preto **nie je chránená prihlásením** (hub ju otvorí aj bez neho, pozri „Čo ostáva“).
+**Testy:** `tests\prihlasenie.spec.js` (12 testov so simulovaným Supabase Auth a vymyslenými údajmi, žiadne reálne heslá ani siete) + všetky doterajšie testy, ktoré používajú simulovanú reláciu.
+**Screenshot:** `screenshots\login-desktop.png`, `screenshots\login-mobil.png`.
+
+## Čo som urobil
+- **`login.html`** (nové, vlastné prevedenie): celostránková animovaná **polárna žiara** na nočnej oblohe (canvas), padajúci sneh, siluety hôr a **odraz vo vode**. Žiara reaguje na pohyb kurzora, **klik na oblohu spustí padajúcu hviezdu**. V strede **sklenená karta**: logo TMS, nadpis, E-mail a Heslo (ikona oka), „Zostať prihlásený“, „Zabudnuté heslo?“, tlačidlo **Prihlásiť** so svietiacim gradientom, odkaz na registráciu. Vpravo hore vypínač **animácie** a **zvuku** (jemný akord a zvonček pri hviezde, predvolene vypnuté). Pri `prefers-reduced-motion` je pozadie statické. Texty po slovensky, mobil 390 px (dotykové prvky ≥ 44 px), ladí s tmavým dizajnom modulov. Režimy karty: prihlásenie, registrácia, zabudnuté heslo, nové heslo (z odkazu v e-maile), pripojenie k Supabase.
+- **`tms-auth.js`** (zdieľaný, načítava sa v `<head>` ako prvý skript): Supabase Auth cez REST (e-mail + heslo, registrácia, obnova hesla, nové heslo, odhlásenie, obnova tokenu). Používa **len anon/publishable kľúč**, kľúč `service_role` odmietne (aj podľa obsahu JWT).
+- **Ochrana:** hub a moduly 1, 3, 4, 5, 6 bez prihlásenia otvoria len `login.html` (s návratom na pôvodnú stránku). Po prihlásení sa zobrazí hub.
+- **Menu:** vľavo dole e-mail používateľa a **Odhlásiť sa** (aj v hube hore a v palete príkazov Ctrl+K).
+- **Zostať prihlásený:** zapnuté = relácia v `localStorage` (prežije zatvorenie appky), vypnuté = len do zatvorenia okna.
+- **Offline-first:** platnosť relácie sa bez internetu nekontroluje, appka beží s lokálnymi dátami. Z prihlásenia ťa vyradí len výslovné odmietnutie servera (odvolaná relácia). Samotné prihlásenie bez internetu nejde (zrozumiteľná hláška).
+- **Dáta patria používateľovi:**
+  - Na serveri: tabuľka `docs` už má `user_id` a RLS (`user_id = auth.uid()`), nové riadky dostanú `user_id` automaticky.
+  - Lokálne v zariadení: dáta, ktoré tam už sú, **patria prvému prihlásenému** (nič sa nestratí). Keď sa v tom istom zariadení prihlási **iný účet**, dáta predchádzajúceho sa odložia (`tms.stash.<uid>`) a po jeho návrate sa vrátia, takže ich druhý používateľ nevidí. Nastavenia vzhľadu sú spoločné.
+- **Jedno prihlásenie aj pre cloud modulov:** ak má modul v ⚙ nastavený **ten istý Supabase projekt ako prihlasovanie**, použije prihlásenie systému a už sa neprihlasuje zvlášť (`tms-docs.js`, `tms-core.js`). Moduly s vlastným projektom fungujú ako doteraz (vlastné ⚙ prihlásenie).
+- **Electron aj web:** rovnaké súbory, relatívne adresy. Test balíka (`tests\app.spec.js`) prechádza so simulovanou reláciou.
+
+## Čo musíš nastaviť ručne
+1. **Vyber projekt na prihlasovanie.** Odporúčam ten, v ktorom máš kalendár (ak chceš jedno prihlásenie aj pre cloud kalendára). Doplň ho **jedným z dvoch spôsobov**:
+   - súbor `tms-config.js`: `window.TMS_AUTH_DEFAULT = { url: 'https://xxxx.supabase.co', key: '<anon/publishable kľúč>', redirect: 'https://MENO.github.io/REPO/login.html' };` (kľúč je verejný, nie `service_role`), alebo
+   - nechaj prázdne: pri prvom spustení sa karta „Pripojenie“ opýta na adresu a kľúč a uloží ich v zariadení.
+2. **Supabase → Authentication → URL Configuration:**
+   - **Site URL:** `https://MENO.github.io/REPO/` (adresa tvojho webu na GitHub Pages),
+   - **Redirect URLs:** pridaj `https://MENO.github.io/REPO/login.html`.
+   Odkazy z e-mailov (obnova hesla, potvrdenie registrácie) vedú na web, lebo Electron appka nemá verejnú adresu. **Heslo si nastavíš na webe, potom sa prihlásiš v appke.**
+3. **Authentication → Providers → Email:** zapnuté. Odporúčané: **Confirm email** zapnuté, minimálna dĺžka hesla 8 (ako v appke).
+4. **Prvý účet vytvor sám:** Authentication → Users → Add user (e-mail + heslo), alebo cez „Zaregistrovať sa“ na prihlasovacej stránke. **Keď máš svoj účet, vypni verejnú registráciu** (Authentication → Sign In / Providers → vypni *Allow new users to sign up*), aby sa nemohol zaregistrovať ktokoľvek. Odkaz „Zaregistrovať sa“ vtedy ukáže hlášku „Registrácia je vypnutá“.
+5. **E-mailové šablóny (Authentication → Email Templates)**, odporúčané slovenské texty:
+   - *Confirm signup* – predmet: `Potvrď svoj účet v TMS`, text: `Ahoj, potvrď svoj e-mail kliknutím na odkaz: {{ .ConfirmationURL }}`
+   - *Reset password* – predmet: `Nové heslo do TMS`, text: `Požiadal si o obnovu hesla. Nastav nové heslo tu: {{ .ConfirmationURL }}. Ak si o to nežiadal, tento e-mail ignoruj.`
+   Pri vlastnom SMTP (Authentication → SMTP Settings) sa e-maily nebudú strácať v spame a zvýši sa limit odosielania.
+6. **SQL:** spusti `sql\auth-supabase.sql` (nižšie). Je bezpečný na opakovanie, nemaže dáta.
+
+## SQL na spustenie v Supabase
+Úplný súbor je `sql\auth-supabase.sql`. Podstata (spusti v projekte, ktorý používaš na prihlasovanie a v projektoch modulov, ak si ich tabuľky vytváral ručne):
+
+```sql
+do $$
+begin
+  if to_regclass('public.docs') is not null then
+    alter table public.docs add column if not exists user_id uuid references auth.users(id) on delete cascade;
+    alter table public.docs alter column user_id set default auth.uid();
+    alter table public.docs enable row level security;
+    drop policy if exists "docs_own" on public.docs;
+    create policy "docs_own" on public.docs for all to authenticated
+      using (user_id = auth.uid()) with check (user_id = auth.uid());
+    revoke all on public.docs from anon;
+    grant usage on schema public to authenticated;
+    grant select, insert, update, delete on public.docs to authenticated;
+  end if;
+  if to_regclass('public.events') is not null then
+    alter table public.events add column if not exists user_id uuid references auth.users(id) on delete cascade;
+    alter table public.events alter column user_id set default auth.uid();
+    alter table public.events enable row level security;
+    drop policy if exists "events_own" on public.events;
+    create policy "events_own" on public.events for all to authenticated
+      using (user_id = auth.uid()) with check (user_id = auth.uid());
+    revoke all on public.events from anon;
+    grant select, insert, update, delete on public.events to authenticated;
+  end if;
+end $$;
+
+-- staré riadky bez vlastníka priraď svojmu účtu (UUID z Authentication -> Users), jednorazovo:
+-- update public.docs   set user_id = '<TVOJ-UUID>' where user_id is null;
+-- update public.events set user_id = '<TVOJ-UUID>' where user_id is null;
+```
+Ak je v tabuľke `docs` stĺpec `user_id` už `not null` (tvoje SQL súbory modulov), prvé `add column` sa preskočí a nič sa nemení.
+
+## Čo ostáva
+- **Klima Office (modul 2)** je zámerne nezmenený, preto sa otvorí z hubu aj bez prihlásenia. Hub je ale chránený, takže bez prihlásenia sa k nemu nedostaneš cez appku.
+- **Elektronická appka a obnova hesla:** odkaz z e-mailu sa otvorí v prehliadači na webe (GitHub Pages), heslo tam nastavíš a potom sa prihlásiš v appke.
+- **Moduly s vlastným Supabase projektom** sa synchronizujú cez vlastné ⚙ prihlásenie ako doteraz. Jedno prihlásenie platí pre cloud len tam, kde je projekt rovnaký ako pri prihlasovaní. Jeden projekt pre všetky moduly nie je vhodný: tabuľka `docs` nemá stĺpec modulu a záznamy modulov by sa miešali.
+- Skutočné prihlásenie, registráciu a e-maily som neskúšal (nemám tvoje kľúče, účty ani nastavenia projektu). Celý tok je overený simuláciou Supabase Auth v Playwrighte.
+- Zvuk pozadia je syntetický (WebAudio), bez zvukových súborov.
+
+---
+
 # Redizajn 6.0 (radikálny)
 
 **ŠTART: 2026-12-15 09:32:50 · KONIEC: 2026-12-15 14:31:31** (trvanie viac ako 3 hodiny)

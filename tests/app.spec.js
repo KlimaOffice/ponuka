@@ -20,7 +20,7 @@ function watchErrors(page, errors) {
 
 test('zostaveny balik ma rovnake web subory ako hlavny priecinok', () => {
   const files = fs.readdirSync(root).filter(f => /\.html$|^tms-.*\.(js|css)$/.test(f));
-  expect(files.length).toBe(13);
+  expect(files.length).toBe(16);
   for (const f of files) expect(fs.readFileSync(path.join(appDir, f)).equals(fs.readFileSync(path.join(root, f))), f).toBe(true);
 });
 
@@ -46,6 +46,8 @@ for (const packaged of [false, true]) {
       page = await app.firstWindow();
       watchErrors(page, errors);
       expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(profile);
+      await page.waitForURL(/login\.html/, { timeout: 15000 }); // bez prihlasenia sa hub presmeruje na prihlasenie
+      await page.waitForLoadState('load');
       await page.evaluate("(" + FAKE_SESSION.toString() + ")()");
       await page.goto(new URL('hub.html', page.url()).href);
     });

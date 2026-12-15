@@ -148,7 +148,9 @@
   /* ---------- Supabase ---------- */
   TMS.cfg = () => jget(K.cfg, null);
   TMS.setCfg = c => { if (!c) { LS.removeItem(K.cfg); LS.removeItem(K.sess); LS.removeItem(K.last); } else { c.url = String(c.url || '').trim().replace(/\/+$/, ''); c.key = String(c.key || '').trim(); if (!/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(c.url)) throw new Error('Adresa projektu má vyzerať ako https://xxxx.supabase.co'); if (!c.key) throw new Error('Chýba anon (publishable) kľúč.'); jset(K.cfg, c); } setStatus(); };
-  TMS.session = () => jget(K.sess, null);
+  /* jedno prihlásenie: ak má modul rovnaký Supabase projekt ako prihlasovanie (tms-auth.js), použije sa jeho relácia */
+  const gAuth = () => { const a = g.TMSAuth, c = TMS.cfg(), ac = a && a.cfg && a.cfg(); return a && c && ac && ac.url === c.url && ac.key === c.key && a.ok() && !jget(K.sess, null) ? a : null; };
+  TMS.session = () => jget(K.sess, null) || (gAuth() ? { email: gAuth().email(), shared: true } : null);
   function setStatus(state, text) {
     if (!state) { const c = TMS.cfg(), s = TMS.session(); if (!c) { state = 'local'; text = 'Len v tomto zariadení'; } else if (!s) { state = 'auth'; text = 'Treba sa prihlásiť'; } else { state = 'ok'; text = 'Pripojené'; } }
     TMS.status = { state, text, last: TMS.status && TMS.status.last }; emit('status');
@@ -163,6 +165,7 @@
   TMS.signIn = async (email, pw) => { await authReq('password', { email, password: pw }); setStatus(); await TMS.sync(); };
   TMS.signOut = () => { LS.removeItem(K.sess); setStatus(); };
   async function token() {
+    const ga = gAuth(); if (ga) return await ga.token();
     let s = TMS.session(); if (!s) throw Object.assign(new Error('Treba sa prihlásiť.'), { auth: true });
     if (s.exp - Date.now() < 60000) { try { await authReq('refresh_token', { refresh_token: s.refresh }); s = TMS.session(); } catch (e) { LS.removeItem(K.sess); throw Object.assign(new Error('Prihlásenie vypršalo, prihlás sa znova.'), { auth: true }); } }
     return s.access;

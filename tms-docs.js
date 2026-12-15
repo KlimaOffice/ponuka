@@ -20,7 +20,9 @@
     D.del = (c, i) => { const r = find(c, i); if (!r) return; r.deleted = true; r.updated_at = now(); r._dirty = ++ver; save(); emit(); sched(); };
     D.cfg = () => jget(K.cfg, null);
     D.setCfg = c => { if (!c) { [K.cfg, K.sess, K.last].forEach(k => LS.removeItem(k)); } else { c.url = String(c.url || '').trim().replace(/\/+$/, ''); c.key = String(c.key || '').trim(); if (!/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(c.url)) throw new Error('Adresa projektu má vyzerať ako https://xxxx.supabase.co'); if (!c.key) throw new Error('Chýba anon (publishable) kľúč.'); jset(K.cfg, c); } stat(); };
-    D.session = () => jget(K.sess, null);
+    /* jedno prihlásenie: ak má modul rovnaký Supabase projekt ako prihlasovanie (tms-auth.js), použije sa jeho relácia */
+    const gAuth = () => { const a = g.TMSAuth, c = D.cfg(), ac = a && a.cfg && a.cfg(); return a && c && ac && ac.url === c.url && ac.key === c.key && a.ok() && !jget(K.sess, null) ? a : null; };
+    D.session = () => jget(K.sess, null) || (gAuth() ? { email: gAuth().email(), shared: true } : null);
     function stat(state, text) {
       if (!state) { const c = D.cfg(), s = D.session(); if (!c) { state = 'local'; text = 'Len v tomto zariadení'; } else if (!s) { state = 'auth'; text = 'Treba sa prihlásiť'; } else { state = 'ok'; text = 'Pripojené'; } }
       D.status = { state, text, last: D.status && D.status.last }; emit('status');
@@ -33,6 +35,7 @@
     D.signIn = async (e, p) => { await authReq('password', { email: e, password: p }); stat(); await D.sync(); };
     D.signOut = () => { LS.removeItem(K.sess); stat(); };
     async function token() {
+      const ga = gAuth(); if (ga) return await ga.token();
       let s = D.session(); if (!s) throw Object.assign(new Error('Treba sa prihlásiť.'), { auth: true });
       if (s.exp - Date.now() < 60000) { try { await authReq('refresh_token', { refresh_token: s.refresh }); s = D.session(); } catch (e) { LS.removeItem(K.sess); throw Object.assign(new Error('Prihlásenie vypršalo, prihlás sa znova.'), { auth: true }); } }
       return s.access;

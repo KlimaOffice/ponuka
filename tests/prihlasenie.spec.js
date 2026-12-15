@@ -158,6 +158,23 @@ test('offline-first: bez internetu ostane relacia platna a appka funguje s lokal
   await context.close();
 });
 
+test('jedno prihlasenie: modul s rovnakym Supabase projektom pouzije prihlasenie systemu', async () => {
+  const calls = [];
+  const { context, page, errors } = await ctx({}, calls);
+  await page.goto(url('login.html?next=elsys.html'));
+  await login(page, 'test@example.com', USERS['test@example.com'].pw);
+  await page.waitForURL(/\/elsys\.html/);
+  await page.evaluate(cfg => localStorage.setItem('elsys.cfg', JSON.stringify(cfg)), CFG);
+  await page.reload();
+  await expect(page.locator('#view')).toBeVisible();
+  await expect(page.locator('#synct')).not.toHaveText('Treba sa prihlásiť');
+  await page.click('#tabs button[data-t="contacts"]');
+  await page.click('#addb'); await page.fill('#f_name', 'Cloud klient'); await page.click('#msave');
+  await expect.poll(() => calls.some(c => c.m === 'POST' && c.p.startsWith('/rest/v1/docs') && c.auth === 'Bearer acc-user-a'), { timeout: 8000 }).toBe(true);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 test('registracia: potvrdenie e-mailom, existujuci e-mail, nezhoda hesiel', async () => {
   const calls = [];
   const { context, page, errors } = await ctx({}, calls);
