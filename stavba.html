@@ -158,7 +158,7 @@ function listView(col){
   const find=every.length?sel+TMSShell.find('stavba.'+col):'';
   let h='<div class="toolbar"><button class="btn" id="addb">+ Pridať '+S.one+'</button>';
   if(col==='stages'&&!every.length)h+='<button class="btn ghost" id="seed">Vložiť štandardné etapy stavby</button>';
-  if(col==='expenses')h+=(every.length?'<button class="btn ghost" id="csv">Exportovať do CSV</button>':'')+'</div>'+expQuick()+budgetHtml()+splitHtml()+forecastHtml()+(find?'<div class="toolbar">'+find+'</div>':'');
+  if(col==='expenses')h+=(every.length?'<button class="btn ghost" id="csv">Exportovať do CSV</button>':'')+'</div>'+expQuick()+budgetHtml()+catPlanHtml()+splitHtml()+forecastHtml()+(find?'<div class="toolbar">'+find+'</div>':'');
   else h+=find+'</div>';
   if(col==='stages'&&every.length)h+=stageBars();
   if(col==='expenses'&&all.length)h+='<div class="sumline">'+(active?'Vybrané':'Spolu')+': '+all.length+' · '+expSum(all)+'</div>';
@@ -174,6 +174,13 @@ function totals(){
   return{spent,open,bal,mine,plan:num(c.budget),usable:num(c.budget)*(1-c.reserve/100),c,paid,unpaid};
 }
 function lampOf(t){if(!t.plan)return['','Nastav plán rozpočtu v ⚙'];const p=t.spent/t.plan;return p>=.9||t.spent>t.usable?['r','Rozpočet je na hrane']:p>=.7?['o','Pozor na čerpanie']:['g','V poriadku']}
+/* v6: plán vs. skutočnosť po kategóriách nákladov (plán sa ukladá do nastavení stavby: catBudget) */
+function catPlanHtml(){
+  const cb=cfg().catBudget||{},rows=CATS.map(k=>({k,plan:num(cb[k]),act:spentBy('cat',k)})),pt=rows.reduce((a,r)=>a+r.plan,0),at=rows.reduce((a,r)=>a+r.act,0);
+  return '<div class="card" style="margin-bottom:14px"><h3>Plán vs. skutočnosť podľa kategórií</h3><div class="tw"><table class="tbl"><tr><th>Kategória</th><th>Plán (€)</th><th>Skutočnosť</th><th>Rozdiel</th><th style="width:30%">Čerpanie</th></tr>'
+   +rows.map(r=>{const d=r.plan-r.act,p=r.plan?r.act/r.plan*100:0;return '<tr><td>'+r.k+'</td><td><input type="number" step="any" inputmode="decimal" class="cbin" data-cb="'+r.k+'" value="'+(r.plan||'')+'" placeholder="0" aria-label="Plán pre kategóriu '+r.k+'" style="width:110px;text-align:right;padding:4px 8px;min-height:32px"></td><td>'+eur(r.act)+'</td><td class="'+(r.plan?(d<0?'r':'g'):'')+'">'+(r.plan?(d<0?'−':'+')+eur(Math.abs(d)):'–')+'</td><td><div class="pb '+(p>=100?'red':p>=80?'amb':'')+'" style="margin:0"><i style="width:'+Math.min(100,p)+'%"></i></div></td></tr>'}).join('')
+   +'<tr><td><b>Spolu</b></td><td><b>'+eur(pt)+'</b></td><td><b>'+eur(at)+'</b></td><td class="'+(pt?(pt-at<0?'r':'g'):'')+'"><b>'+(pt?(pt-at<0?'−':'+')+eur(Math.abs(pt-at)):'–')+'</b></td><td></td></tr></table></div><div class="note">Plán zadaj pri kategórii a uloží sa po opustení poľa. Zaplatené výdavky sa počítajú podľa kategórie.</div></div>';
+}
 function budgetHtml(){
   const t=totals(),[lc,lt]=lampOf(t),cat=CATS.map(k=>[k,spentBy('cat',k)]),mx=Math.max(1,...cat.map(x=>x[1])),meth={};t.paid.forEach(e=>{const m=e.method||'—';meth[m]=(meth[m]||0)+num(e.amount)});
   const bal=Math.abs(Math.round(t.bal*100)/100);
@@ -304,7 +311,7 @@ function render(){
   if(window.__stavbaRendered!==undefined)window.__stavbaRendered++;
 }
 function tabsInit(){TMSShell.nav(GRP.map(g=>({g:g[0],items:g[1].map(k=>({k,l:k==='home'?'Prehľad':EXTRA[k]?EXTRA[k][0]:SEC[k].tab,i:EXTRA[k]?EXTRA[k][1]:ICO[k]}))})));$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;localStorage.setItem('stavba.tab',tab);render()}}
-$('#view').addEventListener('change',e=>{const s=e.target.closest('[data-flt]');if(s){FLT[s.dataset.flt]=s.value;render()}});
+$('#view').addEventListener('change',e=>{const cbi=e.target.closest('.cbin');if(cbi){const m=Object.assign({},cfg().catBudget||{});m[cbi.dataset.cb]=num(cbi.value);saveCfg({catBudget:m});TMSShell.toast('Plán kategórie uložený');return}const s=e.target.closest('[data-flt]');if(s){FLT[s.dataset.flt]=s.value;render()}});
 $('#view').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),a=num(v.amount),t=String(v.title||'').trim();
   if(!(a>0)){f.querySelector('[name=amount]').focus();return}

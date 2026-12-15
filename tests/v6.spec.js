@@ -77,6 +77,20 @@ test('6.0: tyzdenny vykaz sa da upravit v bunke, navyky v tyzdennej mriezke', as
   await b.close();
 });
 
+test('6.0: stavba plan po kategoriach sa ulozi', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'stavba.html', {}, errors);
+  await goTab(r.page, 'expenses');
+  await r.page.fill('.cbin[data-cb="Materiál"]', '5000');
+  await r.page.press('.cbin[data-cb="Materiál"]', 'Tab');
+  await expect(r.page.locator('.toast').first()).toContainText('Plán kategórie');
+  const cb = await r.page.evaluate(() => JSON.parse(localStorage.getItem('stavba.docs')).find(x => x.col === 'settings' && !x.deleted).data.catBudget);
+  expect(cb['Materiál']).toBe(5000);
+  await expect(r.page.locator('.cbin[data-cb="Materiál"]')).toHaveValue('5000');
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: ciel sporenia (prispiet), dennik, dotykove prvky na mobile', async () => {
   const b = await chromium.launch(), errors = [];
   let r = await open(b, 'rozpocet.html', {}, errors);
