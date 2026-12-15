@@ -81,6 +81,7 @@
 .tk-row{background:var(--surf2);border-radius:var(--r-s)}.tk-row:hover{background:var(--surf3)}.tk-row .cb{border-color:rgba(var(--w),.35)}.tk-row.done .cb::after{border-color:var(--on-a)}
 .hb{background:var(--surf);border:1px solid var(--line2);border-radius:var(--r-s);min-height:34px;padding:0 13px;font-weight:600}.hb:hover{background:var(--surf2);transform:none}.hb.on{background:var(--a);color:var(--on-a);border-color:transparent;box-shadow:none}
 #range{font-size:17px}.chip{background:var(--surf);transition:opacity var(--t)}
+.eb .rs{position:absolute;left:0;right:0;bottom:0;height:9px;cursor:ns-resize}.eb .rs::after{content:'';position:absolute;left:50%;bottom:2px;width:24px;height:3px;margin-left:-12px;border-radius:3px;background:var(--ink);opacity:0;transition:opacity var(--t)}.eb:hover .rs::after{opacity:.5}
 .ovd{border-radius:var(--r-m);background:var(--surf)}.ovd:hover{transform:none;box-shadow:none}.ovd.today{box-shadow:none}
 .wxbox{border-radius:var(--r-m);background:var(--surf)}
 #view.go-next{animation:vFade2 .2s var(--ease)}#view.go-prev{animation:vFade2 .2s var(--ease)}#view.go-fade{animation:vFade2 .2s var(--ease)}@keyframes vFade2{from{opacity:0;transform:translateY(4px)}}
@@ -179,7 +180,7 @@ function timeGrid(days,withSide){
   const colsH=perDay.map(p=>{
     const items=p.tm.map(e=>({e,s:Math.max(0,(+new Date(e.starts_at)-+p.a)/60000),e2:0})).map(x=>{x.e0=x.e;x.e=Math.min(1440,Math.max(x.s+25,(+new Date(x.e0.ends_at)-+p.a)/60000));return x});
     const lay=layout(items.map(x=>({s:x.s,e:x.e,ev:x.e0})));
-    const blocks=lay.map(x=>`<div class="eb ${x.ev.done?'done':''}" ${movable(x.ev)?'draggable="true"':''} data-id="${esc(x.ev.virt||x.ev.id)}" style="--c:${col(x.ev.module)};top:${x.s/60*hh}px;height:${Math.max(22,(x.e-x.s)/60*hh-2)}px;left:calc(${x.c/x.n*100}% + 2px);width:calc(${100/x.n}% - 4px)"><b>${hm(new Date(x.ev.starts_at))}</b>${esc(x.ev.title)}</div>`).join('');
+    const blocks=lay.map(x=>`<div class="eb ${x.ev.done?'done':''}" ${movable(x.ev)?'draggable="true"':''} data-id="${esc(x.ev.virt||x.ev.id)}" style="--c:${col(x.ev.module)};top:${x.s/60*hh}px;height:${Math.max(22,(x.e-x.s)/60*hh-2)}px;left:calc(${x.c/x.n*100}% + 2px);width:calc(${100/x.n}% - 4px)"><b>${hm(new Date(x.ev.starts_at))}</b>${esc(x.ev.title)}${movable(x.ev)&&!x.ev.all_day?'<i class="rs" title="Zmeniť dĺžku"></i>':''}</div>`).join('');
     const nowl=same(p.d,new Date())?`<div class="nowl" id="nowl" style="top:${(Date.now()-+p.a)/60000/60*hh}px"></div>`:'';
     return `<div class="col ${same(p.d,new Date())?'tod':''}" data-col="${TMS.dstr(p.d)}" style="height:${24*hh}px">${blocks}${nowl}</div>`;
   }).join('');
@@ -290,6 +291,13 @@ let dragId=null;const V0=$('#view');
 V0.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('[draggable=true][data-id]');if(!t)return;dragId=t.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
 V0.addEventListener('dragend',()=>{dragId=null;V0.querySelectorAll('.dover').forEach(x=>x.classList.remove('dover'))});
 V0.addEventListener('dragover',e=>{const t=dragId&&e.target.closest('.cell,.col');if(t){e.preventDefault();V0.querySelectorAll('.dover').forEach(x=>{if(x!==t)x.classList.remove('dover')});t.classList.add('dover')}});
+/* zmena dĺžky udalosti ťahaním spodného okraja (týždeň, deň), krok 15 minút */
+let resizedAt=0;
+V0.addEventListener('mousedown',e=>{const h=e.target.closest('.rs');if(!h)return;e.preventDefault();e.stopPropagation();const eb=h.parentNode,ev=TMS.events.get(eb.dataset.id);if(!ev)return;eb.draggable=false;const y0=e.clientY,h0=eb.offsetHeight,hh=52;
+  const mv=x=>{eb.style.height=Math.max(14,h0+x.clientY-y0)+'px'};
+  const up=x=>{removeEventListener('mousemove',mv);eb.draggable=true;resizedAt=Date.now();const mins=Math.max(15,Math.round((h0+x.clientY-y0+2)/hh*4)*15);TMS.events.update(ev.id,{ends_at:new Date(+new Date(ev.starts_at)+mins*60000).toISOString()});TMSShell.toast('Dĺžka udalosti: '+mins+' min')};
+  addEventListener('mousemove',mv);addEventListener('mouseup',up,{once:true})},true);
+V0.addEventListener('click',e=>{if(resizedAt&&Date.now()-resizedAt<400){e.stopPropagation();e.preventDefault()}},true);
 V0.addEventListener('drop',e=>{const t=dragId&&e.target.closest('.cell,.col');if(!t)return;e.preventDefault();const ev=TMS.events.get(dragId);if(!ev)return;
   const s0=new Date(ev.starts_at),dur=+new Date(ev.ends_at)-+s0;let n;
   if(t.classList.contains('cell')){n=new Date(t.dataset.d+'T00:00');n.setHours(s0.getHours(),s0.getMinutes())}

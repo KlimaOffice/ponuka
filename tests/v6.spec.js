@@ -77,6 +77,27 @@ test('6.0: tyzdenny vykaz sa da upravit v bunke, navyky v tyzdennej mriezke', as
   await b.close();
 });
 
+test('6.0: kalendar - zmena dlzky udalosti tahanim a mini-mesiac', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'calendar.html', {}, errors);
+  await goTab(r.page, 'week');
+  const eb = r.page.locator('.eb', { hasText: 'Zubár' });
+  await eb.hover();
+  const hb = await eb.locator('.rs').boundingBox();
+  await r.page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await r.page.mouse.down();
+  await r.page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 + 52, { steps: 4 });
+  await r.page.mouse.up();
+  await expect(r.page.locator('.toast').first()).toContainText('120 min');
+  const dur = await r.page.evaluate(() => { const e = JSON.parse(localStorage.getItem('tms.events')).find(x => x.title === 'Zubár'); return (new Date(e.ends_at) - new Date(e.starts_at)) / 60000; });
+  expect(dur).toBe(120);
+  await expect(r.page.locator('#mini .mg button').first()).toBeVisible();
+  await r.page.click('#mini [data-m="1"]');
+  await expect(r.page.locator('#mini .mh b')).toContainText('2027');
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: stavba plan po kategoriach sa ulozi', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'stavba.html', {}, errors);
