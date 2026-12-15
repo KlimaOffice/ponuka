@@ -1,11 +1,11 @@
 ﻿const { chromium } = require('@playwright/test'); const { open } = require('./helpers');
-let seed=987654;const rnd=n=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed%n};
+let seed=42424;const rnd=n=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed%n};
 (async()=>{const b=await chromium.launch();
 for(const pg of ['sukromny','elsys','stavba','rozpocet','calendar']){
  for(const mob of [false,true]){
   const errs=[];const {page,context}=await open(b,pg+'.html',mob?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{},errs);page.setDefaultTimeout(1500);
   let acts=0;
-  for(let i=0;i<70;i++){
+  for(let i=0;i<100;i++){
     try{
       const els=await page.$$('button:visible,[role=button]:visible,select:visible,input:visible,textarea:visible');
       if(!els.length)continue;const el=els[rnd(els.length)];const tag=await el.evaluate(e=>e.tagName+':'+(e.type||'')+':'+(e.id||''));
@@ -23,4 +23,5 @@ for(const pg of ['sukromny','elsys','stavba','rozpocet','calendar']){
   console.log(pg,mob?'mobil':'desktop','akcie',acts,'chyby:',errs.length?errs.slice(0,3):'ziadne');await context.close()}
 }
 await b.close()})()
+
 
