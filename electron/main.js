@@ -16,7 +16,7 @@ function tmsWrite(o) { try { fs.writeFileSync(tmsFile(), JSON.stringify(o)); } c
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 function createWindow() {
-  win = new BrowserWindow({ width: 1600, height: 1000, show: false, backgroundColor: '#070b16', title: APP_TITLE, icon: path.join(__dirname, 'icon.png'),
+  win = new BrowserWindow({ width: 1600, height: 1000, show: false, backgroundColor: '#0b0c10', title: APP_TITLE, icon: path.join(__dirname, 'icon.png'),
     webPreferences: { contextIsolation: true, preload: path.join(__dirname, 'preload.js') } });
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'hub.html'));

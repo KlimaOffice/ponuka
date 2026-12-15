@@ -8,7 +8,7 @@ const I={home:'<path d="M3 11l9-8 9 8v10H3zM9 21v-6h6v6"/>',list:'<path d="M8 6h
 const PAL=[['Farba modulu','',''],['Fialová','#c084fc','#7c3aed'],['Modrá','#38bdf8','#2563eb'],['Zelená','#34d399','#16a34a'],['Žltá','#fbbf24','#f97316'],['Ružová','#fb7185','#e11d48'],['Limetková','#a3e635','#65a30d']];
 const Shell={I,MODS,esc};
 /* ---------- vzhľad ---------- */
-function applyTheme(){let t=LS.getItem('tms.theme')||'dark';if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#eef2fb':'#070b16'}
+function applyTheme(){let t=LS.getItem('tms.theme')||'dark';if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f5f6f8':'#0b0c10'}
 function applyAccent(){const r=document.documentElement.style,ac=LS.getItem('tms.accent')||'';if(ac&&ac.indexOf('|')>0){const p=ac.split('|');r.setProperty('--a',p[0]);r.setProperty('--b',p[1])}else if(Shell.cur){r.setProperty('--a',Shell.cur.a);r.setProperty('--b',Shell.cur.b)}}
 applyTheme();
 Shell.applyTheme=applyTheme;Shell.applyAccent=applyAccent;

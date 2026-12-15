@@ -91,6 +91,16 @@ test('6.0: kalendar - zmena dlzky udalosti tahanim a mini-mesiac', async () => {
   await expect(r.page.locator('.toast').first()).toContainText('120 min');
   const dur = await r.page.evaluate(() => { const e = JSON.parse(localStorage.getItem('tms.events')).find(x => x.title === 'Zubár'); return (new Date(e.ends_at) - new Date(e.starts_at)) / 60000; });
   expect(dur).toBe(120);
+  // vytvorenie udalosti tahanim v prazdnom stlpci (streda 13:00-15:00)
+  const col = r.page.locator('[data-col]').nth(2), bb = await col.boundingBox();
+  await r.page.mouse.move(bb.x + 20, bb.y + 13 * 52 + 5);
+  await r.page.mouse.down();
+  await r.page.mouse.move(bb.x + 20, bb.y + 15 * 52 + 5, { steps: 5 });
+  await r.page.mouse.up();
+  await expect(r.page.locator('#modal')).toHaveClass(/show/);
+  expect(await r.page.inputValue('#fs')).toBe('13:00');
+  expect(await r.page.inputValue('#fe')).toBe('15:00');
+  await r.page.keyboard.press('Escape');
   await expect(r.page.locator('#mini .mg button').first()).toBeVisible();
   await r.page.click('#mini [data-m="1"]');
   await expect(r.page.locator('#mini .mh b')).toContainText('2027');

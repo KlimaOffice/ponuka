@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070b16">
+<meta name="theme-color" content="#0b0c10">
 <title>Kalendár – Time Management System</title>
 <link rel="stylesheet" href="tms-ui.css">
 <style>
@@ -81,6 +81,7 @@
 .tk-row{background:var(--surf2);border-radius:var(--r-s)}.tk-row:hover{background:var(--surf3)}.tk-row .cb{border-color:rgba(var(--w),.35)}.tk-row.done .cb::after{border-color:var(--on-a)}
 .hb{background:var(--surf);border:1px solid var(--line2);border-radius:var(--r-s);min-height:34px;padding:0 13px;font-weight:600}.hb:hover{background:var(--surf2);transform:none}.hb.on{background:var(--a);color:var(--on-a);border-color:transparent;box-shadow:none}
 #range{font-size:17px}.chip{background:var(--surf);transition:opacity var(--t)}
+.gh2{position:absolute;left:2px;right:2px;border-radius:8px;background:color-mix(in srgb,var(--a) 30%,transparent);border:1px dashed var(--a);pointer-events:none;z-index:3}
 .eb .rs{position:absolute;left:0;right:0;bottom:0;height:9px;cursor:ns-resize}.eb .rs::after{content:'';position:absolute;left:50%;bottom:2px;width:24px;height:3px;margin-left:-12px;border-radius:3px;background:var(--ink);opacity:0;transition:opacity var(--t)}.eb:hover .rs::after{opacity:.5}
 .ovd{border-radius:var(--r-m);background:var(--surf)}.ovd:hover{transform:none;box-shadow:none}.ovd.today{box-shadow:none}
 .wxbox{border-radius:var(--r-m);background:var(--surf)}
@@ -299,6 +300,11 @@ V0.addEventListener('mousedown',e=>{const h=e.target.closest('.rs');if(!h)return
   const up=x=>{removeEventListener('mousemove',mv);eb.draggable=true;resizedAt=Date.now();const mins=Math.max(15,Math.round((h0+x.clientY-y0+2)/hh*4)*15);TMS.events.update(ev.id,{ends_at:new Date(+new Date(ev.starts_at)+mins*60000).toISOString()});TMSShell.toast('Dĺžka udalosti: '+mins+' min')};
   addEventListener('mousemove',mv);addEventListener('mouseup',up,{once:true})},true);
 V0.addEventListener('click',e=>{if(resizedAt&&Date.now()-resizedAt<400){e.stopPropagation();e.preventDefault()}},true);
+/* ťahaním v prázdnom stĺpci (týždeň, deň) vytvoríš udalosť s danou dĺžkou */
+V0.addEventListener('mousedown',e=>{const c=e.target.closest('[data-col]');if(!c||e.target.closest('.eb')||e.target.closest('.rs')||e.button!==0)return;const r=c.getBoundingClientRect(),y0=e.clientY;let g=null;
+  const mv=x=>{if(!g&&Math.abs(x.clientY-y0)<8)return;if(!g){g=document.createElement('div');g.className='gh2';c.appendChild(g)}const a=Math.min(y0,x.clientY)-r.top,b=Math.max(y0,x.clientY)-r.top;g.style.top=a+'px';g.style.height=Math.max(8,b-a)+'px'};
+  const up=x=>{removeEventListener('mousemove',mv);if(!g)return;g.remove();const sn=v=>Math.round(v/52*4)*15,a=Math.min(y0,x.clientY)-r.top,b=Math.max(y0,x.clientY)-r.top,m1=sn(a),m2=Math.max(m1+15,sn(b));resizedAt=Date.now();const d=new Date(c.dataset.col+'T00:00');d.setMinutes(m1);edit(null,d,new Date(+d+(m2-m1)*60000))};
+  addEventListener('mousemove',mv);addEventListener('mouseup',up,{once:true})});
 V0.addEventListener('drop',e=>{const t=dragId&&e.target.closest('.cell,.col');if(!t)return;e.preventDefault();const ev=TMS.events.get(dragId);if(!ev)return;
   const s0=new Date(ev.starts_at),dur=+new Date(ev.ends_at)-+s0;let n;
   if(t.classList.contains('cell')){n=new Date(t.dataset.d+'T00:00');n.setHours(s0.getHours(),s0.getMinutes())}
@@ -319,8 +325,8 @@ function open(id){
   $('#mx').onclick=closeM;$('#mko').onclick=()=>{try{sessionStorage.setItem('tms.arrive','2')}catch(e){}location.href=KO+'?hub=1'};
 }
 const REM=[[-1,'Bez pripomienky'],[0,'V čase začiatku'],[5,'5 minút pred'],[15,'15 minút pred'],[30,'30 minút pred'],[60,'1 hodinu pred'],[120,'2 hodiny pred'],[1440,'1 deň pred']];
-function edit(e,start){
-  const isNew=!e,s0=e?new Date(e.starts_at):start,e0=e?new Date(e.ends_at):new Date(+start+3600000),allDay=e?e.all_day:false;
+function edit(e,start,endOv){
+  const isNew=!e,s0=e?new Date(e.starts_at):start,e0=e?new Date(e.ends_at):(endOv||new Date(+start+3600000)),allDay=e?e.all_day:false;
   const dv=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),tv=d=>hm(d);
   const rm=e&&e.remind_min!=null?e.remind_min:'';
   const src=e&&e.source&&e.source!=='manual'?e.source:'';
