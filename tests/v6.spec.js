@@ -55,6 +55,28 @@ test('6.0: statistiky, dodavatelia, presun medzi obalkami', async () => {
   await b.close();
 });
 
+test('6.0: tyzdenny vykaz sa da upravit v bunke, navyky v tyzdennej mriezke', async () => {
+  const b = await chromium.launch(), errors = [];
+  let r = await open(b, 'elsys.html', {}, errors);
+  await goTab(r.page, 'week');
+  const cell = r.page.locator('[data-do="wcell"][data-p="p2"]').first();
+  await expect(cell).toBeVisible();
+  const today = await r.page.evaluate(() => new Date().toLocaleDateString('sv-SE'));
+  await r.page.click('[data-do="wcell"][data-p="p2"][data-d="' + today + '"]');
+  await r.page.fill('#askv', '4');
+  await r.page.click('#askok');
+  await expect(r.page.locator('[data-do="wcell"][data-p="p2"][data-d="' + today + '"]')).toHaveText('4:00');
+  await r.context.close();
+  r = await open(b, 'sukromny.html', {}, errors);
+  await goTab(r.page, 'habits');
+  const btn = r.page.locator('.hchk').first();
+  const before = await btn.getAttribute('aria-pressed');
+  await btn.click();
+  await expect(r.page.locator('.hchk').first()).not.toHaveAttribute('aria-pressed', before);
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: ciel sporenia (prispiet), dennik, dotykove prvky na mobile', async () => {
   const b = await chromium.launch(), errors = [];
   let r = await open(b, 'rozpocet.html', {}, errors);

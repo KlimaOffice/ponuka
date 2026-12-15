@@ -222,3 +222,4 @@ input[type=range]{width:100%;accent-color:var(--a)}
 
 .hchk{width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:transparent;transition:background var(--t),border-color var(--t)}.hchk:hover{border-color:var(--a)}.hchk.on{background:var(--a);border-color:var(--a);position:relative}.hchk.on::after{content:'';position:absolute;left:9px;top:4px;width:6px;height:12px;border:solid var(--on-a);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .hgrid td{padding:6px 8px}@media (max-width:860px){.hchk{width:34px;height:34px}.hchk.on::after{left:11px;top:6px}}
+.cellb{min-width:48px;padding:4px 8px;border-radius:var(--r-s);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}.cellb:hover{background:rgba(var(--w),.1)}.cellb.e{color:var(--muted);font-weight:400;opacity:.5}.cellb.e:hover{opacity:1}
