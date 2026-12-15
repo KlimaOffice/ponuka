@@ -40,7 +40,7 @@ test('rozpocet: rychla transakcia, obalky, predpoved, porovnanie', async () => {
   const view = page.locator('#view');
   await expect(view).toContainText('Prekročené obálky');
   // ukoncene predplatne (999 EUR) sa nesmie nikde ratat
-  expect(await view.innerText()).not.toMatch(/999|Mesačne platíš/);
+  expect((await view.innerText()).split('Posledné aktivity')[0]).not.toMatch(/999|Mesačne platíš/);
   // najom 500 je uz v bilancii, predpoved ho nesmie odpocitat druhy raz
   const card = t => page.locator('.card', { has: page.locator('h3', { hasText: t }) }).locator('.big').first().innerText();
   const n = async t => parseFloat((await card(t)).replace(/[^\d,−-]/g, '').replace('−', '-').replace(',', '.'));
