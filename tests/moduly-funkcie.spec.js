@@ -138,7 +138,9 @@ test('kalendar: stara tyzdenna seria sa stale ukazuje a da sa otvorit z agendy',
 
 test('hub ukazuje dnesne opakovanie', async () => {
   await go('hub');
+  await page.waitForFunction(() => window.TMS && TMS.events);
   await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 7); d.setHours(12, 0); TMS.events.add({ title: 'Opakovanie dnes', starts_at: d.toISOString(), source_id: 'rep:weekly' }); });
+  await page.waitForTimeout(500); // ulozenie udalosti je odlozene
   await page.reload();
   await expect(page.locator('#today')).toContainText('Opakovanie dnes');
 });
