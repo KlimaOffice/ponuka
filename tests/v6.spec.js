@@ -54,3 +54,26 @@ test('6.0: statistiky, dodavatelia, presun medzi obalkami', async () => {
   expect(errors).toEqual([]);
   await b.close();
 });
+
+test('6.0: ciel sporenia (prispiet), dennik, dotykove prvky na mobile', async () => {
+  const b = await chromium.launch(), errors = [];
+  let r = await open(b, 'rozpocet.html', {}, errors);
+  await goTab(r.page, 'savings');
+  await r.page.click('[data-act="1"]');
+  await r.page.fill('#askv', '100');
+  await r.page.click('#askok');
+  await expect(r.page.locator('.toast').first()).toContainText('Pridané');
+  const saved = await r.page.evaluate(() => JSON.parse(localStorage.getItem('rozpocet.docs')).find(x => x.col === 'savings' && !x.deleted).data.saved);
+  expect(saved).toBe(600);
+  await r.context.close();
+  r = await open(b, 'sukromny.html', {}, errors);
+  await r.page.fill('textarea[name="note"]', 'Dnes bol dobrý deň');
+  await r.page.click('form[data-q="journal"] button');
+  await expect(r.page.locator('.toast').first()).toContainText('Zápis');
+  await r.context.close();
+  r = await open(b, 'elsys.html', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, errors);
+  const small = await r.page.evaluate(() => Array.from(document.querySelectorAll('#top button, .btn:not(.sm), #view select, #view input[type=text]')).filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => (e.id || e.className) + ':' + Math.round(e.getBoundingClientRect().height)));
+  expect(small).toEqual([]);
+  expect(errors).toEqual([]);
+  await b.close();
+});

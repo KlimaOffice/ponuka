@@ -17,13 +17,13 @@ Shell.build=function(o){
   Shell.cur=o;document.title=o.name+' – Time Management System';
   try{if(LS.getItem('tms.nav')==='min')document.documentElement.dataset.nav='min'}catch(e){}
   const ic=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-  document.body.innerHTML='<div id="app"><aside id="side" aria-label="Hlavné menu"><button class="brand" id="mswb" aria-haspopup="true" aria-label="Prepnúť modul"><span class="ico"><svg viewBox="0 0 24 24" id="mico">'+(o.ico||'')+'</svg></span><span class="bt"><b id="mtitle">'+esc(o.name)+'</b><small>Time Management System</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"/></svg></button>'
+  document.body.innerHTML='<a class="skip" href="#view" onclick="document.getElementById(\'view\').focus();return false">Preskočiť na obsah</a><div id="app"><aside id="side" aria-label="Hlavné menu"><button class="brand" id="mswb" aria-haspopup="true" aria-label="Prepnúť modul"><span class="ico"><svg viewBox="0 0 24 24" id="mico">'+(o.ico||'')+'</svg></span><span class="bt"><b id="mtitle">'+esc(o.name)+'</b><small>Time Management System</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"/></svg></button>'
    +'<button class="sbtn" id="back" title="Hlavné menu"><svg viewBox="0 0 24 24">'+I.arrow+'</svg><span>Hlavné menu</span></button>'
    +'<nav id="tabs" aria-label="Záložky modulu"></nav><div class="sidefoot"><div id="sync" title="Synchronizácia" role="button" tabindex="0"><i></i><span id="synct"></span></div><div class="frow"><button class="sbtn" id="bset" title="Nastavenia"><svg viewBox="0 0 24 24">'+I.gear+'</svg><span>Nastavenia</span></button><button class="sbtn" id="bui" title="Vzhľad a záloha"><svg viewBox="0 0 24 24">'+I.palette+'</svg><span>Vzhľad a záloha</span></button><button class="sbtn" id="bcol" title="Zbaliť / rozbaliť menu (Ctrl B)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><span>Zbaliť menu</span></button></div></div></aside><div id="scrim"></div>'
    +'<main id="main"><header id="top"><button class="tic" id="tnav" aria-label="Otvoriť menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="crumb"><span id="cmod">'+esc(o.name)+'</span><i>/</i><h1 id="ttl"></h1></div>'
    +'<button class="tsrch" id="tsrch" aria-label="Hľadať a príkazy (Ctrl K)"><svg viewBox="0 0 24 24">'+I.search+'</svg><span>Hľadať alebo spustiť príkaz…</span><kbd>Ctrl K</kbd></button>'
    +'<button class="tic" id="tth" title="Svetlý / tmavý režim (Shift D)" aria-label="Svetlý alebo tmavý režim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="tic" id="tkh" title="Klávesové skratky (?)" aria-label="Klávesové skratky"><b>?</b></button><button class="btn" id="tadd" title="Pridať (N)">+ Pridať</button></header>'
-   +'<div id="stage"><div id="view"><div class="skel"><i class="h"></i><i></i><i></i><i></i></div></div></div></main></div><div id="msw" role="menu"></div><div id="toasts" role="status" aria-live="polite"></div><div id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div><div id="lb"><img alt=""></div><div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v dátach alebo napíš príkaz…" autocomplete="off" aria-label="Hľadať a príkazy"><div class="res" id="gsres"></div><div class="gf"><span>↑↓ výber</span><span>Enter spustiť</span><span>Esc zavrieť</span></div></div></div>';
+   +'<div id="stage"><div id="view" tabindex="-1"><div class="skel"><i class="h"></i><i></i><i></i><i></i></div></div></div></main></div><div id="msw" role="menu"></div><div id="toasts" role="status" aria-live="polite"></div><div id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div><div id="lb"><img alt=""></div><div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v dátach alebo napíš príkaz…" autocomplete="off" aria-label="Hľadať a príkazy"><div class="res" id="gsres"></div><div class="gf"><span>↑↓ výber</span><span>Enter spustiť</span><span>Esc zavrieť</span></div></div></div>';
   applyAccent();
   $('#bui').onclick=uiModal;$('#tsrch').onclick=openSearch;
   $('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
@@ -34,6 +34,10 @@ Shell.build=function(o){
   document.addEventListener('keydown',shortcuts);
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();toggleNav()}});
   document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||!/^[1-6]$/.test(e.key))return;const m=MODS[+e.key];if(!m||m.page===location.pathname.split('/').pop())return;e.preventDefault();goMod(+e.key)});
+  /* prístupnosť: fokus do okna, návrat fokusu, Tab zostane v okne */
+  const mo=$('#modal');let prev=null;
+  new MutationObserver(()=>{if(mo.classList.contains('show')){if(!prev)prev=document.activeElement;if(!mo.contains(document.activeElement)){const f=mo.querySelector('input:not([type=hidden]),select,textarea,button');if(f)f.focus({preventScroll:true})}}else if(prev){try{prev.focus({preventScroll:true})}catch(e){}prev=null}}).observe(mo,{attributes:true,attributeFilter:['class']});
+  mo.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea,button:not([disabled])')).filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
   initFx();
 };
 function modUrl(k){const m=MODS[k];return(k===2?(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html'):m.page)+'?hub=1'}
@@ -48,6 +52,14 @@ function modSwitch(){
 Shell.toast=function(msg,o){o=o||{};const c=$('#toasts');if(!c)return;const t=document.createElement('div');t.className='toast'+(o.err?' err':'');t.innerHTML='<span>'+esc(msg)+'</span>'+(o.undo?'<button type="button">Späť</button>':'');
   if(o.undo)t.querySelector('button').onclick=()=>{o.undo();t.remove()};c.appendChild(t);while(c.children.length>3)c.firstChild.remove();
   setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),200)},o.ms||2600)};
+/* malý dialóg s jedným poľom (náhrada za prompt): Shell.ask({title,label,value,type,ok},hodnota=>…) */
+Shell.ask=function(o,cb){
+  const m=$('#modal'),d=$('#dlg');if(!m||!d)return;
+  d.innerHTML='<h3>'+esc(o.title)+'</h3>'+(o.sub?'<div class="sub">'+esc(o.sub)+'</div>':'')+'<div class="f"><label for="askv">'+esc(o.label||'')+'</label><input type="'+(o.type||'text')+'" step="any" inputmode="'+(o.type==='number'?'decimal':'text')+'" id="askv" value="'+esc(o.value==null?'':o.value)+'"></div><div class="mrow"><button class="btn" id="askok">'+esc(o.ok||'Uložiť')+'</button><button class="btn ghost" id="askx">Zrušiť</button></div>';
+  m.classList.add('show');const i=$('#askv');i.focus();i.select();
+  const close=()=>m.classList.remove('show'),go=()=>{const v=i.value;if(v===''&&!o.empty){i.focus();return}close();cb(v)};
+  $('#askok').onclick=go;$('#askx').onclick=close;i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+};
 /* menu: groups=[{g:'Názov skupiny',items:[{k,l,i:'ikonka'}]}] */
 Shell.nav=function(groups){
   $('#tabs').innerHTML=groups.map(gr=>(gr.g?'<div class="grp">'+esc(gr.g)+'</div>':'')+gr.items.map(it=>'<button data-t="'+it.k+'" title="'+esc(it.l)+'"><svg viewBox="0 0 24 24">'+(I[it.i]||it.i||I.list)+'</svg><span>'+esc(it.l)+'</span>'+(it.cnt?'<em class="cnt">'+it.cnt+'</em>':'')+'</button>').join('')).join('');
@@ -171,7 +183,7 @@ Shell.applyFind=function(){
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('tfind')){Q[e.target.dataset.k]=e.target.value;Shell.applyFind()}});
 /* prekreslenie zvonka (synchronizácia) nesmie zmazať rozpísané rýchle zadanie ani zobrať kurzor */
 Shell.keepTyping=function(draw){
-  const els=()=>Array.from(document.querySelectorAll('#view .quick input:not([type=hidden]),#view .quick select,#view .tfind,#view .cadd'));
+  const els=()=>Array.from(document.querySelectorAll('#view .quick input:not([type=hidden]),#view .quick select,#view .quick textarea,#view .tfind,#view .cadd'));
   const key=el=>{const f=el.closest('form'),c=el.closest('[data-cl]');return[f&&f.dataset.q,f&&f.elements.id&&f.elements.id.value,c&&c.dataset.cl,el.name||el.id||el.className].join('|')};
   const saved=els().map(el=>({k:key(el),v:el.value,changed:el.tagName==='SELECT'?!(el.options[el.selectedIndex]||{}).defaultSelected:el.value!==el.defaultValue,focus:el===document.activeElement}));
   draw();

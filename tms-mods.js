@@ -123,6 +123,7 @@ window.TMS_MODS={
    +'<div class="qbar">'+taskQuick(H)+'</div>'
    +'<div class="grid">'
    +H.card('Dnešný plán',dayTimeline(H))
+   +H.card('Denník: dnešný zápis',H.quick('journal','<textarea name="note" rows="3" style="flex:1 1 100%" placeholder="Čo sa dnes stalo? Za čo som vďačný?" aria-label="Denník">'+H.esc((todayD&&todayD.note)||'')+'</textarea>','Uložiť zápis')+'<div class="small" style="margin-top:8px">'+(todayD&&todayD.note?'Dnešný zápis je uložený. Môžeš ho upraviť.':'Pár viet stačí. Zápisy nájdeš v Denný režim.')+'</div>')
    +H.card('Pokrok cieľov',ring(p,g.length?'z cieľov':t.length?'z úloh':'zatiaľ bez cieľov'))
    +H.card('Návyky dnes',habits.length?habits.map(d=>{const done=(d.log||[]).indexOf(H.today())>=0;return '<div class="item" style="margin-bottom:6px;cursor:default" data-col="habits" data-id="'+H.esc(d.id)+'"><div style="flex:1"><div class="t">'+H.esc(d.name)+'</div><div class="s">séria '+H.streak(d.log)+' dní</div></div><button class="btn sm '+(done?'ghost':'')+'" data-act="1">'+(done?'✓':'Splnené')+'</button></div>'}).join(''):'<div class="small">Pridaj návyky v záložke Návyky.</div>')
    +H.card('Ako sa dnes máš',H.quick('mood','<div class="mood">'+['😞','😕','😐','🙂','😄'].map((e,i)=>'<button name="mood" value="'+(i+1)+'" aria-label="Nálada '+(i+1)+'" class="'+(todayD&&todayD.mood===i+1?'on':'')+'">'+e+'</button>').join('')+'</div>')+'<div class="small" style="margin:10px 0">'+(todayD?'Dnešný záznam je uložený.':'Jedným klikom zapíšeš dnešnú náladu.')+'</div><button class="btn sm ghost" data-go="daily">Denný režim</button>')
@@ -132,6 +133,7 @@ window.TMS_MODS={
    +H.card('Zoznamy','<div class="big">'+open+'</div><div class="small">nesplnených položiek vo všetkých zoznamoch</div><div style="margin-top:8px"><button class="btn sm ghost" data-go="lists">Otvoriť zoznamy</button></div>')
    +'</div>'}},
  quick:{task:quickTask,
+  journal:(v,H,D)=>{const t=H.today(),ex=H.list('daily').find(x=>x.date===t);D.put('daily',Object.assign({date:t},ex,{note:String(v.note||'').trim()}));TMSShell.toast('Zápis uložený')},
   mood:(v,H,D)=>{const t=H.today(),ex=H.list('daily').find(x=>x.date===t);D.put('daily',Object.assign({date:t,note:''},ex,{mood:+v.mood}))},
   weight:(v,H,D)=>{const w=H.num(v.weight);if(!w)return false;D.put('health',{date:H.today(),kind:'Váha',weight:w})},
   train:(v,H,D)=>{const m=H.num(v.mins),x=String(v.value||'').trim();if(!m&&!x)return false;D.put('health',{date:H.today(),kind:'Tréning',mins:m||'',value:x})},
@@ -403,7 +405,8 @@ window.TMS_MODS={
    row:(d,H)=>{const m=month(ym(H)),sp=envSpent(d.category,m),lim=H.num(d.limit),p=lim?sp/lim*100:0;return{t:d.category,s:'minuté '+H.eur(sp)+' z '+H.eur(lim)+' · zostáva '+H.eur(lim-sp),p:Math.min(100,p),b:p>=100?'Prekročené':p>=80?'Pozor':'V poriadku',bc:p>=100?'r':p>=80?'o':'g'}}},
   savings:{tab:'Ciele sporenia',one:'cieľ sporenia',sort:d=>d.deadline||'9',
    fields:[T('Na čo (rezerva, dovolenka, stavba…)','name','text',{req:1}),T('Cieľová suma (€)','target','num',{req:1}),T('Už nasporené (€)','saved','num'),T('Termín','deadline','date'),T('Poznámka','note','long')],
-   row:(d,H)=>{const t=H.num(d.target),sv=H.num(d.saved),p=t?sv/t*100:0,mo=d.deadline?Math.max(1,Math.round(H.diffDays(d.deadline,H.today())/30.4)):0;return{t:d.name,s:H.eur(sv)+' z '+H.eur(t)+(d.deadline?' · do '+H.fdate(d.deadline)+' (treba '+H.eur(Math.max(0,t-sv)/mo)+' mesačne)':''),p:Math.min(100,p),b:p>=100?'Splnené':'',bc:'g'}}}
+   row:(d,H)=>{const t=H.num(d.target),sv=H.num(d.saved),p=t?sv/t*100:0,mo=d.deadline?Math.max(1,Math.round(H.diffDays(d.deadline,H.today())/30.4)):0;return{t:d.name,s:H.eur(sv)+' z '+H.eur(t)+(d.deadline?' · do '+H.fdate(d.deadline)+' (treba '+H.eur(Math.max(0,t-sv)/mo)+' mesačne)':''),p:Math.min(100,p),b:p>=100?'Splnené':'',bc:'g',act:p>=100?'':'+ Prispieť',actOn:1}},
+   onAct:(d,H,D)=>TMSShell.ask({title:'Prispieť na cieľ: '+d.name,sub:'Už nasporené: '+H.eur(d.saved)+' z '+H.eur(d.target),label:'Suma (€)',type:'number',ok:'Pridať'},v=>{const x=H.num(v);if(!(x>0))return;D.put('savings',Object.assign({},d,{saved:H.r2(H.num(d.saved)+x)}));TMSShell.toast('Pridané '+H.eur(x)+' na cieľ '+d.name)})}
  },
  home:H=>{
   const cur=month(ym(H)),ms=last(12),rows=ms.map(m=>({l:m.k.slice(5),a:m.income,b:m.exp})),today=H.today(),dim=new Date(+today.slice(0,4),+today.slice(5,7),0).getDate(),dd=+today.slice(8);

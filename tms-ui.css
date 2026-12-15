@@ -19,6 +19,8 @@ h2{font-size:15px;letter-spacing:-.01em;margin-bottom:10px;font-weight:650}
 ::selection{background:color-mix(in srgb,var(--a) 40%,transparent)}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(var(--w),.16);border-radius:99px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:rgba(var(--w),.28);background-clip:padding-box;border:2px solid transparent}
 #bg,.brand-orb{display:none}
+.skip{position:fixed;left:8px;top:-60px;z-index:200;background:var(--a);color:var(--on-a);padding:10px 16px;border-radius:var(--r-s);font-weight:650;transition:top var(--t)}.skip:focus{top:8px}
+#view:focus{outline:none}
 /* ---------- rozloženie ---------- */
 #app{position:fixed;inset:0;display:grid;grid-template-columns:var(--navw) minmax(0,1fr);transition:grid-template-columns .2s var(--ease)}
 #side{display:flex;flex-direction:column;gap:2px;background:var(--surf);border-right:1px solid var(--line);padding:10px 8px;overflow:hidden;min-width:0;z-index:30}
