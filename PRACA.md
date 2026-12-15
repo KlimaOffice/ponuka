@@ -1,81 +1,57 @@
-# Práca na moduloch 1, 3, 4, 5, 6 (verzia 4.0.2, 14. 12. 2026)
+# Redizajn modulov 1, 3, 4, 5, 6 (verzia 5.0.0, 15. 12. 2026)
 
-**Inštalátor:** `dist\TMS-Setup-4.0.2.exe` (zbudovaný, nespustený).
-**Testy:** 37 z 37 prešlo, s dočasným profilom a vzorovými dátami.
-**Záloha pred prácou:** `E:\TMS-zaloha`.
+**Inštalátor:** `dist\TMS-Setup-5.0.0.exe` (zbudovaný, nespustený).
+**Testy:** 40 z 40 prešlo (vrátane testu zostavenej appky). Pribudli `tests\dizajn.spec.js` a `tests\elsys-casovac.spec.js`.
+**Zálohy:** `E:\TMS-zaloha2` (kópia pred prácou) a git v `E:\TMS\TMS` (commit po každom module, návrat cez `git log` / `git checkout`).
 **Klima Office:** `klima-office.html` je nezmenený.
+**Screenshoty:** `screenshots\` (desktop aj mobil 390 px, všetky záložky všetkých modulov). Robené na vzorových dátach.
 
-Existujúci vzhľad na počítači ostal. Pribudli nové prvky v rovnakom štýle (rýchle zadanie, filtre, karty, záložka Porovnanie). Dáta a štruktúra databázy sa nemenili.
+## Spoločný dizajn (tms-ui.css, tms-shell.js, tms-mod.js)
+- Nový plochý vzhľad: jednotné karty, bez 3D naklápania a plávajúcich efektov, tmavý aj svetlý režim.
+- **Horná lišta** v každom module: názov záložky, hľadanie vo všetkých moduloch (Ctrl K), prepínač svetlý/tmavý, nápoveda skratiek, tlačidlo + Pridať.
+- **Klávesové skratky:** `Ctrl K` alebo `/` hľadať, `N` pridať, `Shift D` režim, `1`–`9` záložky, `?` nápoveda, `Alt 1`–`6` moduly, `Esc` zavrieť.
+- **KPI karty** na úvodnej obrazovke každého modulu.
+- **Tabuľkový režim zoznamov** (tlačidlo Tabuľka) s triedením po kliknutí na hlavičku, hľadanie funguje aj v ňom.
+- Prázdne stavy s ikonou. Potvrdenia pri mazaní ostali.
+- **Oprava:** pokazený riadok v `tms-ui.css` (`--ease:` mimo bloku) vyraďoval štýl tlačidiel. Je opravený, tlačidlá majú správne písmo a kurzor.
+- Mobil: horná lišta aj KPI sa prispôsobia, nič nepretéka (test pri 390 px).
 
-## Spoločné pre moduly
-- Hľadanie v každom zozname, aj bez diakritiky. Esc ho zmaže a modul nezavrie.
-- Filtre nad zoznamami, pri sumách a hodinách aj súčet vybraných položiek.
-- Rýchle zadanie: vyplníš a stlačíš Enter. Rozpísaný text prežije aj synchronizáciu.
-- Prázdne zoznamy majú nápovedu.
-- **Oprava (mobil):** záložky modulu boli stlačené do úzkeho pásika, teraz majú vlastný riadok.
-- **Oprava:** stĺpcové grafy v úzkych kartách nebolo vidno.
+## 1 · Súkromný čas (vzor Notion, Day One, Daylio)
+- Úvod: 6 KPI (návyky dnes, najdlhšia séria, nálada a spánok za 7 dní, tréningy mesiaca, úlohy po termíne) a karta **Dnešný plán**: časová os dňa z kalendára, návykov s pripomienkou a úloh na dnes.
+- Denný režim: **Rok v pixeloch** (nálada každého dňa roka) a rozdelenie nálad.
 
-## 1 · Súkromný čas
-- Na Prehľade rýchla úloha a nálada jedným klikom (druhý klik dnešný záznam upraví).
-- Karta „Týždeň a mesiac“: návyky, tréningy, nálada, spánok.
-- Rýchly zápis váhy a tréningu, pridanie položky priamo do zoznamu (nákup).
-- Filtre: stav úloh, druh záznamu, mesiac.
-- **Oprava:** dnešné výročie ukazovalo „o 0 d“, teraz „Dnes“.
+## 3 · Práca ElsysPro (vzor Toggl, Clockify, Harvest)
+- **Časovač:** popis, projekt, štart/stop, živé počítadlo, zahodenie, tlačidlo ▶ pri zázname spustí časovač znova. Záznamy po dňoch so súčtami.
+- **Týždenný výkaz:** projekty × dni, súčty, cieľ hodín (nastaviteľný v ⚙, predvolene 40), graf, listovanie týždňov.
+- **Reporty a export:** obdobie (týždeň, mesiac, rok…), zoskupenie podľa projektu, klienta alebo dňa, fakturovateľná hodnota, výdavky, **export CSV** (pre Excel).
+- Nové voliteľné polia: sadzba projektu (€/h) a „Fakturovateľné“ pri zázname času. Staré záznamy bez nich sa počítajú ako fakturovateľné so sadzbou z ⚙.
+- Úvod: KPI karty. Záložka „Čas a hodiny“ sa volá „Záznamy času“.
 
-## 3 · Práca ElsysPro
-- Rýchly zápis hodín (hodiny, projekt, popis) a rýchla úloha. Posledný projekt sa pamätá.
-- Karta „Týždne a mesiace“: hodiny, hodnota (ak máš sadzbu), výdavky, schôdzky.
-- Filtre podľa mesiaca, projektu, kategórie a stavu, so súčtami hodín a eur.
-- **Oprava:** hodiny sa mohli zobraziť ako `3,3000000000000003`.
-- **Oprava:** opakovaný klik na „→ úloha“ pri schôdzke vytváral duplikáty.
+## 4 · Stavba novodomu (vzor Buildertrend, Procore, Houzz Pro)
+- Úvod: KPI (plán, minuté, odhad konečnej ceny, nezaplatené, pokrok, úlohy po termíne), výdavky po mesiacoch, náklady podľa kategórií, remeselníci podľa sumy.
+- Rozpočet vs. skutočnosť po etapách, rozdelenie s partnerkou, harmonogram a galéria už boli, ostali.
 
-## 4 · Stavba novodomu
-- Rýchly výdavok (suma, popis, kategória, etapa, kto platil).
-- Tabuľka „Rozdelenie nákladov s partnerkou“ po kategóriách.
-- Výdavky po mesiacoch a export do CSV.
-- Filtre: mesiac, kategória, etapa, zaplatené, kto platil, a stavy v ďalších zoznamoch.
-- Potvrdenie pred odstránením položky kontrolného zoznamu.
+## 5 · Kalendár (vzor Google Calendar, Fantastical)
+- Prehľad týždňa: KPI (dnes, týždeň, obsadené hodiny, voľné dni, najbližšia udalosť). Deň, týždeň, mesiac, agenda, ťahanie, farby modulov, rýchle pridanie a pripomienky už boli.
 
-## 5 · Kalendár
-- Rýchle pridanie: `zajtra 14:00 Obhliadka`, `pi Servis`, `24.12. o 18 Večera`.
-- Súhrn týždňa (počet udalostí a hodiny podľa modulov), hľadanie v agende.
-- Na mobile klik na deň s udalosťami otvorí detail dňa.
-- Potvrdenie pred zmazaním, pri sérii s upozornením.
-- **Opravy:**
-  - Popisky hodín v týždni a dni nesedeli s udalosťami.
-  - Týždenný pohľad sa nedal rolovať, popoludnie bolo orezané.
-  - Opakované udalosti staršie ako rok zmizli.
-  - Opakovanie 31. v mesiaci preskakovalo do ďalšieho mesiaca.
-  - Klik na opakovanú udalosť v agende nič nespravil.
-  - Pripomienky chodili len pre prvý výskyt.
-  - Hlavná obrazovka neukazovala dnešné opakovania.
-  - Ctrl+A a podobné skratky prepínali pohľady.
+## 6 · Rozpočet (vzor YNAB, Monarch, Wallet)
+- Úvod: 6 KPI (bilancia, príjem, výdavky, miera sporenia, zostáva v obálkach, predpoveď) a **trend bilancie** za 12 mesiacov.
+- Obálky: pridelené, minuté, nepridelený príjem.
 
-## 6 · Rozpočet
-- Rýchla transakcia na Prehľade a v Transakciách.
-- Upozornenie na prekročené a takmer vyčerpané obálky.
-- Nová záložka **Porovnanie**: koláčový graf kategórií, rozdiel oproti minulému mesiacu, 6 mesiacov.
-- Filtre transakcií so súčtom výdavkov a príjmov.
-- **Opravy (čísla budú iné než doteraz):**
-  - Predpoveď na koniec mesiaca odpočítavala pravidelné platby dvakrát. Teraz od bilancie odpočíta len očakávané bežné výdavky.
-  - Rady počítali aj s ukončeným predplatným.
-
-## Čo ostáva na tebe
-1. **Nainštaluj 4.0.2** a prezri moduly so svojimi dátami. Skutočnú synchronizáciu so Supabase a Windows pripomienky som neskúšal.
-2. **Webová verzia (GitHub Pages):** nahraj `hub.html`, `calendar.html`, `stavba.html`, `tms-core.js`, `tms-mod.js`, `tms-mods.js`, `tms-shell.js`, `tms-ui.css`.
-3. **Rozhodni o chybe v `tms-ui.css`:** pokazený riadok (začína `--ease:` mimo bloku) vyraďuje štýl tlačidiel. Tie preto majú časť textu v písme Arial a kurzor šípku namiesto ruky. Neopravil som to, lebo by sa zmenil vzhľad na počítači.
-4. **Chýbajúce SQL súbory:** appka spomína `sukromny-supabase.sql`, `stavba-supabase.sql` a `kalendar-supabase.sql`, ale v `sql\` nie sú. Ak tie projekty už bežia, netreba nič. Ak ich máš inde, pridaj ich do `sql\`.
-5. Keď si spokojný, môžeš zmazať `E:\TMS-zaloha` a `_zaloha\` v projekte.
+## Čo ostáva (nespravené, aby sa nezmenili dáta ani rozsah)
+- Moduly 4 a 5 majú vlastné stránky, preto tam pribudli len KPI a spoločný vzhľad. Tabuľkový režim zoznamov je len v moduloch 1, 3, 6.
+- Kalendár: chýba mini-mesiac v bočnom menu a drag na zmenu dĺžky udalosti.
+- Rozpočet: obálky stále bez „presunu peňazí“ medzi nimi (YNAB).
+- Webovú verziu treba nahrať znova: všetky `*.html` (okrem klima-office), `tms-core.js`, `tms-docs.js`, `tms-mod.js`, `tms-mods.js`, `tms-shell.js`, `tms-ui.css`.
+- Skutočnú synchronizáciu so Supabase a Windows pripomienky som neskúšal.
+- Z toho, čo som pridal, som nič nemenil v databáze.
 
 ## SQL pre Supabase
-**Pre túto verziu netreba spúšťať žiadne nové SQL.**
+**Pre túto verziu netreba spúšťať žiadne SQL.** Všetky nové polia (sadzba projektu, fakturovateľné, cieľ hodín) sa ukladajú v existujúcich JSON dokumentoch tabuľky `docs`.
 
-Ak si ešte nespustil `sql\kalendar-update-4.sql` v projekte kalendára, sprav to. Bez neho sa neuložia udalosti z Rozpočtu:
+Ak si ešte nespustil `sql\kalendar-update-4.sql` v projekte kalendára, sprav to (inak sa neuložia udalosti z Rozpočtu):
 
 ```sql
 alter table public.events drop constraint if exists events_module_check;
 alter table public.events add constraint events_module_check check (module between 0 and 6);
 ```
-
-## Návrh na neskôr (nespravené)
-**Zápis vyrovnania s partnerkou** (kto komu koľko poslal), aby sa dlh po vyplatení vynuloval. Dá sa uložiť do existujúcej tabuľky `docs` ako nový druh záznamu, takže ani vtedy nebude treba SQL.
