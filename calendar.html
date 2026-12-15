@@ -81,6 +81,7 @@
 .tk-row{background:var(--surf2);border-radius:var(--r-s)}.tk-row:hover{background:var(--surf3)}.tk-row .cb{border-color:rgba(var(--w),.35)}.tk-row.done .cb::after{border-color:var(--on-a)}
 .hb{background:var(--surf);border:1px solid var(--line2);border-radius:var(--r-s);min-height:34px;padding:0 13px;font-weight:600}.hb:hover{background:var(--surf2);transform:none}.hb.on{background:var(--a);color:var(--on-a);border-color:transparent;box-shadow:none}
 #range{font-size:17px}.chip{background:var(--surf);transition:opacity var(--t)}
+#qprev{position:fixed;z-index:60;display:none;background:var(--surf3);border:1px solid var(--line2);border-radius:var(--r-s);padding:7px 11px;font-size:12.5px;box-shadow:var(--sh2);pointer-events:none}
 .gh2{position:absolute;left:2px;right:2px;border-radius:8px;background:color-mix(in srgb,var(--a) 30%,transparent);border:1px dashed var(--a);pointer-events:none;z-index:3}
 .eb .rs{position:absolute;left:0;right:0;bottom:0;height:9px;cursor:ns-resize}.eb .rs::after{content:'';position:absolute;left:50%;bottom:2px;width:24px;height:3px;margin-left:-12px;border-radius:3px;background:var(--ink);opacity:0;transition:opacity var(--t)}.eb:hover .rs::after{opacity:.5}
 .ovd{border-radius:var(--r-m);background:var(--surf)}.ovd:hover{transform:none;box-shadow:none}.ovd.today{box-shadow:none}
@@ -293,6 +294,12 @@ let dragId=null;const V0=$('#view');
 V0.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('[draggable=true][data-id]');if(!t)return;dragId=t.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
 V0.addEventListener('dragend',()=>{dragId=null;V0.querySelectorAll('.dover').forEach(x=>x.classList.remove('dover'))});
 V0.addEventListener('dragover',e=>{const t=dragId&&e.target.closest('.cell,.col');if(t){e.preventDefault();V0.querySelectorAll('.dover').forEach(x=>{if(x!==t)x.classList.remove('dover')});t.classList.add('dover')}});
+/* živý náhľad rýchleho pridania: ukáže, ako sa text vyhodnotí (dátum, čas, názov) */
+V0.addEventListener('input',e=>{if(e.target.id!=='qt')return;let pv=$('#qprev');if(!pv){pv=document.createElement('div');pv.id='qprev';document.body.appendChild(pv)}
+  const p=e.target.value.trim()?parseQuick(e.target.value,view==='day'?cur:sod(new Date())):null;if(!p){pv.style.display='none';return}
+  const r=e.target.getBoundingClientRect();pv.style.cssText='display:block;left:'+r.left+'px;top:'+(r.bottom+6)+'px;max-width:'+Math.max(240,r.width+80)+'px';
+  pv.innerHTML='📅 <b>'+esc(new Date(p.date).toLocaleDateString('sk-SK',{weekday:'long',day:'numeric',month:'numeric'}))+'</b> · '+(p.time?esc(p.time):'celý deň')+' · „'+esc(p.title)+'“ <kbd>Enter</kbd>'});
+V0.addEventListener('focusout',e=>{if(e.target.id==='qt'){const pv=$('#qprev');if(pv)pv.style.display='none'}});
 /* zmena dĺžky udalosti ťahaním spodného okraja (týždeň, deň), krok 15 minút */
 let resizedAt=0;
 V0.addEventListener('mousedown',e=>{const h=e.target.closest('.rs');if(!h)return;e.preventDefault();e.stopPropagation();const eb=h.parentNode,ev=TMS.events.get(eb.dataset.id);if(!ev)return;eb.draggable=false;const y0=e.clientY,h0=eb.offsetHeight,hh=52;
