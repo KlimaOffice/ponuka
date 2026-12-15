@@ -98,10 +98,10 @@ function csv(){
 }
 function warEnd(d){if(!d.start||!d.months)return'';const x=new Date(d.start+'T12:00');x.setMonth(x.getMonth()+Math.round(num(d.months)));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function spentBy(kind,id){return D.list('expenses').filter(e=>e.paid&&(kind==='stage'?e.stage===id:e.category===id)).reduce((a,e)=>a+num(e.amount),0)}
-const TABS=['home','stages','gantt','milestones','tasks','expenses','diary','gallery','visits','checklists','contractors','materials','docs','decisions','warranties'];
-const EXTRA={gantt:['Harmonogram','gantt'],gallery:['Fotogaléria','img'],checklists:['Kontrolné zoznamy','check']};
+const TABS=['home','stages','gantt','suppliers','milestones','tasks','expenses','diary','gallery','visits','checklists','contractors','materials','docs','decisions','warranties'];
+const EXTRA={suppliers:['Dodávatelia – prehľad','users'],gantt:['Harmonogram','gantt'],gallery:['Fotogaléria','img'],checklists:['Kontrolné zoznamy','check']};
 const ICO={home:'home',stages:'flag',milestones:'target',tasks:'check',expenses:'cash',diary:'book',contractors:'users',materials:'box',docs:'file',decisions:'spark',warranties:'tool',visits:'cal'};
-const GRP=[['',['home']],['Plán',['stages','gantt','milestones','tasks']],['Peniaze',['expenses']],['Na stavbe',['diary','gallery','visits','checklists']],['Ľudia a veci',['contractors','materials','decisions']],['Doklady',['docs','warranties']]];
+const GRP=[['',['home']],['Plán',['stages','gantt','milestones','tasks']],['Peniaze',['expenses']],['Na stavbe',['diary','gallery','visits','checklists']],['Ľudia a veci',['suppliers','contractors','materials','decisions']],['Doklady',['docs','warranties']]];
 let tab=localStorage.getItem('stavba.tab')||'home';if(TABS.indexOf(tab)<0)tab='home';
 /* ---------- počasie (Open-Meteo, spätne na ľubovoľný deň) ---------- */
 const WMO=[[[0],'Jasno','☀️'],[[1],'Prevažne jasno','🌤️'],[[2],'Polooblačno','⛅'],[[3],'Zamračené','☁️'],[[45,48],'Hmla','🌫️'],[[51,53,55,56,57],'Mrholenie','🌦️'],[[61,63,65,66,67],'Dážď','🌧️'],[[71,73,75,77],'Sneženie','🌨️'],[[80,81,82],'Prehánky','🌦️'],[[85,86],'Snehové prehánky','🌨️'],[[95,96,99],'Búrka','⛈️']];
@@ -227,6 +227,15 @@ function forecastHtml(){
      +'<div class="pb" style="position:relative;margin-top:5px"><i style="width:'+Math.min(100,r.paid/mx*100)+'%"></i></div><div class="small">pokrok etapy '+r.pr+' %'+(r.open?' · nezaplatené '+eur(r.open):'')+'</div></div>'}).join('')+'</div>'
    +(f.un?'<div class="small">Výdavky bez etapy: '+eur(f.un)+'</div>':'')+'<div class="note">Odhad = zatiaľ minuté ÷ pokrok etapy (od 10 %), inak plán etapy; nikdy menej než zaplatené + nezaplatené.</div></div>';
 }
+function suppliersHtml(){
+  const ex=D.list('expenses'),con=D.list('contractors'),by={};
+  ex.forEach(e=>{const k=(e.supplier||'').trim();if(!k)return;const o=by[k]||(by[k]={n:0,paid:0,open:0,last:'',cats:{}});o.n++;if(e.paid)o.paid+=num(e.amount);else o.open+=num(e.amount);if((e.date||'')>o.last)o.last=e.date||'';o.cats[e.category||'Iné']=1});
+  con.forEach(c=>{if(c.name&&!by[c.name])by[c.name]={n:0,paid:0,open:0,last:'',cats:{}}});
+  const keys=Object.keys(by).sort((a,b)=>(by[b].paid+by[b].open)-(by[a].paid+by[a].open)),tot=keys.reduce((a,k)=>a+by[k].paid,0),open=keys.reduce((a,k)=>a+by[k].open,0),noSup=ex.filter(e=>!(e.supplier||'').trim()).length;
+  let h=kp([['Dodávatelia',keys.length,con.length+' v zozname remeselníkov'],['Zaplatené dodávateľom',eur(tot),'spolu'],['Nezaplatené faktúry',eur(open),open?'čaká na úhradu':'všetko uhradené',open?'warn':'up'],['Výdavky bez dodávateľa',noSup,noSup?'doplň pri výdavku':'všetko priradené',noSup?'warn':'up']]);
+  if(!keys.length)return h+'<div class="empty"><span class="ei">🏗</span>Zatiaľ žiadni dodávatelia.<br>Zadaj dodávateľa pri výdavku alebo pridaj remeselníka.</div>';
+  return h+'<div class="tw"><table class="dt"><thead><tr><th>Dodávateľ</th><th>Obor</th><th class="num">Faktúry</th><th class="num">Zaplatené</th><th class="num">Nezaplatené</th><th>Posledná platba</th></tr></thead><tbody>'+keys.map(k=>{const c=con.find(x=>x.name===k),o=by[k];return '<tr style="cursor:default"><td><b>'+esc(k)+'</b>'+(c&&c.phone?'<div class="small">'+esc(c.phone)+'</div>':'')+'</td><td>'+esc((c&&c.trade)||Object.keys(o.cats).join(', '))+'</td><td class="num">'+o.n+'</td><td class="num" data-v="'+o.paid+'">'+eur(o.paid)+'</td><td class="num" data-v="'+o.open+'">'+eur(o.open)+'</td><td data-v="'+o.last+'">'+(o.last?fdate(o.last):'–')+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
 function ganttHtml(){
   const st=D.list('stages').filter(s=>s.start),ms=D.list('milestones').filter(m=>m.date);
   if(!st.length&&!ms.length)return '<div class="empty">Harmonogram sa vykreslí z etáp s dátumom začiatku a konca.<br>Pridaj termíny v záložke Etapy.</div>';
@@ -289,7 +298,7 @@ async function wxCard(){const el=$('#wxc');if(!el)return;try{const w=await fetch
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const v=$('#view'),keep=v.scrollTop;let p=null;
-  if(tab==='home'){const r=home();v.innerHTML=r.h;p=r.p;wxCard()}else if(tab==='gantt')v.innerHTML=ganttHtml();else if(tab==='gallery'){v.innerHTML=galleryHtml();cmpInit()}else if(tab==='checklists')v.innerHTML=checklistsHtml();else v.innerHTML=listView(tab);
+  if(tab==='home'){const r=home();v.innerHTML=r.h;p=r.p;wxCard()}else if(tab==='gantt')v.innerHTML=ganttHtml();else if(tab==='suppliers')v.innerHTML=suppliersHtml();else if(tab==='gallery'){v.innerHTML=galleryHtml();cmpInit()}else if(tab==='checklists')v.innerHTML=checklistsHtml();else v.innerHTML=listView(tab);
   TMSShell.applyFind();
   v.scrollTop=keep;if(p!=null){const r=$('#ring');if(r)requestAnimationFrame(()=>requestAnimationFrame(()=>r.style.setProperty('--p',p)))}
   if(window.__stavbaRendered!==undefined)window.__stavbaRendered++;

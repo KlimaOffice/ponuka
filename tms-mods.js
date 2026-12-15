@@ -199,20 +199,29 @@ window.TMS_MODS={
   return h};
  const exportCsv=H=>{const{l,r}=reportData(H),q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"',rows=[['Dátum','Projekt','Klient','Popis','Hodiny','Fakturovateľné','Sadzba','Hodnota']].concat(l.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=>[x.date,pName(H,x.project),cName(H,x.project),x.note||'',String(H.num(x.hours)).replace('.',','),x.billable===false?'nie':'áno',String(pRate(H,x.project)).replace('.',','),String(H.r2(val(H,x))).replace('.',',')]));
   const b=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='elsys-cas-'+r[0]+'_'+r[1]+'.csv';a.click()};
+ const clientsView=H=>{
+  const cs=H.list('contacts'),pr=H.list('projects'),tm=H.list('time'),ex=H.list('expenses'),rows=cs.map(c=>{const ps=pr.filter(p=>p.client===c.id),ids=ps.map(p=>p.id),t=tm.filter(x=>ids.indexOf(x.project)>=0),e=ex.filter(x=>ids.indexOf(x.project)>=0);
+    return{c,n:ps.length,act:ps.filter(p=>p.status!=='Hotový').length,h:sumH(t,H),v:t.reduce((a,x)=>a+val(H,x),0),e:e.reduce((a,x)=>a+H.num(x.amount),0),w:ps.reduce((a,p)=>a+H.num(p.value),0)}}).filter(r=>r.n||true);
+  const free=pr.filter(p=>!p.client||!cs.some(c=>c.id===p.client));
+  let h=H.kpis([['Klienti',cs.length,rows.filter(r=>r.act).length+' s aktívnym projektom'],['Fakturovateľné',H.eur(rows.reduce((a,r)=>a+r.v,0)),'podľa odpracovaných hodín'],['Hodnota zákaziek',H.eur(rows.reduce((a,r)=>a+r.w,0)),pr.length+' projektov'],['Projekty bez klienta',free.length,free.length?'priraď klienta v projekte':'všetko priradené',free.length?'warn':'up']]);
+  if(!cs.length)return h+'<div class="empty"><span class="ei">👥</span>Zatiaľ nemáš žiadnych klientov.<br>Pridaj kontakt v záložke Kontakty a v projekte ho vyber ako klienta.</div>';
+  h+='<div class="tw"><table class="dt"><thead><tr><th>Klient</th><th class="num">Projekty</th><th class="num">Aktívne</th><th class="num">Hodiny</th><th class="num">Fakturovateľné</th><th class="num">Hodnota zákaziek</th><th class="num">Výdavky</th></tr></thead><tbody>'
+   +rows.map(r=>'<tr data-id="'+H.esc(r.c.id)+'" data-col="contacts"><td><b>'+H.esc(r.c.name)+'</b>'+(r.c.company?'<div class="small">'+H.esc(r.c.company)+'</div>':'')+'</td><td class="num">'+r.n+'</td><td class="num">'+r.act+'</td><td class="num" data-v="'+H.r2(r.h)+'">'+hm(r.h)+'</td><td class="num" data-v="'+H.r2(r.v)+'">'+H.eur(r.v)+'</td><td class="num" data-v="'+r.w+'">'+H.eur(r.w)+'</td><td class="num" data-v="'+r.e+'">'+H.eur(r.e)+'</td></tr>').join('')+'</tbody></table></div>';
+  return h};
  const stopTimer=(H,D)=>{const tm=+LS.getItem('elsys.timer');if(!tm)return;const me=tmeta(),hrs=Math.max(0.01,Math.round((Date.now()-tm)/36000)/100);LS.removeItem('elsys.timer');LS.removeItem('elsys.timer.meta');D.put('time',{date:H.today(),hours:hrs,project:me.project||'',note:me.note||'Stopky'})};
  const taskName=m=>'Zo schôdzky: '+m.title;
  return{n:3,ns:'elsys',name:'Práca ElsysPro',sql:'elsys-supabase.sql',a:'#fbbf24',b:'#f97316',
  ico:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
  defaults:{rate:0,weekTarget:40},settings:[{k:'rate',l:'Hodinová sadzba (€/h), nepovinné',t:'num'},{k:'weekTarget',l:'Týždenný cieľ hodín',t:'num'}],
- nav:[{g:'',items:['home']},{g:'Čas',items:['timer','week','time','reports']},{g:'Práca',items:['projects','tasks','meetings']},{g:'Plán',items:['goals']},{g:'Ľudia',items:['contacts']},{g:'Doklady',items:['expenses','docs']}],
- icons:{home:'home',timer:'clock',week:'cal',reports:'chart',projects:'kanban',tasks:'check',time:'list',meetings:'users',goals:'target',contacts:'users',expenses:'cash',docs:'file'},
- views:{timer:{tab:'Časovač',render:timerView},week:{tab:'Týždenný výkaz',render:weekView},reports:{tab:'Reporty a export',render:reportsView}},
+ nav:[{g:'',items:['home']},{g:'Čas',items:['timer','week','time','reports']},{g:'Práca',items:['projects','tasks','meetings']},{g:'Plán',items:['goals']},{g:'Ľudia',items:['clients','contacts']},{g:'Doklady',items:['expenses','docs']}],
+ icons:{home:'home',timer:'clock',week:'cal',reports:'chart',clients:'users',projects:'kanban',tasks:'check',time:'list',meetings:'users',goals:'target',contacts:'users',expenses:'cash',docs:'file'},
+ views:{clients:{tab:'Klienti – prehľad',render:clientsView},timer:{tab:'Časovač',render:timerView},week:{tab:'Týždenný výkaz',render:weekView},reports:{tab:'Reporty a export',render:reportsView}},
  after:tab=>{clearInterval(window.__tmTick);const el=document.getElementById('tm-el');if(tab==='timer'&&el&&el.dataset.st)window.__tmTick=setInterval(()=>{const e=document.getElementById('tm-el');if(e&&e.dataset.st)e.textContent=hms(Date.now()-(+e.dataset.st));else clearInterval(window.__tmTick)},1000)},
  sec:{
   projects:{tab:'Projekty',one:'projekt',sort:d=>(d.status==='Hotový'?'z':'a')+(d.deadline||'9'),
    board:{field:'status',cols:['Nový','Rozpracovaný','Čaká','Hotový'],onMove:(o,c)=>{if(c==='Hotový')o.progress=100}},
    fields:[T('Projekt / zákazka','name','text',{req:1}),T('Klient','client','ref',{c:'contacts',n:'name'}),T('Stav','status','sel',{o:['Nový','Rozpracovaný','Čaká','Hotový']}),PRG,T('Termín','deadline','date'),T('Hodnota zákazky (€)','value','num'),T('Sadzba projektu (€/h), nepovinné','rate','num'),T('Poznámky','note','long')],
-   row:(d,H)=>({t:d.name,s:[d.client&&H.name('contacts',d.client),d.deadline&&'termín '+H.fdate(d.deadline),d.value&&H.eur(d.value),(function(){const h=H.list('time').filter(x=>x.project===d.id).reduce((a,x)=>a+H.num(x.hours),0);return h?h+' h odpracovaných':''})()].filter(Boolean).join(' · '),b:d.status,bc:d.status==='Hotový'?'g':d.status==='Čaká'?'o':'b',p:d.progress||0})},
+   row:(d,H)=>({t:d.name,s:[d.client&&H.name('contacts',d.client),d.deadline&&'termín '+H.fdate(d.deadline),d.value&&H.eur(d.value),(function(){const l=H.list('time').filter(x=>x.project===d.id),h=H.r2(l.reduce((a,x)=>a+H.num(x.hours),0)),v=l.reduce((a,x)=>a+val(H,x),0);return h?h+' h odpracovaných'+(v?' ('+H.eur(v)+(H.num(d.value)?' z '+H.eur(d.value):'')+')':''):''})()].filter(Boolean).join(' · '),b:d.status,bc:d.status==='Hotový'?'g':d.status==='Čaká'?'o':'b',p:d.progress||0})},
   tasks:tasksSec([T('Projekt','project','ref',{c:'projects',n:'name'})],projSel),
   goals:goalsSec,
   time:{tab:'Záznamy času',one:'záznam času',sort:d=>d.date||'0',rev:1,hint:'Hodiny zapíšeš hore za pár sekúnd, alebo spusti stopky.',
