@@ -278,7 +278,21 @@ function exportIcs(){
   L.push('END:VCALENDAR');
   const b=new Blob([L.join('\r\n')],{type:'text/calendar;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tms-kalendar-'+TMS.dstr(new Date())+'.ics';a.click();TMSShell.toast('Exportovaných udalostí: '+evs.length);
 }
-TMSShell.cmds=[{label:'Exportovať kalendár (.ics)',sub:'Google, Outlook, Apple',run:exportIcs},{label:'Nová udalosť',sub:'Kalendár',run:()=>addNew()},{label:'Prejsť na dnes',sub:'Kalendár',run:()=>{cur=sod(new Date());render('go-fade')}}];
+/* import z .ics (Google Kalendár, Outlook, Apple): základné udalosti vrátane opakovania DAILY/WEEKLY/MONTHLY/YEARLY */
+function importIcs(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.ics,text/calendar';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const txt=(await f.text()).replace(/\r?\n[ \t]/g,'').split(/\r?\n/),ev=[];let c=null;
+    const pd=v=>{const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(v||'');if(!m)return null;return m[4]===undefined?{d:new Date(+m[1],+m[2]-1,+m[3],0,0),all:true}:{d:m[7]?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])):new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]),all:false}};
+    const un=s=>String(s||'').replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
+    txt.forEach(l=>{if(l==='BEGIN:VEVENT')c={};else if(l==='END:VEVENT'){if(c&&c.s&&c.t)ev.push(c);c=null}else if(c){const i=l.indexOf(':');if(i<0)return;const k=l.slice(0,i).split(';')[0].toUpperCase(),v=l.slice(i+1);
+      if(k==='SUMMARY')c.t=un(v);else if(k==='DESCRIPTION')c.n=un(v);else if(k==='LOCATION')c.p=un(v);else if(k==='DTSTART')c.s=pd(v);else if(k==='DTEND')c.e=pd(v);else if(k==='RRULE'){const m=/FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)/.exec(v);if(m)c.r=m[1].toLowerCase()}}});
+    if(!ev.length){TMSShell.toast('V súbore som nenašiel žiadne udalosti.',{err:1});return}
+    if(!confirm('Importovať '+ev.length+' udalostí z kalendára „'+f.name+'“?'))return;
+    ev.forEach(x=>{const all=x.s.all,st=x.s.d,en=x.e?(all?new Date(+x.e.d-864e5):x.e.d):(all?st:new Date(+st+36e5));TMS.events.add({title:x.t,notes:x.n||'',place:x.p||'',module:0,all_day:all,starts_at:st.toISOString(),ends_at:(+en<+st?st:en).toISOString(),source_id:x.r?'rep:'+x.r:null})});
+    render('go-fade');TMSShell.toast('Importovaných udalostí: '+ev.length)};
+  inp.click();
+}
+TMSShell.cmds=[{label:'Importovať kalendár (.ics)',sub:'Google, Outlook, Apple',run:importIcs},{label:'Exportovať kalendár (.ics)',sub:'Google, Outlook, Apple',run:exportIcs},{label:'Nová udalosť',sub:'Kalendár',run:()=>addNew()},{label:'Prejsť na dnes',sub:'Kalendár',run:()=>{cur=sod(new Date());render('go-fade')}}];
 $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive','5')}catch(e){}location.href='hub.html'};
 /* rýchle pridanie: Enter uloží a kalendár skočí na daný deň */
 $('#view').addEventListener('submit',e=>{

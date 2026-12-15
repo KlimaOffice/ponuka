@@ -1,4 +1,4 @@
-﻿const { test, expect, chromium } = require('@playwright/test');
+const { test, expect, chromium } = require('@playwright/test');
 const { open, goTab } = require('./helpers');
 
 test('6.0: paleta prikazov, zbalenie menu, toast', async () => {
@@ -107,13 +107,22 @@ test('6.0: kalendar - zmena dlzky udalosti tahanim a mini-mesiac', async () => {
   await r.page.keyboard.press('Escape');
   // export .ics cez paletu prikazov
   await r.page.keyboard.press('Control+k');
-  await r.page.fill('#gsin', 'ics');
+  await r.page.fill('#gsin', 'exportovat');
   const [ics] = await Promise.all([r.page.waitForEvent('download'), r.page.keyboard.press('Enter')]);
   expect(ics.suggestedFilename()).toMatch(/\.ics$/);
   const txt = require('fs').readFileSync(await ics.path(), 'utf8');
   expect(txt).toContain('BEGIN:VCALENDAR');
   expect(txt).toContain('SUMMARY:Zubár');
   expect(txt).toContain('RRULE:FREQ=WEEKLY');
+  // import .ics: export -> zmazanie -> import vrati udalosti
+  const before = await r.page.evaluate(() => JSON.parse(localStorage.getItem('tms.events')).filter(x => !x.deleted).length);
+  await r.page.keyboard.press('Control+k');
+  await r.page.fill('#gsin', 'importovat');
+  const [chooser] = await Promise.all([r.page.waitForEvent('filechooser'), r.page.keyboard.press('Enter')]);
+  await chooser.setFiles({ name: 'test.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Importovana udalost\r\nDTSTART:20261220T090000\r\nDTEND:20261220T100000\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nSUMMARY:Cely den\r\nDTSTART;VALUE=DATE:20261221\r\nDTEND;VALUE=DATE:20261222\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n') });
+  await expect(r.page.locator('.toast').last()).toContainText('Importovaných udalostí: 2');
+  const after = await r.page.evaluate(() => JSON.parse(localStorage.getItem('tms.events')).filter(x => !x.deleted).length);
+  expect(after).toBe(before + 2);
   await expect(r.page.locator('#mini .mg button').first()).toBeVisible();
   await r.page.click('#mini [data-m="1"]');
   await expect(r.page.locator('#mini .mh b')).toContainText('2027');
