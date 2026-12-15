@@ -108,7 +108,7 @@ function decorate(){
   v.querySelectorAll('table.dt:not([data-sorted])').forEach(t=>{t.dataset.sorted=1;Shell.sortTable(t)});
   v.querySelectorAll('.grid>.card,.list>.item').forEach(el=>{el.style.setProperty('--k',Math.min(k++,14))});
   if(LS.getItem('tms.fx')==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  v.querySelectorAll('.big').forEach(el=>{if(el.dataset.cu||el.children.length)return;el.dataset.cu=1;const p=parseNum(el.textContent);if(!p||Math.abs(p.v)<1)return;const txt=el.textContent,t0=performance.now(),D=800;
+  v.querySelectorAll('.big').forEach(el=>{if(el.dataset.cu||el.children.length)return;el.dataset.cu=1;const p=parseNum(el.textContent);if(!p||Math.abs(p.v)<1)return;const txt=el.textContent,t0=performance.now(),D=400;
     const f=n=>n.toLocaleString('sk-SK',{minimumFractionDigits:p.dec,maximumFractionDigits:p.dec});
     (function step(t){const q=Math.min(1,(t-t0)/D),e=1-Math.pow(1-q,3);el.textContent=q>=1?txt:txt.slice(0,p.i)+f(p.v*e)+txt.slice(p.i+p.s.length);if(q<1)requestAnimationFrame(step)})(t0)});
 }

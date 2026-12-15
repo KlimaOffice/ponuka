@@ -171,6 +171,24 @@ test('6.0: dymovy test - kazda zalozka sa otvori, formular sa otvori a zavrie, n
   await b.close();
 });
 
+test('6.0: mobil 390 px - vsetky zalozky vsetkych modulov bez pretekania', async () => {
+  const b = await chromium.launch(), errors = [], bad = [];
+  for (const pg of ['sukromny.html', 'elsys.html', 'stavba.html', 'rozpocet.html', 'calendar.html']) {
+    const r = await open(b, pg, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, errors);
+    const tabs = await r.page.$$eval('#tabs button', bs => bs.map(x => x.dataset.t));
+    for (const t of tabs) {
+      await goTab(r.page, t);
+      await r.page.waitForTimeout(120);
+      const over = await r.page.evaluate(() => { const v = document.querySelector('#view'); return Math.max(document.documentElement.scrollWidth - 390, v.scrollWidth - v.clientWidth); });
+      if (over > 2) bad.push(pg + '/' + t + ': +' + over);
+    }
+    await r.context.close();
+  }
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: prazdny modul ukaze kartu Zaciname a nema chyby', async () => {
   const { url } = require('./helpers');
   const b = await chromium.launch(), errors = [];
