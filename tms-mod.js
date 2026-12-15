@@ -220,6 +220,7 @@ function start(){
   $('#bset').onclick=settings;$('#sync').onclick=settings;
   $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive',String(M.n))}catch(e){}location.href='hub.html'};
   addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#gs').classList.contains('show'))return;if($('#lb').classList.contains('show'))$('#lb').classList.remove('show');else if($('#modal').classList.contains('show'))closeM();else $('#back').click()}});
+  TMSShell.cmds=Object.keys(M.sec).map(col=>({label:'Pridať: '+M.sec[col].one,sub:M.sec[col].tab,run:()=>edit(col)}));
   TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(M.sec[p[0]]){tab=p[0];render();const d=D.get(p[0],p[1]);if(d)edit(p[0],d)}};
   render();{const s=D.status;$('#sync').className=s.state;$('#synct').textContent=s.text}calLater();setInterval(calLater,1800000);
   const op=new URLSearchParams(location.search).get('open');if(op)setTimeout(()=>TMSShell.onOpen(op),200);

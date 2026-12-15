@@ -300,6 +300,7 @@ $('#view').addEventListener('click',e=>{
 });
 $('#view').addEventListener('dblclick',e=>{const gk=e.target.closest('[data-gk]');if(!gk)return;const p=photos().find(x=>x.key===gk.dataset.gk);if(p)openFile(p.f)});
 $('#view').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('cadd')){const b=e.target.closest('[data-cl]').querySelector('[data-ck=add]');b.click()}});
+TMSShell.cmds=Object.keys(SEC).map(col=>({label:'Pridať: '+SEC[col].one,sub:SEC[col].tab,run:()=>{tab=col;render();edit(col)}}));
 TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(SEC[p[0]]){tab=p[0];render();const d=D.get(p[0],p[1]);if(d)edit(p[0],d)}};
 async function wxCard(){const el=$('#wxc');if(!el)return;try{const w=await fetchWx(today()),c=$('#wxc');if(!c)return;const day=(w.hours||[]).filter(x=>x.h>=7&&x.h<=17),rain=day.reduce((a,x)=>a+x.r,0);c.innerHTML='<h3>Počasie na stavbe dnes</h3><div class="big">'+wxIco(w.wcode)+' '+Math.round(w.wmax)+'°</div><div class="small">'+esc(w.wtext)+' · min '+Math.round(w.wmin)+'° · zrážky '+(w.wrain||0)+' mm · vietor '+Math.round(w.wwind||0)+' km/h</div><div class="small" style="margin-top:6px">'+(rain>=0.5?'Cez deň (7–17 h) bude pršať, betonáž a omietky radšej nie.':'Cez deň (7–17 h) bez zrážok.')+'</div>'}catch(e){const c=$('#wxc');if(c)c.innerHTML='<h3>Počasie na stavbe dnes</h3><div class="small">Počasie sa nepodarilo načítať (offline).</div>'}}
 function render(){

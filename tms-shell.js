@@ -150,6 +150,7 @@ function commands(){
   const ab=addBtn();if(ab)add('Pridať novú položku','N',()=>ab.click(),null,'nový pridat vytvorit');
   document.querySelectorAll('#tabs button').forEach(b=>{const sp=b.querySelector('span');if(sp)add('Prejsť na: '+sp.textContent,cur.name||'','click' in b?()=>b.click():null,cur.a,'zalozka otvorit')});
   Object.keys(MODS).forEach(k=>{if(MODS[k].page!==here)add('Otvoriť modul: '+MODS[k].name,'Alt '+k,()=>goMod(+k),MODS[k].a,'modul prepnut')});
+  (Shell.cmds||[]).forEach(x=>add(x.label,x.sub||'',x.run,Shell.cur&&Shell.cur.a,'pridat novy vytvorit'));
   add('Prepnúť svetlý / tmavý režim','Shift D',toggleTheme,null,'tema vzhlad dark light');
   if($('#bcol'))add('Zbaliť / rozbaliť menu','Ctrl B',toggleNav,null,'sidebar panel');
   if($('#bui'))add('Vzhľad, farba a záloha dát','',uiModal,null,'zaloha backup akcent');

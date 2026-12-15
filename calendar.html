@@ -262,6 +262,7 @@ function go(n){const d=new Date(cur);if(view==='month'){d.setDate(1);d.setMonth(
 function setView(v){view=v;localStorage.setItem('tms.cal.view',v);render('go-fade')}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.t)};
 const addNew=()=>edit(null,new Date(Math.ceil(Date.now()/3600000)*3600000));
+TMSShell.cmds=[{label:'Nová udalosť',sub:'Kalendár',run:()=>addNew()},{label:'Prejsť na dnes',sub:'Kalendár',run:()=>{cur=sod(new Date());render('go-fade')}}];
 $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive','5')}catch(e){}location.href='hub.html'};
 /* rýchle pridanie: Enter uloží a kalendár skočí na daný deň */
 $('#view').addEventListener('submit',e=>{
