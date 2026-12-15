@@ -193,7 +193,9 @@ Shell.keepTyping=function(draw){
   const els=()=>Array.from(document.querySelectorAll('#view .quick input:not([type=hidden]),#view .quick select,#view .quick textarea,#view .tfind,#view .cadd'));
   const key=el=>{const f=el.closest('form'),c=el.closest('[data-cl]');return[f&&f.dataset.q,f&&f.elements.id&&f.elements.id.value,c&&c.dataset.cl,el.name||el.id||el.className].join('|')};
   const saved=els().map(el=>({k:key(el),v:el.value,changed:el.tagName==='SELECT'?!(el.options[el.selectedIndex]||{}).defaultSelected:el.value!==el.defaultValue,focus:el===document.activeElement}));
+  const fa=document.activeElement,fk=fa&&fa.getAttribute&&fa.getAttribute('role')==='button'&&fa.dataset&&fa.dataset.id&&fa.closest('#view')?{c:(fa.className||'').split(' ')[0],id:fa.dataset.id,col:fa.dataset.col||fa.dataset.kc||''}:null;
   draw();
+  if(fk){const n=Array.from(document.querySelectorAll('#view .'+fk.c+'[data-id]')).find(x=>x.dataset.id===fk.id&&(x.dataset.col||x.dataset.kc||'')===fk.col);if(n){n.tabIndex=0;n.focus({preventScroll:true})}}
   els().forEach(el=>{const x=saved.find(s=>s.k===key(el));if(!x)return;if(x.changed)el.value=x.v;if(x.focus)el.focus({preventScroll:true})});
 };
 /* Escape v hľadaní a rýchlom zadaní nesmie zavrieť modul */
