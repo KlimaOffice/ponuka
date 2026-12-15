@@ -34,6 +34,8 @@ const H={esc,eur,pad,today,fdate,num,addDays,mondayOf,diffDays,ds,
   quick:(id,inner,btn,extra)=>'<form class="quick" data-q="'+id+'" autocomplete="off">'+(extra||'')+inner+(btn?'<button class="btn sm">'+btn+'</button>':'')+'</form>',
   table:(head,rows)=>'<div class="tw"><table class="tbl"><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>',
   r2:n=>Math.round(n*100)/100,
+  /* karty KPI: [[popis, hodnota, podpis, trieda(up|down|warn)]] */
+  kpis:a=>'<div class="kpis">'+a.map(k=>'<div class="kpi '+(k[3]||'')+'"><small>'+k[0]+'</small><b>'+k[1]+'</b><span>'+(k[2]||'&nbsp;')+'</span></div>').join('')+'</div>',
   pb:(p,cls)=>'<div class="pb '+(cls||'')+'"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></div>'
 };
 /* ---------- súbory ---------- */
