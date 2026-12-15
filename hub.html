@@ -351,8 +351,16 @@ function renderToday(){
     if(late)extra+='<div class="warn">⚠ '+late+' úloh po termíne v moduloch</div>'}catch(e){}
   $('#items').insertAdjacentHTML('beforeend',extra);
   let evToday=0;try{const a=new Date();a.setHours(0,0,0,0);evToday=TMS.events.list(a,new Date(+a+86400000)).length+TMS.expand(a,new Date(+a+86400000)).length}catch(e){}
-  MODS.forEach(m=>{const b=document.querySelector('[data-badge="'+m.n+'"]');if(!b)return;if(m.n===5){b.textContent=evToday?evToday+' udalost'+(evToday===1?'':evToday<5?'i':'í')+' dnes':'Pripravené';return}const open=it.filter(t=>t.module===m.n&&!t.done).length,all=it.filter(t=>t.module===m.n).length;b.textContent=all?(open?open+' úloh'+(open===1?'a':open<5?'y':'')+' dnes':'Dnes hotovo'):(m.ready?'Pripravené':'Čoskoro')});
+  MODS.forEach(m=>{const b=document.querySelector('[data-badge="'+m.n+'"]');if(!b)return;if(m.n===5){b.textContent=evToday?evToday+' udalost'+(evToday===1?'':evToday<5?'i':'í')+' dnes':'Pripravené';return}const open=it.filter(t=>t.module===m.n&&!t.done).length,all=it.filter(t=>t.module===m.n).length;b.textContent=all?(open?open+' úloh'+(open===1?'a':open<5?'y':'')+' dnes':'Dnes hotovo'):(stat(m.n)||(m.ready?'Pripravené':'Čoskoro'))});
 }
+/* krátky stav modulu na karte (keď nie sú plánované úlohy) */
+function docsOf(ns,col){try{return JSON.parse(localStorage.getItem(ns+'.docs')||'[]').filter(r=>r.col===col&&!r.deleted&&r.data).map(r=>r.data)}catch(e){return[]}}
+function stat(n){const t=dstr(),sum=(a,k)=>a.reduce((s,x)=>s+(parseFloat(x[k])||0),0),eur=v=>Math.round(v).toLocaleString('sk-SK')+' €';
+  if(n===1){const h=docsOf('sukromny','habits');return h.length?h.filter(x=>(x.log||[]).indexOf(t)>=0).length+'/'+h.length+' návykov dnes':''}
+  if(n===3){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const f=d.toLocaleDateString('sv-SE'),h=sum(docsOf('elsys','time').filter(x=>x.date>=f),'hours');return h?(Math.round(h*10)/10)+' h tento týždeň':''}
+  if(n===4){const s=sum(docsOf('stavba','expenses').filter(e=>e.paid),'amount');return s?eur(s)+' minuté':''}
+  if(n===6){const k=t.slice(0,7),s=sum(docsOf('rozpocet','tx').filter(x=>(x.date||'').slice(0,7)===k&&x.type==='Výdavok'),'amount');return s?eur(s)+' výdavky mesiaca':''}
+  return ''}
 /* ---------- modal ---------- */
 function closeModal(){$('#modal').classList.remove('show');dismissed=true;try{sessionStorage.setItem('tms.dismiss',dstr())}catch(e){}}
 function openModal(html){$('#dlg').innerHTML=html;$('#modal').classList.add('show')}
