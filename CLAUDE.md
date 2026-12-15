@@ -16,3 +16,9 @@ Web súbory (HTML, tms-*) sa upravujú LEN v hlavnom priečinku. V electron/ je 
 - Nikdy nezadávaj heslá ani platobné údaje; používateľ sa prihlasuje sám.
 - Pred inštaláciou musí byť stará appka zatvorená (inštalátor ju ukončí cez taskkill).
 - Verziu zvyšuj len v electron/package.json (build.js ju odovzdá inštalátoru).
+
+## Dizajnový systém 6.0
+- Tokeny (farby, rádiusy, tiene) a komponenty sú v tms-ui.css; menu, horná lišta, paleta príkazov (Ctrl+K), toasty (TMSShell.toast) a dialóg TMSShell.ask sú v tms-shell.js. Moduly 1, 3, 6 majú zoznamy a úvod v tms-mods.js a tms-mod.js, moduly 4 a 5 vlastné stránky.
+- Nové komponenty rob cez tokeny (var(--surf), var(--a), var(--r-m)), nie pevné farby. Text na akcentovej farbe je var(--on-a), akcent ako text var(--a-ink).
+- Mobil @media (max-width:860px): menu je zásuvka, dotykové prvky min. 44 px. Test tests/v6.spec.js prechádza všetky záložky na 390 px.
+- Pravidlo "desktop vzhľad nemeň" platilo do verzie 5.x; vo verzii 6.0 bol vzhľad zámerne prepracovaný.
