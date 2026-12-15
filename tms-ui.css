@@ -230,3 +230,5 @@ input[type=range]{width:100%;accent-color:var(--a)}
 /* hustota a veľkosť písma (Vzhľad a záloha) */
 html[data-scale=s]{zoom:.92}html[data-scale=l]{zoom:1.12}
 html[data-density=compact]{--r-m:10px;--r-l:14px}html[data-density=compact] #view{padding:14px 20px 28px}html[data-density=compact] .card{padding:12px}html[data-density=compact] .item{padding:8px 12px}html[data-density=compact] .kpi{padding:10px 14px}html[data-density=compact] .kpi b{font-size:21px}html[data-density=compact] .dt td{padding:7px 12px}html[data-density=compact] .grid{gap:10px}html[data-density=compact] .kpis{gap:10px;margin-bottom:12px}html[data-density=compact] #side .sbtn,html[data-density=compact] #tabs button{min-height:32px;padding:5px 10px}
+/* mobil: okná ako spodný panel */
+@media (max-width:860px){#modal{align-items:flex-end;padding:0}#modal .dlg{width:100%;max-height:92vh;border-radius:20px 20px 0 0;border-bottom:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);animation:sheetIn .2s var(--ease) both}@keyframes sheetIn{from{transform:translateY(30px);opacity:.6}}#gs{padding:8vh 10px}}
