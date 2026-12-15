@@ -42,13 +42,37 @@ const dayTimeline=H=>{const td=H.today(),a=td+'T00:00:00',b=td+'T23:59:59',it=[]
   it.sort((x,y)=>(x.t||'')<(y.t||'')?-1:(x.t||'')>(y.t||'')?1:0);
   return it.length?'<div class="tlv">'+it.map(x=>'<div class="tle'+(x.done?' done':'')+'"><b>'+(x.t||'celý deň')+'</b><i style="background:'+x.c+'"></i><span>'+H.esc(x.l)+'</span></div>').join('')+'</div>':'<div class="small">Na dnes nič naplánované.</div>'};
 
+const statsView=H=>{
+  const td=H.today(),from=H.addDays(td,-29),daily=H.list('daily').filter(x=>x.date>=from&&x.date<=td),habits=H.list('habits'),health=H.list('health');
+  const avg=(a,k)=>{const v=a.filter(x=>x[k]);return v.length?v.reduce((s,x)=>s+H.num(x[k]),0)/v.length:0};
+  const done30=habits.reduce((s,h)=>s+(h.log||[]).filter(d=>d>=from&&d<=td).length,0),poss=habits.length*30,tr=health.filter(x=>x.kind==='Tréning'&&x.date>=from&&x.date<=td);
+  let h=H.kpis([['Nálada (30 dní)',avg(daily,'mood')?MOODE[Math.round(avg(daily,'mood'))-1]+' '+avg(daily,'mood').toFixed(1):'–',daily.filter(x=>x.mood).length+' záznamov'],['Spánok (30 dní)',avg(daily,'sleep')?avg(daily,'sleep').toFixed(1)+' h':'–','priemer za noc'],['Návyky (30 dní)',poss?Math.round(done30/poss*100)+' %':'–',done30+' splnení z '+poss],['Tréningy (30 dní)',tr.length+'×',tr.reduce((s,x)=>s+H.num(x.mins),0)+' min'],['Záznamy dní',H.list('daily').length,'v denníku celkom']]);
+  /* nálada podľa dňa v týždni */
+  const wd=['Po','Ut','St','Št','Pi','So','Ne'],byW=wd.map(()=>[]);H.list('daily').forEach(x=>{if(x.mood)byW[(new Date(x.date+'T12:00').getDay()+6)%7].push(x.mood)});
+  const wrows=wd.map((l,i)=>[l,byW[i].length?Math.round(byW[i].reduce((a,b)=>a+b,0)/byW[i].length*10)/10:0]);
+  /* návyky: splnenie za 30 dní */
+  const hrows=habits.map(x=>[x.name,Math.round((x.log||[]).filter(d=>d>=from&&d<=td).length/30*100)]).sort((a,b)=>b[1]-a[1]);
+  /* heatmapa 13 týždňov */
+  const st=H.addDays(H.mondayOf(td),-84);let heat='<div class="heat">';for(let i=0;i<91;i++){const d=H.addDays(st,i);if(d>td){heat+='<i style="opacity:0"></i>';continue}const n=habits.filter(x=>(x.log||[]).indexOf(d)>=0).length,p=habits.length?n/habits.length:0;heat+='<i title="'+H.fdate(d)+': '+n+' z '+habits.length+'" style="'+(p?'background:color-mix(in srgb,var(--a) '+Math.round(25+p*75)+'%,transparent)':'')+'"></i>'}heat+='</div>';
+  /* tréningy po mesiacoch */
+  const mo=[];for(let i=5;i>=0;i--){const k=addM(td.slice(0,7),-i);mo.push({l:k.slice(5),a:health.filter(x=>x.kind==='Tréning'&&(x.date||'').slice(0,7)===k).length,b:0})}
+  const sl=H.list('daily').filter(x=>x.sleep).sort((a,b)=>a.date<b.date?-1:1).slice(-21);
+  h+='<div class="grid">'
+   +H.card('Nálada podľa dňa v týždni',wrows.some(r=>r[1])?H.bars(wrows,v=>v?v.toFixed(1)+' / 5':'–'):'<div class="small">Zapíš pár dní a uvidíš, kedy sa máš najlepšie.</div>')
+   +H.card('Návyky: splnenie za 30 dní',hrows.length?H.bars(hrows,v=>v+' %'):'<div class="small">Zatiaľ žiadne návyky.</div>')
+   +'<div class="card wide"><h3>Aktivita návykov (13 týždňov)</h3>'+(habits.length?heat:'<div class="small">Pridaj návyky.</div>')+'</div>'
+   +H.card('Spánok (posledné záznamy)',sl.length>1?H.line(sl.map(x=>H.num(x.sleep)),sl.map(x=>x.date.slice(8)+'.'),{unit:' h',h:130}):'<div class="small">Málo údajov.</div>')
+   +H.card('Tréningy po mesiacoch',H.cols(mo,{la:'tréningy',fmt:v=>v+'×',h:140}))
+   +'</div>';
+  return h};
 window.TMS_MODS={
 /* ================= 1 · SÚKROMNÝ ČAS ================= */
 1:H=>({n:1,ns:'sukromny',name:'Súkromný čas',sql:'sukromny-supabase.sql',a:'#c084fc',b:'#7c3aed',
  ico:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
  defaults:{},settings:[],
- nav:[{g:'',items:['home']},{g:'Dnes',items:['daily','habits','tasks']},{g:'Telo',items:['health']},{g:'Plány',items:['goals','trips','family','lists']},{g:'Archív',items:['notes']}],
- icons:{home:'home',daily:'smile',habits:'repeat',tasks:'check',health:'heart',goals:'target',trips:'plane',family:'gift',lists:'list',notes:'book'},
+ views:{stats:{tab:'Štatistiky',render:statsView}},
+ nav:[{g:'',items:['home','stats']},{g:'Dnes',items:['daily','habits','tasks']},{g:'Telo',items:['health']},{g:'Plány',items:['goals','trips','family','lists']},{g:'Archív',items:['notes']}],
+ icons:{home:'home',stats:'chart',daily:'smile',habits:'repeat',tasks:'check',health:'heart',goals:'target',trips:'plane',family:'gift',lists:'list',notes:'book'},
  sec:{
   daily:{tab:'Denný režim',one:'záznam dňa',sort:d=>d.date||'0',rev:1,filters:[monthF],hint:'Stačí jeden klik na náladu na Prehľade, zvyšok môžeš doplniť neskôr.',
    fields:[T('Dátum','date','date',{def:H.today,req:1}),T('Nálada','mood','mood',{def:()=>4}),T('Energia (1–5)','energy','stars'),T('Spánok (hodiny)','sleep','num'),T('Čo sa dnes podarilo / poznámka','note','long')],
@@ -59,7 +83,7 @@ window.TMS_MODS={
   habits:{tab:'Návyky',one:'návyk',sort:d=>d.name,hint:'Začni jedným malým návykom, napr. 10 minút čítania.',
    fields:[T('Návyk (napr. beh, čítanie)','name','text',{req:1}),T('Pripomenúť o (ak ešte nesplnený)','remind','time'),T('Poznámka','note','long')],
    row:(d,H)=>{const done=(d.log||[]).indexOf(H.today())>=0,st=H.streak(d.log),last=[];for(let i=13;i>=0;i--)last.push((d.log||[]).indexOf(H.addDays(H.today(),-i))>=0);
-     return{t:d.name,s:'séria '+st+(st===1?' deň':st>=2&&st<=4?' dni':' dní')+' · spolu '+(d.log||[]).length+'×'+(d.remind?' · pripomienka '+d.remind:''),html:'<div style="display:flex;gap:3px;margin-top:7px">'+last.map(x=>'<i style="width:14px;height:14px;border-radius:5px;background:'+(x?'var(--a)':'rgba(var(--w),.12)')+'"></i>').join('')+'</div>',act:done?'✓ Dnes splnené':'Splnil som dnes',actOn:!done}},
+     return{t:d.name,s:'séria '+st+(st===1?' deň':st>=2&&st<=4?' dni':' dní')+' · spolu '+(d.log||[]).length+'× · 30 dní: '+Math.round((d.log||[]).filter(x=>x>=H.addDays(H.today(),-29)).length/30*100)+' %'+(d.remind?' · pripomienka '+d.remind:''),html:'<div style="display:flex;gap:3px;margin-top:7px">'+last.map(x=>'<i style="width:14px;height:14px;border-radius:5px;background:'+(x?'var(--a)':'rgba(var(--w),.12)')+'"></i>').join('')+'</div>',act:done?'✓ Dnes splnené':'Splnil som dnes',actOn:!done}},
    onAct:(d,H,D)=>{const t=H.today(),l=(d.log||[]).slice(),i=l.indexOf(t);if(i>=0)l.splice(i,1);else l.push(t);D.put('habits',Object.assign({},d,{log:l}))}},
   tasks:tasksSec(),
   health:{tab:'Zdravie a šport',one:'záznam',sort:d=>d.date||'0',rev:1,filters:[selF('kind','Všetky druhy'),monthF],

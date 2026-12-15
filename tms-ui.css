@@ -94,7 +94,7 @@ kbd,.kbd{font:600 10.5px var(--font);background:rgba(var(--w),.1);border-radius:
 .pb.red i{background:var(--red)}.pb.amb i{background:var(--amb)}
 .lamp{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:currentColor}.g{color:var(--grn)}.o{color:var(--amb)}.r{color:var(--red)}
 .bars{display:flex;flex-direction:column;gap:9px}.bars .br{display:grid;grid-template-columns:minmax(0,120px) minmax(40px,1fr) auto;gap:10px;align-items:center;font-size:13px}.bars .br span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .br span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
-.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font-size:10.5px}
+.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font-size:17px}
 /* ---------- zoznamy, tabuľky ---------- */
 .list{display:flex;flex-direction:column;gap:8px}
 .item{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:var(--r-m);background:var(--surf);border:1px solid var(--line);cursor:pointer;transition:border-color var(--t),background var(--t);animation:rise .25s var(--ease) both;animation-delay:calc(var(--k,0)*20ms)}
@@ -184,7 +184,7 @@ input[type=range]{width:100%;accent-color:var(--a)}
 .pixleg{display:flex;gap:14px;margin-top:10px;font-size:13px;color:var(--muted);flex-wrap:wrap}.pixleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
 .tlv{display:flex;flex-direction:column}.tle{display:grid;grid-template-columns:54px 12px 1fr;gap:10px;align-items:center;padding:7px 0;font-size:13.5px;border-bottom:1px dashed var(--line)}.tle:last-child{border:0}
 .tle b{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.tle i{width:10px;height:10px;border-radius:50%}.tle.done span{text-decoration:line-through;opacity:.55}
-.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);gap:3px;overflow-x:auto}.heat i{width:14px;height:14px;border-radius:3px;background:rgba(var(--w),.09)}.heat i.on{background:var(--a)}
+.heat{display:grid;grid-auto-columns:14px;justify-content:start;grid-auto-flow:column;grid-template-rows:repeat(7,14px);gap:3px;overflow-x:auto}.heat i{width:14px;height:14px;border-radius:3px;background:rgba(var(--w),.09)}.heat i.on{background:var(--a)}
 /* ---------- mobil: menu ako zásuvka, dotykové prvky min. 44 px ---------- */
 @media (max-width:860px){
   :root{--navw:0px}
