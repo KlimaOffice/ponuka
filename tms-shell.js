@@ -12,6 +12,7 @@ function applyPrefs(){const d=document.documentElement;d.dataset.density=LS.getI
 function applyTheme(){applyPrefs();let t=LS.getItem('tms.theme')||'dark';if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f5f6f8':'#0b0c10'}
 function applyAccent(){const r=document.documentElement.style,ac=LS.getItem('tms.accent')||'';if(ac&&ac.indexOf('|')>0){const p=ac.split('|');r.setProperty('--a',p[0]);r.setProperty('--b',p[1])}else if(Shell.cur){r.setProperty('--a',Shell.cur.a);r.setProperty('--b',Shell.cur.b)}}
 applyTheme();
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((LS.getItem('tms.theme')||'dark')==='auto')applyTheme()})}catch(e){}
 Shell.applyTheme=applyTheme;Shell.applyAccent=applyAccent;
 /* ---------- zostavenie stránky ---------- */
 Shell.build=function(o){
@@ -41,8 +42,11 @@ Shell.build=function(o){
   mo.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.defaultPrevented&&e.target.id!=='askv'&&((e.ctrlKey||e.metaKey)||(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&e.target.type!=='file'))&&e.target.tagName!=='BUTTON'){const p=mo.querySelector('#msave');if(p){e.preventDefault();p.click();return}}
 if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea,button:not([disabled])')).filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
   $('#view').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.tagName!=='BUTTON'){e.preventDefault();e.target.click()}});
+  setTimeout(backupNudge,2500);
   initFx();
 };
+/* raz za 14 dní pripomenie zálohu dát (len ak nejaké dáta existujú) */
+function backupNudge(){try{const last=+LS.getItem('tms.lastBackup')||0,has=['sukromny','elsys','stavba','rozpocet'].some(n=>(LS.getItem(n+'.docs')||'[]').length>20),sn=+LS.getItem('tms.nudged')||0;if(!has||Date.now()-last<14*864e5||Date.now()-sn<3*864e5)return;LS.setItem('tms.nudged',String(Date.now()));Shell.toast(last?'Poslednú zálohu dát si robil pred '+Math.round((Date.now()-last)/864e5)+' dňami.':'Zatiaľ si nerobil zálohu dát.',{ms:9000,action:{label:'Zálohovať',run:Shell.backup}})}catch(e){}}
 function modUrl(k){const m=MODS[k];return(k===2?(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html'):m.page)+'?hub=1'}
 function goMod(k){try{sessionStorage.setItem('tms.arrive',String(k))}catch(x){}location.href=modUrl(k)}
 function toggleNav(){const d=document.documentElement;if(d.dataset.nav==='min'){delete d.dataset.nav;LS.setItem('tms.nav','full')}else{d.dataset.nav='min';LS.setItem('tms.nav','min')}const s=$('#bcol span');if(s)s.textContent=d.dataset.nav==='min'?'Rozbaliť menu':'Zbaliť menu'}
@@ -52,8 +56,8 @@ function modSwitch(){
   m.style.left=Math.max(8,Math.min(b.left,innerWidth-268))+'px';m.style.top=(b.bottom+6)+'px';m.classList.toggle('show');
   m.onclick=e=>{const x=e.target.closest('button');if(x)goMod(+x.dataset.k)};
 }
-Shell.toast=function(msg,o){o=o||{};const c=$('#toasts');if(!c)return;const t=document.createElement('div');t.className='toast'+(o.err?' err':'');t.innerHTML='<span>'+esc(msg)+'</span>'+(o.undo?'<button type="button">Späť</button>':'');
-  if(o.undo)t.querySelector('button').onclick=()=>{o.undo();t.remove()};c.appendChild(t);while(c.children.length>3)c.firstChild.remove();
+Shell.toast=function(msg,o){o=o||{};const c=$('#toasts');if(!c)return;const t=document.createElement('div');t.className='toast'+(o.err?' err':'');t.innerHTML='<span>'+esc(msg)+'</span>'+((o.undo||o.action)?'<button type="button">'+esc(o.action?o.action.label:'Späť')+'</button>':'');
+  if(o.undo||o.action)t.querySelector('button').onclick=()=>{(o.action?o.action.run:o.undo)();t.remove()};c.appendChild(t);while(c.children.length>3)c.firstChild.remove();
   setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),200)},o.ms||2600)};
 /* malý dialóg s jedným poľom (náhrada za prompt): Shell.ask({title,label,value,type,ok},hodnota=>…) */
 Shell.ask=function(o,cb){
@@ -135,7 +139,7 @@ function uiModal(){
   $('#bk').onclick=Shell.backup;$('#rs').onclick=()=>$('#rsf').click();$('#rsf').onchange=e=>Shell.restore(e.target.files[0]);
 }
 const PREF=['tms.','stavba.','sukromny.','elsys.','rozpocet.','klimaoffice'];
-Shell.backup=function(){const o={app:'tms',v:1,at:new Date().toISOString(),data:{}};for(let i=0;i<LS.length;i++){const k=LS.key(i);if(PREF.some(p=>k.indexOf(p)===0)&&!/\.sess$|\.cal\.sess$|^tms\.dismiss/.test(k))o.data[k]=LS.getItem(k)}
+Shell.backup=function(){try{LS.setItem('tms.lastBackup',String(Date.now()))}catch(e){}const o={app:'tms',v:1,at:new Date().toISOString(),data:{}};for(let i=0;i<LS.length;i++){const k=LS.key(i);if(PREF.some(p=>k.indexOf(p)===0)&&!/\.sess$|\.cal\.sess$|^tms\.dismiss/.test(k))o.data[k]=LS.getItem(k)}
   const b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tms-zaloha-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
 Shell.restore=async function(f){if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='tms'||!o.data)throw 0;const n=Object.keys(o.data).length;if(!confirm('Obnoviť '+n+' položiek zo zálohy? Existujúce údaje s rovnakým kľúčom sa prepíšu.'))return;Object.keys(o.data).forEach(k=>LS.setItem(k,o.data[k]));alert('Obnovené. Stránka sa načíta znova.');location.reload()}catch(e){alert('Súbor nie je platná záloha.')}};
 /* ---------- globálne hľadanie ---------- */

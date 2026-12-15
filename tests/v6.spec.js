@@ -290,6 +290,20 @@ test('6.0: stavba - etapy ako tabula, presun do Hotove', async () => {
   await b.close();
 });
 
+test('6.0: pripomienka zalohy po 14 dnoch ponukne stiahnutie zalohy', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'elsys.html', {}, errors);
+  await r.page.evaluate(() => { localStorage.setItem('tms.lastBackup', String(Date.now() - 20 * 864e5)); localStorage.removeItem('tms.nudged'); });
+  await r.page.reload();
+  await expect(r.page.locator('.toast')).toContainText('zálohu', { timeout: 6000 });
+  const [dl] = await Promise.all([r.page.waitForEvent('download'), r.page.click('.toast button')]);
+  expect(dl.suggestedFilename()).toMatch(/^tms-zaloha-/);
+  const last = await r.page.evaluate(() => Date.now() - (+localStorage.getItem('tms.lastBackup')));
+  expect(last).toBeLessThan(10000);
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: Enter v poli formulara uklada, Ctrl+Enter v poznamke tiez', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'elsys.html', {}, errors);

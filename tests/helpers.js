@@ -58,6 +58,7 @@ async function open(browser, page, options = {}, errors = []) {
     if (localStorage.getItem('test.seeded')) return;
     for (const k in data) localStorage.setItem(k, JSON.stringify(data[k]));
     localStorage.setItem('tms.fx', 'off');
+    localStorage.setItem('tms.lastBackup', String(Date.now()));
     localStorage.setItem('test.seeded', '1');
     sessionStorage.setItem('tms.dismiss', today);
   }, [seed(), day(0)]);
