@@ -98,6 +98,28 @@ test('6.0: kalendar - zmena dlzky udalosti tahanim a mini-mesiac', async () => {
   await b.close();
 });
 
+test('6.0: zmazanie sa da vratit tlacidlom Spat (modul aj kalendar)', async () => {
+  const b = await chromium.launch(), errors = [];
+  let r = await open(b, 'elsys.html', {}, errors);
+  await goTab(r.page, 'expenses');
+  await r.page.click('.item');
+  await r.page.click('#mdel');
+  await expect(r.page.locator('.toast button')).toBeVisible();
+  await expect(r.page.locator('.item')).toHaveCount(0);
+  await r.page.click('.toast button');
+  await expect(r.page.locator('.item')).toHaveCount(1);
+  await r.context.close();
+  r = await open(b, 'calendar.html', {}, errors);
+  await goTab(r.page, 'agenda');
+  await r.page.locator('.ar', { hasText: 'Zubár' }).click();
+  await r.page.click('#mdel');
+  await expect(r.page.locator('.ar', { hasText: 'Zubár' })).toHaveCount(0);
+  await r.page.click('.toast button');
+  await expect(r.page.locator('.ar', { hasText: 'Zubár' })).toHaveCount(1);
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: prazdny modul ukaze kartu Zaciname a nema chyby', async () => {
   const { url } = require('./helpers');
   const b = await chromium.launch(), errors = [];

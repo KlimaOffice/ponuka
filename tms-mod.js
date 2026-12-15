@@ -148,7 +148,7 @@ function edit(col,d){
     if(S.before)S.before(o);
     removed.forEach(f=>f.path&&D.removeFile(f.path));D.put(col,o);closeM();TMSShell.toast(isNew?'Pridané':'Uložené');
   };
-  if(!isNew)$('#mdel').onclick=()=>{if(!confirm('Naozaj zmazať?'))return;(d.files||[]).forEach(f=>f.path&&D.removeFile(f.path));D.del(col,d.id);closeM();TMSShell.toast('Zmazané')};
+  if(!isNew)$('#mdel').onclick=()=>{if(!confirm('Naozaj zmazať?'))return;{const fl=(d.files||[]).slice(),dd=Object.assign({},d);D.del(col,d.id);let undone=false;setTimeout(()=>{if(!undone)fl.forEach(f=>f.path&&D.removeFile(f.path))},8000);window.__undo=()=>{undone=true;D.put(col,dd)};TMSShell.toast('Zmazané',{ms:7000,undo:window.__undo})}closeM()};
 }
 /* ---------- nastavenia ---------- */
 function settings(){

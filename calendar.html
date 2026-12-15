@@ -350,7 +350,7 @@ function edit(e,start){
     if(isNew)TMS.events.add(f);else{f.done=$('#fd').checked;TMS.events.update(e.id,f)}
     closeM();TMSShell.toast(isNew?'Udalosť pridaná':'Udalosť uložená');
   };
-  if(!isNew)$('#mdel').onclick=()=>{if(!confirm(repOf(e)?'Zmazať celú sériu „'+e.title+'“?':'Zmazať udalosť „'+e.title+'“?'))return;TMS.events.remove(e.id);closeM();TMSShell.toast('Udalosť zmazaná')};
+  if(!isNew)$('#mdel').onclick=()=>{if(!confirm(repOf(e)?'Zmazať celú sériu „'+e.title+'“?':'Zmazať udalosť „'+e.title+'“?'))return;TMS.events.remove(e.id);closeM();TMSShell.toast('Udalosť zmazaná',{ms:7000,undo:()=>TMS.events.update(e.id,{deleted:false})})};
 }
 /* ---------- nastavenia + Supabase ---------- */
 function settings(){
