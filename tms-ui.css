@@ -77,13 +77,13 @@ kbd,.kbd{font:600 10.5px var(--font);background:rgba(var(--w),.1);border-radius:
 .card.wide{grid-column:span 2}
 .big{font-size:30px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}.small{font-size:12.5px;color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-bottom:16px}
-.kpi{background:var(--surf);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px;position:relative;overflow:hidden;box-shadow:var(--sh1);animation:rise .3s var(--ease) both;animation-delay:calc(var(--k,0)*30ms)}
+.kpi{background:var(--surf);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px;position:relative;overflow:hidden;box-shadow:var(--sh1);}
 .kpi small{display:block;font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.02em}
 .kpi b{display:block;font-size:24px;letter-spacing:-.025em;margin:5px 0 3px;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi span{font-size:12px;color:var(--muted)}.kpi.up b{color:var(--grn)}.kpi.down b{color:var(--red)}.kpi.warn b{color:var(--amb)}
 .kpi::after{content:"";position:absolute;left:16px;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--a)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
-.grid>.card{animation:rise .3s var(--ease) both;animation-delay:calc(var(--k,0)*30ms)}
+#view.anim .kpi,#view.anim .grid>.card{animation:rise .28s var(--ease) both;animation-delay:calc(var(--k,0)*30ms)}
 .sec-h{display:flex;align-items:center;gap:10px;margin:20px 0 10px}.sec-h h2{margin:0}.sec-h .sp{flex:1}
 .row{display:flex;gap:12px;align-items:center}.row .grow{flex:1;min-width:0}
 .hr{height:1px;background:var(--line);margin:14px 0}
@@ -99,7 +99,8 @@ kbd,.kbd{font:600 10.5px var(--font);background:rgba(var(--w),.1);border-radius:
 .chart{width:100%;max-width:720px;height:auto;display:block}.chart text{fill:var(--muted);font-size:15px}
 /* ---------- zoznamy, tabuľky ---------- */
 .list{display:flex;flex-direction:column;gap:8px}
-.item{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:var(--r-m);background:var(--surf);border:1px solid var(--line);cursor:pointer;transition:border-color var(--t),background var(--t);animation:rise .25s var(--ease) both;animation-delay:calc(var(--k,0)*20ms)}
+.item{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:var(--r-m);background:var(--surf);border:1px solid var(--line);cursor:pointer;transition:border-color var(--t),background var(--t)}
+#view.anim .item{animation:rise .25s var(--ease) both;animation-delay:calc(var(--k,0)*20ms)}
 .item:hover{border-color:var(--line2);background:var(--surf2)}.item .t{font-weight:600;font-size:14px}.item .s{font-size:12.5px;color:var(--muted);margin-top:2px}
 .badge{font-size:11.5px;padding:2px 9px;border-radius:99px;background:rgba(var(--w),.1);font-weight:600;white-space:nowrap;color:var(--ink)}
 .badge.g{background:rgba(34,197,94,.16);color:#4ade80}.badge.o{background:rgba(251,191,36,.16);color:#fbbf24}.badge.r{background:rgba(244,63,94,.16);color:#fb7185}.badge.b{background:rgba(56,189,248,.16);color:#38bdf8}
