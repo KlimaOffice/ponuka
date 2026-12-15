@@ -1,5 +1,5 @@
 ﻿const { chromium } = require('@playwright/test'); const { open } = require('./helpers');
-let seed=42424;const rnd=n=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed%n};
+let seed=7777;const rnd=n=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed%n};
 (async()=>{const b=await chromium.launch();
 for(const pg of ['sukromny','elsys','stavba','rozpocet','calendar']){
  for(const mob of [false,true]){
@@ -23,5 +23,6 @@ for(const pg of ['sukromny','elsys','stavba','rozpocet','calendar']){
   console.log(pg,mob?'mobil':'desktop','akcie',acts,'chyby:',errs.length?errs.slice(0,3):'ziadne');await context.close()}
 }
 await b.close()})()
+
 
 

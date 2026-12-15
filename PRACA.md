@@ -1,47 +1,53 @@
 # Redizajn 6.0 (radikálny)
 
-**ŠTART: 2026-12-15 09:32:50** · koniec: (doplní sa na konci)
-**Záloha pred prácou:** `E:\TMS-zaloha3` · git v `E:\TMS\TMS` (commit po každom kroku, návrat cez `git log` a `git checkout <commit> -- súbor`).
-**Klima Office (`klima-office.html`):** nezmenený.
-**Testy:** `npx playwright test` (vrátane `tests\v6.spec.js`, `dizajn.spec.js`, `elsys-casovac.spec.js`).
-**Screenshoty:** `screenshots\` (desktop aj mobil 390 px, všetky záložky všetkých modulov, vzorové dáta).
+**ŠTART: 2026-12-15 09:32:50 · KONIEC: 2026-12-15 14:31:31** (trvanie viac ako 3 hodiny)
+**Inštalátor:** `dist\TMS-Setup-6.0.0.exe` (zbudovaný, nespustený).
+**Záloha pred prácou:** `E:\TMS-zaloha3` · git v `E:\TMS\TMS` (commit po každom kroku, návrat: `git log`, potom `git checkout <commit> -- <súbor>`).
+**Klima Office (`klima-office.html`):** nezmenený (overené cez `git diff`).
+**Testy:** 76 z 76 (opakovane 2× až 3×) + 20 z 20 testov zostavenej appky; náhodné klikanie (3 rôzne semienka) bez chyby v konzole. Jeden test zostavenej appky raz zlyhal pri prvom studenom štarte a pri opakovaní prešiel.
+**Screenshoty:** `screenshots\` (každá záložka každého modulu na počítači aj na mobile 390 px, svetlý režim, hub, paleta príkazov, okno, zbalené menu, zásuvka menu). Robené na vzorových dátach.
+**Pomocné skripty (len na vývoj):** `tests\screens.js` (screenshoty), `tests\shot.js`, `tests\monkey.js` (náhodné klikanie, hľadá chyby v konzole).
 
-## Nový dizajnový systém (tms-ui.css, tms-shell.js)
-- Prepísaný `tms-ui.css`: tokeny (farby, typografia, rádiusy, tiene, čas prechodov), tmavý aj svetlý režim, voliteľný akcent, plynulé prechody do 200 ms.
-- **Ľavé menu** s ikonami, zbaliteľné na lištu (Ctrl+B), na mobile zásuvka. **Prepínač modulov** (klik na názov modulu hore vľavo, Alt+1…6).
-- **Horná lišta:** drobečková navigácia, hľadanie, prepínač režimu, nápoveda skratiek, tlačidlo Pridať.
-- **Command palette (Ctrl+K alebo /):** príkazy (prejsť na záložku, pridať záznam pre každú sekciu, otvoriť modul, režim, zbaliť menu, nastavenia, záloha) + hľadanie vo všetkých záznamoch. `>` = len príkazy.
-- **Toasty** (uložené, pridané, zmazané s tlačidlom **Späť**), **skeleton** pri načítaní, prázdne stavy s ikonou, karta **Začíname** v prázdnych moduloch, dialóg `Shell.ask` namiesto `prompt`.
-- Komponenty: KPI karty, tabuľky s triedením (`.dt`), tabuľkový režim zoznamov, `Posledné aktivity` na úvode.
-- **Vzhľad a záloha:** režim, akcent, hustota (pohodlná/kompaktná), veľkosť písma (3 stupne).
-- **Prístupnosť:** fokus viditeľný, položky zoznamov ovládateľné klávesnicou (Tab, Enter), fokus v oknách a návrat, preskočiť na obsah, kontrast, `prefers-reduced-motion`.
-- **Mobil 390 px:** menu ako zásuvka, dotykové prvky min. 44 px, test, že žiadna záložka nepreteká.
-- Hub: rovnaký plochý vzhľad, na kartách krátky stav modulu (napr. „3.3 h tento týždeň“).
+## Nový dizajnový systém (`tms-ui.css`, `tms-shell.js`, `tms-mod.js`)
+- **Prepísaný `tms-ui.css`:** tokeny (farby, typografia, rádiusy, tiene, čas prechodov), tmavý aj svetlý režim, voliteľný akcent, prechody do 200 ms, bez 3D naklápania.
+- **Menu:** ľavý panel s ikonami, zbaliteľný na lištu (Ctrl+B), na mobile zásuvka. Počty v menu (otvorené úlohy, nesplnené návyky, aktívne projekty, prekročené obálky). **Prepínač modulov** (klik na názov modulu hore vľavo, Alt+1…6).
+- **Horná lišta:** drobečková navigácia, hľadanie, prepínač režimu, nápoveda skratiek, tlačidlo Pridať, na mobile aj stav synchronizácie.
+- **Command palette (Ctrl+K alebo /):** príkazy (prejsť na záložku, Pridať pre každú sekciu, otvoriť modul, režim, zbaliť menu, nastavenia, záloha, import a export kalendára) a hľadanie vo všetkých záznamoch. `>` = len príkazy.
+- **Toasty** (uložené, pridané, zmazané s tlačidlom **Späť**), **skeleton**, prázdne stavy s ikonou, karta **Začíname** v prázdnych moduloch, dialóg `Shell.ask` namiesto `prompt`, **Posledné aktivity** na úvode, **pripomienka zálohy** raz za 14 dní.
+- **Komponenty:** KPI karty, tabuľky s triedením (`.dt`), tabuľkový režim zoznamov, kanban tabule, mobil: okná ako spodný panel.
+- **Vzhľad a záloha:** režim (aj podľa systému), akcent, hustota (pohodlná/kompaktná), veľkosť písma (3 stupne). Tlačový štýl (tlačí sa len obsah).
+- **Skratky:** Ctrl+K, /, N, Shift+D, 1–9, Alt+1–6, Ctrl+B, ?, Enter v poli formulára uloží, Ctrl+Enter v poznámke.
+- **Prístupnosť:** viditeľný fokus, položky zoznamov a kariet ovládateľné klávesnicou (Tab, Enter, medzerník), fokus v oknách a jeho návrat, preskočiť na obsah, `aria-current`, kontrast overený výpočtom (≥ 4,5:1, akcent ako text v svetlom režime stmavený), `prefers-reduced-motion`.
+- **Mobil 390 px:** menu ako zásuvka, dotykové prvky min. 44 px (test), žiadna záložka nepreteká (test prechádza všetky záložky všetkých modulov).
+- **Hub:** nová **mriežka modulov** (launcher) ako predvolené zobrazenie na počítači, karusel ostal voliteľný (tlačidlo v hlavičke) a je predvolený na dotyku. Na kartách krátky stav modulu.
+- **Výkon:** hromadné importy bez prekresľovania po každom zázname (400 transakcií: 13 s → 0,3 s).
 
-## 1 · Súkromný čas
-Štatistiky (nálada podľa dňa, návyky 30 dní, heatmapa 13 týždňov, spánok, tréningy), týždenná mriežka návykov (klik = splnené), denník na úvode, nálada v pixeloch, časová os dňa, štítky a pripnutie poznámok.
+## 1 · Súkromný čas (Notion, Day One, Daylio)
+Štatistiky (nálada podľa dňa, **čo ti mení náladu podľa aktivít**, návyky za 30 dní, heatmapa 13 týždňov, spánok, tréningy), týždenná mriežka návykov (klik = splnené), denník na úvode, nálada v pixeloch, časová os dňa (kalendár, návyky, úlohy), aktivity pri dennom zázname, štítky a pripnutie poznámok, úlohy ako kanban tabuľa.
 
-## 3 · Práca ElsysPro
-Časovač (aj čip bežiaceho času v hornej lište vo všetkých záložkách), týždenný výkaz s úpravou hodín priamo v bunke, reporty podľa projektu/klienta/dňa s CSV exportom, prehľad klientov, sadzba projektu, fakturovateľné hodiny.
+## 3 · Práca ElsysPro (Toggl, Clockify, Harvest)
+Časovač (čip bežiaceho času v hornej lište vo všetkých záložkách), týždenný výkaz s úpravou hodín priamo v bunke, reporty podľa projektu/klienta/dňa, fond pracovnej doby (pracovné dni × 8 h, bez sviatkov), **export CSV**, **podklad na faktúru** (HTML na tlač), prehľad klientov, sadzba projektu, fakturovateľné hodiny, farby projektov, úlohy ako kanban tabuľa.
 
-## 4 · Stavba novodomu
-Plán vs. skutočnosť po kategóriách (plán sa ukladá do nastavení: `catBudget`), čerpanie rozpočtu v čase, prehľad dodávateľov, zápis vyrovnania s partnerkou (`settlements` v tabuľke `docs`), KPI a posledné aktivity.
+## 4 · Stavba novodomu (Buildertrend, Procore, Houzz Pro)
+Plán vs. skutočnosť po kategóriách (plán sa ukladá do nastavení: `catBudget`), čerpanie rozpočtu v čase, prehľad dodávateľov, **zápis vyrovnania s partnerkou** (kto komu poslal; dlh sa zníži; druh `settlements` v tabuľke `docs`), etapy ako tabuľa (ťahanie), rýchly výdavok na úvode, KPI a posledné aktivity.
 
-## 5 · Kalendár
-Mini-mesiac v menu, zmena dĺžky udalosti ťahaním, vytvorenie udalosti ťahaním v týždni/dni, plochý vzhľad, Späť po zmazaní, KPI v prehľade týždňa, chips modulov na mobile v jednom riadku.
+## 5 · Kalendár (Google Calendar, Fantastical, Notion Calendar)
+Mini-mesiac v menu, zmena dĺžky udalosti ťahaním, vytvorenie udalosti ťahaním v týždni/dni, **živý náhľad rýchleho pridania** („zajtra 14:00 Obhliadka“), **import a export .ics** (Google, Outlook, Apple; opakovanie DAILY/WEEKLY/MONTHLY/YEARLY), Späť po zmazaní, KPI v prehľade týždňa.
 
-## 6 · Rozpočet
-Presun peňazí medzi obálkami, príspevok na cieľ sporenia, najbližšie platby, trend bilancie, KPI.
+## 6 · Rozpočet (YNAB, Monarch, Wallet)
+Presun peňazí medzi obálkami, príspevok na cieľ sporenia, najbližšie platby (30 dní), **import výpisu z banky (CSV)** s odhadom kategórie a preskočením duplicít, trend bilancie, KPI a súhrn obálok.
 
 ## Čo ostáva
-- Mobilný kalendár nemá ťahanie (len dotyk na klik).
-- Elsys: fakturačný podklad v PDF; Rozpočet: účty a čistý majetok.
-- Webovú verziu treba nahrať znova (všetky `*.html` okrem `klima-office.html`, `tms-*.js`, `tms-ui.css`).
-- Skutočnú synchronizáciu so Supabase a Windows pripomienky som neskúšal.
+- Mobilný kalendár nemá ťahanie (len dotyk na klik); dotyková zmena dĺžky udalosti chýba.
+- Rozpočet: účty a čistý majetok (Monarch), pravidlá kategorizácie si nastaviť nedá (je vstavaný odhad).
+- Elsys: fond pracovnej doby nepočíta sviatky a dovolenku; fakturačný podklad nie je PDF (otvor HTML a vytlač).
+- Zoznamy s tisíckami záznamov sa vykresľujú naraz (4000 záznamov ≈ 0,6 s), stránkovanie nie je.
+- Webovú verziu (GitHub Pages) treba nahrať znova: všetky `*.html` okrem `klima-office.html`, `tms-*.js`, `tms-ui.css`.
+- Skutočnú synchronizáciu so Supabase a Windows pripomienky som neskúšal. V Electron appke som overil len balík testami (`tests\app.spec.js`), inštalátor nespúšťal.
 
 ## SQL pre Supabase
-**Netreba spúšťať žiadne nové SQL.** Nové údaje (štítky, sadzba projektu, plán po kategóriách, vyrovnania) sa ukladajú ako JSON do existujúcej tabuľky `docs`.
-Ak si ešte nespustil `sql\kalendar-update-4.sql` v projekte kalendára, sprav to:
+**Netreba spúšťať žiadne nové SQL.** Nové údaje (štítky, aktivity, sadzba projektu, plán po kategóriách, vyrovnania) sa ukladajú ako JSON do existujúcej tabuľky `docs`.
+Ak si ešte nespustil `sql\kalendar-update-4.sql` v projekte kalendára, sprav to (inak sa neuložia udalosti z Rozpočtu):
 
 ```sql
 alter table public.events drop constraint if exists events_module_check;
@@ -49,6 +55,7 @@ alter table public.events add constraint events_module_check check (module betwe
 ```
 
 ---
+
 # Redizajn modulov 1, 3, 4, 5, 6 (verzia 5.0.0, 15. 12. 2026)
 
 **Inštalátor:** `dist\TMS-Setup-5.0.0.exe` (zbudovaný, nespustený).
