@@ -248,7 +248,7 @@ $('#view').addEventListener('submit',e=>{
   const mod=+$('#qm').value;localStorage.setItem('tms.cal.lastMod',mod);
   const st=new Date(TMS.dstr(p.date)+'T'+(p.time||'00:00')+':00'),en=p.time?new Date(+st+3600000):new Date(TMS.dstr(p.date)+'T23:59:00');
   $('#qt').value='';cur=sod(p.date);
-  TMS.events.add({title:p.title,module:mod,all_day:!p.time,starts_at:st.toISOString(),ends_at:en.toISOString()});
+  TMS.events.add({title:p.title,module:mod,all_day:!p.time,starts_at:st.toISOString(),ends_at:en.toISOString()});TMSShell.toast('Udalosť pridaná: '+p.title);
   $('#qt').focus();
 });
 $('#view').addEventListener('click',e=>{
@@ -319,9 +319,9 @@ function edit(e,start){
     const f={title:t,module:+$('#fm').value,all_day:a,starts_at:st.toISOString(),ends_at:(en<st?new Date(+st+3600000):en).toISOString(),place:$('#fp').value.trim(),notes:$('#fn').value.trim(),remind_min:$('#fr').value===''?null:+$('#fr').value};
     if($('#frep')){const k=$('#frep').value;f.source_id=k?'rep:'+k+(($('#frepu').value)?':'+$('#frepu').value:''):null}
     if(isNew)TMS.events.add(f);else{f.done=$('#fd').checked;TMS.events.update(e.id,f)}
-    closeM();
+    closeM();TMSShell.toast(isNew?'Udalosť pridaná':'Udalosť uložená');
   };
-  if(!isNew)$('#mdel').onclick=()=>{if(!confirm(repOf(e)?'Zmazať celú sériu „'+e.title+'“?':'Zmazať udalosť „'+e.title+'“?'))return;TMS.events.remove(e.id);closeM()};
+  if(!isNew)$('#mdel').onclick=()=>{if(!confirm(repOf(e)?'Zmazať celú sériu „'+e.title+'“?':'Zmazať udalosť „'+e.title+'“?'))return;TMS.events.remove(e.id);closeM();TMSShell.toast('Udalosť zmazaná')};
 }
 /* ---------- nastavenia + Supabase ---------- */
 function settings(){

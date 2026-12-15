@@ -367,9 +367,9 @@ function edit(col,d){
     if(col==='tasks'&&o.progress>=100)o.done=true;else if(col==='tasks')o.done=false;
     if(col==='stages'&&o.progress>=100)o.status='Hotové';
     removed.forEach(f=>f.path&&D.removeFile(f.path));
-    D.put(col,o);closeM();
+    D.put(col,o);closeM();TMSShell.toast(isNew?'Pridané':'Uložené');
   };
-  if(!isNew)$('#mdel').onclick=()=>{if(!confirm('Naozaj zmazať?'))return;(d.files||[]).forEach(f=>f.path&&D.removeFile(f.path));D.del(col,d.id);closeM()};
+  if(!isNew)$('#mdel').onclick=()=>{if(!confirm('Naozaj zmazať?'))return;(d.files||[]).forEach(f=>f.path&&D.removeFile(f.path));D.del(col,d.id);TMSShell.toast('Zmazané');closeM()};
 }
 /* ---------- nastavenia + Supabase ---------- */
 function settings(){
