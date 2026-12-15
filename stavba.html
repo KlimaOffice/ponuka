@@ -158,12 +158,19 @@ function listView(col){
   const find=every.length?sel+TMSShell.find('stavba.'+col):'';
   let h='<div class="toolbar"><button class="btn" id="addb">+ Pridať '+S.one+'</button>';
   if(col==='stages'&&!every.length)h+='<button class="btn ghost" id="seed">Vložiť štandardné etapy stavby</button>';
+  const sbm=col==='stages'&&every.length&&localStorage.getItem('stavba.mode.stages')==='board';
+  if(col==='stages'&&every.length)h+='<button class="btn ghost" id="stgmode">'+(sbm?'Zobraziť ako zoznam':'Zobraziť ako tabuľu')+'</button>';
   if(col==='expenses')h+=(every.length?'<button class="btn ghost" id="csv">Exportovať do CSV</button>':'')+'</div>'+expQuick()+budgetHtml()+catPlanHtml()+splitHtml()+forecastHtml()+(find?'<div class="toolbar">'+find+'</div>':'');
   else h+=find+'</div>';
   if(col==='stages'&&every.length)h+=stageBars();
   if(col==='expenses'&&all.length)h+='<div class="sumline">'+(active?'Vybrané':'Spolu')+': '+all.length+' · '+expSum(all)+'</div>';
+  if(sbm&&all.length)return h+stagesBoard(all)+'<div class="tnone">Hľadaniu nič nezodpovedá.</div>';
   h+=all.length?'<div class="list">'+all.map(d=>itemHtml(col,d)).join('')+'</div><div class="tnone">Hľadaniu nič nezodpovedá.</div>':'<div class="empty">'+(every.length?'Vybranému filtru nič nezodpovedá.':'Zatiaľ tu nič nie je.<br>Použi tlačidlo Pridať hore.'+(S.hint?'<br><small>'+S.hint+'</small>':''))+'</div>';
   return h;
+}
+/* etapy ako tabuľa (Plánované / Prebieha / Hotové), karty sa dajú ťahať medzi stĺpcami */
+function stagesBoard(all){
+  return '<div class="board" style="grid-template-columns:repeat(3,minmax(240px,1fr))">'+STG.map(c=>{const it=all.filter(d=>(d.status||STG[0])===c);return '<div class="kcol" data-col="'+esc(c)+'"><h4><span>'+esc(c)+'</span><span>'+it.length+'</span></h4>'+it.map(d=>{const r=SEC.stages.row(d);return '<div class="kc" draggable="true" data-id="'+esc(d.id)+'" data-kc="stages"><b>'+esc(d.name)+'</b>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+'<div class="pb"><i style="width:'+Math.min(100,d.progress||0)+'%"></i></div></div>'}).join('')+'</div>'}).join('')+'</div>';
 }
 function stageBars(){const st=D.list('stages').filter(s=>s.budget>0).sort((a,b)=>(a.start||'9')<(b.start||'9')?-1:1);if(!st.length)return'';return '<div class="card" style="margin-bottom:14px"><h3>Rozpočet etapy a skutočnosť</h3><div class="bars">'+st.map(s=>{const sp=spentBy('stage',s.id),p=Math.round(sp/s.budget*100);return '<div class="br"><span>'+esc(s.name)+'</span><div class="pb '+(p>100?'red':p>85?'amb':'')+'" style="margin:0"><i style="width:'+Math.min(100,p)+'%"></i></div><span>'+eur(sp)+' / '+eur(s.budget)+'</span></div>'}).join('')+'</div></div>'}
 function totals(){
@@ -345,6 +352,11 @@ function render(){
 }
 function tabsInit(){TMSShell.nav(GRP.map(g=>({g:g[0],items:g[1].map(k=>({k,l:k==='home'?'Prehľad':EXTRA[k]?EXTRA[k][0]:SEC[k].tab,i:EXTRA[k]?EXTRA[k][1]:ICO[k]}))})));$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;localStorage.setItem('stavba.tab',tab);render()}}
 $('#view').addEventListener('change',e=>{const cbi=e.target.closest('.cbin');if(cbi){const m=Object.assign({},cfg().catBudget||{});m[cbi.dataset.cb]=num(cbi.value);saveCfg({catBudget:m});TMSShell.toast('Plán kategórie uložený');return}const s=e.target.closest('[data-flt]');if(s){FLT[s.dataset.flt]=s.value;render()}});
+{let dragEl=null;const V=$('#view');
+  V.addEventListener('dragstart',e=>{const k=e.target.closest('.kc');if(!k)return;dragEl=k;k.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',k.dataset.id)}catch(x){}});
+  V.addEventListener('dragend',()=>{if(dragEl)dragEl.classList.remove('drag');dragEl=null;V.querySelectorAll('.kcol.over').forEach(c=>c.classList.remove('over'))});
+  V.addEventListener('dragover',e=>{const c=e.target.closest('.kcol');if(c&&dragEl){e.preventDefault();V.querySelectorAll('.kcol.over').forEach(x=>{if(x!==c)x.classList.remove('over')});c.classList.add('over')}});
+  V.addEventListener('drop',e=>{const c=e.target.closest('.kcol');if(!c||!dragEl)return;e.preventDefault();const d=D.get('stages',dragEl.dataset.id);if(d){const o=Object.assign({},d,{status:c.dataset.col});if(c.dataset.col==='Hotové')o.progress=100;D.put('stages',o);TMSShell.toast('Etapa „'+d.name+'“ → '+c.dataset.col)}})}
 $('#view').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),a=num(v.amount),t=String(v.title||'').trim();
   if(!(a>0)){f.querySelector('[name=amount]').focus();return}
@@ -356,6 +368,8 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('form'))return;
   if(e.target.id==='csv')return csv();
   if(e.target.id==='settleb')return settle();
+  if(e.target.id==='stgmode'){localStorage.setItem('stavba.mode.stages',localStorage.getItem('stavba.mode.stages')==='board'?'list':'board');return render()}
+  const kc=e.target.closest('.kc');if(kc){const d=D.get('stages',kc.dataset.id);if(d)edit('stages',d);return}
   const th=e.target.closest('[data-f]');if(th){const it=th.closest('.item'),d=D.get(tab,it.dataset.id);if(d&&d.files)openFile(d.files[+th.dataset.f]);return}
   const act=e.target.closest('[data-act]');if(act){const it=act.closest('.item'),d=D.get(tab,it.dataset.id);if(d){D.put('tasks',{title:(d.text||'').split('\n')[0].slice(0,80),due:'',progress:0,note:'Z návštevy '+fdate(d.date)});act.textContent='✓ pridané'}return}
   if(e.target.id==='addb')return edit(tab);

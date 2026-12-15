@@ -272,6 +272,24 @@ test('6.0: ulohy ako kanban tabula, presun do Hotove nastavi 100 %', async () =>
   await b.close();
 });
 
+test('6.0: stavba - etapy ako tabula, presun do Hotove', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'stavba.html', {}, errors);
+  await goTab(r.page, 'stages');
+  await r.page.click('#stgmode');
+  await expect(r.page.locator('.kcol')).toHaveCount(3);
+  await expect(r.page.locator('.kcol[data-col="Prebieha"] .kc')).toHaveCount(1);
+  await r.page.locator('.kc', { hasText: 'Základy' }).dragTo(r.page.locator('.kcol[data-col="Hotové"]'));
+  await expect(r.page.locator('.kcol[data-col="Hotové"] .kc')).toHaveCount(1);
+  const s = await r.page.evaluate(() => JSON.parse(localStorage.getItem('stavba.docs')).find(x => x.col === 'stages' && !x.deleted).data);
+  expect(s.status).toBe('Hotové');
+  expect(s.progress).toBe(100);
+  await r.page.click('.kc');
+  await expect(r.page.locator('#modal')).toHaveClass(/show/);
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: Enter v poli formulara uklada, Ctrl+Enter v poznamke tiez', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'elsys.html', {}, errors);
