@@ -238,6 +238,24 @@ test('6.0: import transakcii z CSV (banka), duplicity sa preskocia', async () =>
   await b.close();
 });
 
+test('6.0: aktivity v dennom rezime a statistika nalady podla aktivit', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'sukromny.html', {}, errors);
+  await goTab(r.page, 'daily');
+  for (const [mood, d] of [[5, 0], [4, 1]]) {
+    await r.page.click('#addb');
+    await r.page.fill('#f_date', await r.page.evaluate(n => { const x = new Date(); x.setDate(x.getDate() - 10 - n); return x.toLocaleDateString('sv-SE'); }, d));
+    await r.page.click('.mood button[data-m="' + mood + '"]');
+    await r.page.fill('#f_acts', 'šport, rodina');
+    await r.page.click('#msave');
+  }
+  await expect(r.page.locator('#view')).toContainText('#šport');
+  await goTab(r.page, 'stats');
+  await expect(r.page.locator('.card', { hasText: 'Čo ti mení náladu' })).toContainText('šport (2×)');
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: Enter v poli formulara uklada, Ctrl+Enter v poznamke tiez', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'elsys.html', {}, errors);

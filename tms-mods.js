@@ -8,6 +8,7 @@ const ring=(p,sub)=>'<div class="ringwrap"><div class="ring" id="ring"><div><div
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+(y.progress||0),0)/a.length):0;
 /* filtre zoznamov */
 const uniq=a=>Array.from(new Set(a.filter(Boolean)));
+const actsOf=d=>String(d.acts||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
 const tagsOf=d=>String(d.tags||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
 const selF=(k,l)=>({k,l,opts:all=>uniq(all.map(d=>d[k])).sort().map(v=>[v,v]),test:(d,v)=>d[k]===v});
 const refF=(k,l,col)=>({k,l,opts:(all,H)=>uniq(all.map(d=>d[k])).map(id=>[id,H.name(col,id)]).filter(o=>o[1]),test:(d,v)=>d[k]===v});
@@ -60,6 +61,7 @@ const statsView=H=>{
   const sl=H.list('daily').filter(x=>x.sleep).sort((a,b)=>a.date<b.date?-1:1).slice(-21);
   h+='<div class="grid">'
    +H.card('Nálada podľa dňa v týždni',wrows.some(r=>r[1])?H.bars(wrows,v=>v?v.toFixed(1)+' / 5':'–'):'<div class="small">Zapíš pár dní a uvidíš, kedy sa máš najlepšie.</div>')
+   +H.card('Čo ti mení náladu (aktivity)',(function(){const m={};H.list('daily').forEach(d=>{if(!d.mood)return;actsOf(d).forEach(a=>{(m[a]=m[a]||[]).push(d.mood)})});const rows=Object.keys(m).filter(a=>m[a].length>=2).map(a=>[a+' ('+m[a].length+'×)',Math.round(m[a].reduce((x,y)=>x+y,0)/m[a].length*10)/10]).sort((x,y)=>y[1]-x[1]);return rows.length?H.bars(rows,v=>v.toFixed(1)+' / 5')+'<div class="small" style="margin-top:8px">Priemerná nálada v dňoch s danou aktivitou.</div>':'<div class="small">V Denný režim zapisuj aktivity (šport, rodina, práca…) a po pár dňoch uvidíš, čo ti zlepšuje náladu.</div>'})())
    +H.card('Návyky: splnenie za 30 dní',hrows.length?H.bars(hrows,v=>v+' %'):'<div class="small">Zatiaľ žiadne návyky.</div>')
    +'<div class="card wide"><h3>Aktivita návykov (13 týždňov)</h3>'+(habits.length?heat:'<div class="small">Pridaj návyky.</div>')+'</div>'
    +H.card('Spánok (posledné záznamy)',sl.length>1?H.line(sl.map(x=>H.num(x.sleep)),sl.map(x=>x.date.slice(8)+'.'),{unit:' h',h:130}):'<div class="small">Málo údajov.</div>')
@@ -77,8 +79,8 @@ window.TMS_MODS={
  icons:{home:'home',stats:'chart',daily:'smile',habits:'repeat',tasks:'check',health:'heart',goals:'target',trips:'plane',family:'gift',lists:'list',notes:'book'},
  sec:{
   daily:{tab:'Denný režim',one:'záznam dňa',sort:d=>d.date||'0',rev:1,filters:[monthF],hint:'Stačí jeden klik na náladu na Prehľade, zvyšok môžeš doplniť neskôr.',
-   fields:[T('Dátum','date','date',{def:H.today,req:1}),T('Nálada','mood','mood',{def:()=>4}),T('Energia (1–5)','energy','stars'),T('Spánok (hodiny)','sleep','num'),T('Čo sa dnes podarilo / poznámka','note','long')],
-   row:(d,H)=>({t:['😞','😕','😐','🙂','😄'][(d.mood||3)-1]+' '+H.fdate(d.date),s:[d.energy&&'energia '+'★'.repeat(d.energy),d.sleep&&'spánok '+d.sleep+' h',(d.note||'').slice(0,100)].filter(Boolean).join(' · ')}),
+   fields:[T('Dátum','date','date',{def:H.today,req:1}),T('Nálada','mood','mood',{def:()=>4}),T('Energia (1–5)','energy','stars'),T('Spánok (hodiny)','sleep','num'),T('Aktivity (oddelené čiarkou, napr. šport, rodina, práca)','acts','text'),T('Čo sa dnes podarilo / poznámka','note','long')],
+   row:(d,H)=>({t:['😞','😕','😐','🙂','😄'][(d.mood||3)-1]+' '+H.fdate(d.date),s:[d.energy&&'energia '+'★'.repeat(d.energy),d.sleep&&'spánok '+d.sleep+' h',actsOf(d).length&&actsOf(d).map(x=>'#'+x).join(' '),(d.note||'').slice(0,100)].filter(Boolean).join(' · ')}),
    top:H=>{const all=H.list('daily').sort((a,b)=>a.date<b.date?-1:1).slice(-21),m=all.filter(x=>x.mood);const dayFill=(k)=>all.map(x=>x[k]||null);
      const cnt=[1,2,3,4,5].map(v=>[MOODE[v-1]+' '+['zlá','horšia','ucházajúca','dobrá','skvelá'][v-1],H.list('daily').filter(x=>x.mood===v).length]);
      return '<div class="card" style="margin-bottom:14px"><h3>Rok v pixeloch ('+H.today().slice(0,4)+')</h3>'+pixels(H)+'<div class="pixleg">'+MOODE.map((e,i)=>'<span><i style="background:'+MOODC[i]+'"></i>'+e+'</span>').join('')+'</div></div><div class="grid" style="margin-bottom:14px">'+H.card('Rozdelenie nálad',H.bars(cnt,v=>v+'×'))+H.card('Nálada za posledné dni',m.length>1?H.line(all.map(x=>x.mood||null),all.map(x=>x.date.slice(8)+'.'+x.date.slice(5,7)+'.'),{min:1,max:5}):'<div class="small">Zapisuj náladu a uvidíš graf.</div>')+H.card('Priemery (14 dní)',(function(){const r=all.slice(-14),a=k=>{const v=r.filter(x=>x[k]);return v.length?(v.reduce((s,x)=>s+(+x[k]),0)/v.length).toFixed(1):'–'};return '<div class="big">'+a('mood')+' / 5</div><div class="small">nálada · energia '+a('energy')+' · spánok '+a('sleep')+' h</div>'})())+'</div>'}},
