@@ -164,6 +164,11 @@ test('6.0: dymovy test - kazda zalozka sa otvori, formular sa otvori a zavrie, n
     await r.page.click('#bui');
     await expect(r.page.locator('#dlg')).toContainText('Vzhľad');
     await r.page.click('#swt .sw:nth-child(3)');
+    await r.page.click('#dns button:nth-child(2)');
+    await r.page.click('#scl button:nth-child(3)');
+    expect(await r.page.evaluate(() => document.documentElement.dataset.density + '/' + document.documentElement.dataset.scale)).toBe('compact/l');
+    await r.page.click('#dns button:nth-child(1)');
+    await r.page.click('#scl button:nth-child(2)');
     await r.page.click('#mx');
     await r.context.close();
   }

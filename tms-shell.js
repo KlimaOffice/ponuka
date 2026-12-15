@@ -8,7 +8,8 @@ const I={home:'<path d="M3 11l9-8 9 8v10H3zM9 21v-6h6v6"/>',list:'<path d="M8 6h
 const PAL=[['Farba modulu','',''],['Fialová','#c084fc','#7c3aed'],['Modrá','#38bdf8','#2563eb'],['Zelená','#34d399','#16a34a'],['Žltá','#fbbf24','#f97316'],['Ružová','#fb7185','#e11d48'],['Limetková','#a3e635','#65a30d']];
 const Shell={I,MODS,esc};
 /* ---------- vzhľad ---------- */
-function applyTheme(){let t=LS.getItem('tms.theme')||'dark';if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f5f6f8':'#0b0c10'}
+function applyPrefs(){const d=document.documentElement;d.dataset.density=LS.getItem('tms.density')||'normal';d.dataset.scale=LS.getItem('tms.scale')||'m'}
+function applyTheme(){applyPrefs();let t=LS.getItem('tms.theme')||'dark';if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f5f6f8':'#0b0c10'}
 function applyAccent(){const r=document.documentElement.style,ac=LS.getItem('tms.accent')||'';if(ac&&ac.indexOf('|')>0){const p=ac.split('|');r.setProperty('--a',p[0]);r.setProperty('--b',p[1])}else if(Shell.cur){r.setProperty('--a',Shell.cur.a);r.setProperty('--b',Shell.cur.b)}}
 applyTheme();
 Shell.applyTheme=applyTheme;Shell.applyAccent=applyAccent;
@@ -118,6 +119,7 @@ function uiModal(){
   const m=$('#modal'),d=$('#dlg');
   d.innerHTML='<h3>Vzhľad a záloha</h3><div class="f"><label>Režim</label><div class="seg2" id="thm">'+[['dark','Tmavý'],['light','Svetlý'],['auto','Podľa systému']].map(x=>'<button data-v="'+x[0]+'" class="'+(th===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div></div>'
    +'<div class="f"><label>Zvýraznenie farby</label><div class="swatches" id="swt">'+PAL.map(p=>'<div class="sw '+((p[1]?p[1]+'|'+p[2]:'')===ac?'on':'')+'" data-v="'+(p[1]?p[1]+'|'+p[2]:'')+'" title="'+p[0]+'" style="background:'+(p[1]?'linear-gradient(135deg,'+p[1]+','+p[2]+')':'conic-gradient(#c084fc,#38bdf8,#34d399,#fbbf24,#fb7185,#c084fc)')+'"></div>').join('')+'</div></div>'
+   +'<div class="fr"><div class="f"><label>Hustota zobrazenia</label><div class="seg2" id="dns">'+[['normal','Pohodlná'],['compact','Kompaktná']].map(x=>'<button data-v="'+x[0]+'" class="'+((LS.getItem('tms.density')||'normal')===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div></div><div class="f"><label>Veľkosť písma</label><div class="seg2" id="scl">'+[['s','Menšie'],['m','Bežné'],['l','Väčšie']].map(x=>'<button data-v="'+x[0]+'" class="'+((LS.getItem('tms.scale')||'m')===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div></div></div>'
    +'<label class="chk"><input type="checkbox" id="fxc" '+(fx?'checked':'')+'> 3D efekty a animácie</label><div class="hr"></div>'
    +'<div class="f"><label>Záloha všetkých údajov (všetky moduly v tomto zariadení)</label><div class="mrow" style="margin-top:0"><button class="btn" id="bk">Stiahnuť zálohu</button><button class="btn ghost" id="rs">Obnoviť zo zálohy</button><input type="file" id="rsf" accept=".json" hidden></div><div class="note">Do zálohy idú údaje a malé fotky uložené v zariadení. Súbory nahrané v Supabase sa zálohujú tam.</div></div>'
    +'<div class="mrow"><button class="btn ghost" id="mx">Zavrieť</button></div>';
@@ -125,6 +127,8 @@ function uiModal(){
   $('#mx').onclick=()=>m.classList.remove('show');
   $('#thm').onclick=e=>{const b=e.target.closest('button');if(!b)return;LS.setItem('tms.theme',b.dataset.v);applyTheme();uiModal()};
   $('#swt').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;LS.setItem('tms.accent',b.dataset.v);applyAccent();uiModal()};
+  $('#dns').onclick=e=>{const b=e.target.closest('button');if(!b)return;LS.setItem('tms.density',b.dataset.v);applyPrefs();uiModal()};
+  $('#scl').onclick=e=>{const b=e.target.closest('button');if(!b)return;LS.setItem('tms.scale',b.dataset.v);applyPrefs();uiModal()};
   $('#fxc').onchange=e=>{LS.setItem('tms.fx',e.target.checked?'on':'off')};
   $('#bk').onclick=Shell.backup;$('#rs').onclick=()=>$('#rsf').click();$('#rsf').onchange=e=>Shell.restore(e.target.files[0]);
 }
