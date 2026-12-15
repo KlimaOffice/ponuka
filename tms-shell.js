@@ -15,28 +15,49 @@ Shell.applyTheme=applyTheme;Shell.applyAccent=applyAccent;
 /* ---------- zostavenie stránky ---------- */
 Shell.build=function(o){
   Shell.cur=o;document.title=o.name+' – Time Management System';
-  document.body.innerHTML='<div id="bg"><i class="o1"></i><i class="o2"></i></div><div id="app"><aside id="side"><div class="brand"><div class="ico"><svg viewBox="0 0 24 24" id="mico">'+(o.ico||'')+'</svg></div><div><b id="mtitle">'+esc(o.name)+'</b><small>Time Management System</small></div></div>'
-   +'<button class="sbtn" id="back"><svg viewBox="0 0 24 24">'+I.arrow+'</svg><span>Hlavné menu</span></button><button class="sbtn" id="gsearch"><svg viewBox="0 0 24 24">'+I.search+'</svg><span>Hľadať</span><kbd>Ctrl K</kbd></button>'
-   +'<nav id="tabs"></nav><div class="sidefoot"><div id="sync" title="Synchronizácia"><i></i><span id="synct"></span></div><div class="frow"><button class="sbtn" id="bset" title="Nastavenia"><svg viewBox="0 0 24 24">'+I.gear+'</svg><span>Nastavenia</span></button><button class="sbtn" id="bui" title="Vzhľad a záloha"><svg viewBox="0 0 24 24">'+I.palette+'</svg></button></div></div></aside>'
-   +'<main id="main"><header id="top"><h1 id="ttl"></h1><button class="tsrch" id="tsrch" aria-label="Hľadať"><svg viewBox="0 0 24 24">'+I.search+'</svg><span>Hľadať vo všetkých moduloch…</span><kbd>Ctrl K</kbd></button><button class="tic" id="tth" title="Svetlý / tmavý režim (T)" aria-label="Svetlý alebo tmavý režim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="tic" id="tkh" title="Klávesové skratky (?)" aria-label="Klávesové skratky"><b>?</b></button><button class="btn" id="tadd" title="Pridať (N)">+ Pridať</button></header><div id="stage"><div id="view"></div></div></main></div><div id="modal"><div class="dlg" id="dlg"></div></div><div id="lb"><img alt=""></div><div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v úlohách, výdavkoch, kontaktoch, udalostiach…" autocomplete="off"><div class="res" id="gsres"></div></div></div>';
+  try{if(LS.getItem('tms.nav')==='min')document.documentElement.dataset.nav='min'}catch(e){}
+  const ic=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+  document.body.innerHTML='<div id="app"><aside id="side" aria-label="Hlavné menu"><button class="brand" id="mswb" aria-haspopup="true" aria-label="Prepnúť modul"><span class="ico"><svg viewBox="0 0 24 24" id="mico">'+(o.ico||'')+'</svg></span><span class="bt"><b id="mtitle">'+esc(o.name)+'</b><small>Time Management System</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"/></svg></button>'
+   +'<button class="sbtn" id="back" title="Hlavné menu"><svg viewBox="0 0 24 24">'+I.arrow+'</svg><span>Hlavné menu</span></button>'
+   +'<nav id="tabs" aria-label="Záložky modulu"></nav><div class="sidefoot"><div id="sync" title="Synchronizácia" role="button" tabindex="0"><i></i><span id="synct"></span></div><div class="frow"><button class="sbtn" id="bset" title="Nastavenia"><svg viewBox="0 0 24 24">'+I.gear+'</svg><span>Nastavenia</span></button><button class="sbtn" id="bui" title="Vzhľad a záloha"><svg viewBox="0 0 24 24">'+I.palette+'</svg><span>Vzhľad a záloha</span></button><button class="sbtn" id="bcol" title="Zbaliť / rozbaliť menu (Ctrl B)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><span>Zbaliť menu</span></button></div></div></aside><div id="scrim"></div>'
+   +'<main id="main"><header id="top"><button class="tic" id="tnav" aria-label="Otvoriť menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="crumb"><span id="cmod">'+esc(o.name)+'</span><i>/</i><h1 id="ttl"></h1></div>'
+   +'<button class="tsrch" id="tsrch" aria-label="Hľadať a príkazy (Ctrl K)"><svg viewBox="0 0 24 24">'+I.search+'</svg><span>Hľadať alebo spustiť príkaz…</span><kbd>Ctrl K</kbd></button>'
+   +'<button class="tic" id="tth" title="Svetlý / tmavý režim (Shift D)" aria-label="Svetlý alebo tmavý režim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="tic" id="tkh" title="Klávesové skratky (?)" aria-label="Klávesové skratky"><b>?</b></button><button class="btn" id="tadd" title="Pridať (N)">+ Pridať</button></header>'
+   +'<div id="stage"><div id="view"><div class="skel"><i class="h"></i><i></i><i></i><i></i></div></div></div></main></div><div id="msw" role="menu"></div><div id="toasts" role="status" aria-live="polite"></div><div id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div><div id="lb"><img alt=""></div><div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v dátach alebo napíš príkaz…" autocomplete="off" aria-label="Hľadať a príkazy"><div class="res" id="gsres"></div><div class="gf"><span>↑↓ výber</span><span>Enter spustiť</span><span>Esc zavrieť</span></div></div></div>';
   applyAccent();
-  $('#bui').onclick=uiModal;$('#gsearch').onclick=openSearch;$('#tsrch').onclick=openSearch;
+  $('#bui').onclick=uiModal;$('#tsrch').onclick=openSearch;
   $('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
+  $('#bcol').onclick=toggleNav;$('#tnav').onclick=()=>document.body.classList.toggle('navopen');$('#scrim').onclick=()=>document.body.classList.remove('navopen');
+  $('#tabs').addEventListener('click',()=>document.body.classList.remove('navopen'));
+  $('#mswb').onclick=e=>{e.stopPropagation();modSwitch()};
+  document.addEventListener('click',e=>{const m=$('#msw');if(m&&m.classList.contains('show')&&!e.target.closest('#msw'))m.classList.remove('show')});
   document.addEventListener('keydown',shortcuts);
-  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}});
-  document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||!/^[1-6]$/.test(e.key))return;const m=MODS[+e.key];if(!m||m.page===location.pathname.split('/').pop())return;e.preventDefault();const k=+e.key;try{sessionStorage.setItem('tms.arrive',String(k))}catch(x){}location.href=(k===2?(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html'):m.page)+'?hub=1'});
+  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();toggleNav()}});
+  document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||!/^[1-6]$/.test(e.key))return;const m=MODS[+e.key];if(!m||m.page===location.pathname.split('/').pop())return;e.preventDefault();goMod(+e.key)});
   initFx();
 };
+function modUrl(k){const m=MODS[k];return(k===2?(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html'):m.page)+'?hub=1'}
+function goMod(k){try{sessionStorage.setItem('tms.arrive',String(k))}catch(x){}location.href=modUrl(k)}
+function toggleNav(){const d=document.documentElement;if(d.dataset.nav==='min'){delete d.dataset.nav;LS.setItem('tms.nav','full')}else{d.dataset.nav='min';LS.setItem('tms.nav','min')}const s=$('#bcol span');if(s)s.textContent=d.dataset.nav==='min'?'Rozbaliť menu':'Zbaliť menu'}
+function modSwitch(){
+  const m=$('#msw'),b=$('#mswb').getBoundingClientRect(),here=location.pathname.split('/').pop();
+  m.innerHTML=Object.keys(MODS).map(k=>'<button role="menuitem" data-k="'+k+'" class="'+(MODS[k].page===here?'cur':'')+'"><i style="background:'+MODS[k].a+'"></i>'+esc(MODS[k].name)+'<kbd>Alt '+k+'</kbd></button>').join('');
+  m.style.left=Math.max(8,Math.min(b.left,innerWidth-268))+'px';m.style.top=(b.bottom+6)+'px';m.classList.toggle('show');
+  m.onclick=e=>{const x=e.target.closest('button');if(x)goMod(+x.dataset.k)};
+}
+Shell.toast=function(msg,o){o=o||{};const c=$('#toasts');if(!c)return;const t=document.createElement('div');t.className='toast'+(o.err?' err':'');t.innerHTML='<span>'+esc(msg)+'</span>'+(o.undo?'<button type="button">Späť</button>':'');
+  if(o.undo)t.querySelector('button').onclick=()=>{o.undo();t.remove()};c.appendChild(t);while(c.children.length>3)c.firstChild.remove();
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),200)},o.ms||2600)};
 /* menu: groups=[{g:'Názov skupiny',items:[{k,l,i:'ikonka'}]}] */
 Shell.nav=function(groups){
-  $('#tabs').innerHTML=groups.map(gr=>(gr.g?'<div class="grp">'+esc(gr.g)+'</div>':'')+gr.items.map(it=>'<button data-t="'+it.k+'"><svg viewBox="0 0 24 24">'+(I[it.i]||it.i||I.list)+'</svg><span>'+esc(it.l)+'</span>'+(it.cnt?'<em class="cnt">'+it.cnt+'</em>':'')+'</button>').join('')).join('');
+  $('#tabs').innerHTML=groups.map(gr=>(gr.g?'<div class="grp">'+esc(gr.g)+'</div>':'')+gr.items.map(it=>'<button data-t="'+it.k+'" title="'+esc(it.l)+'"><svg viewBox="0 0 24 24">'+(I[it.i]||it.i||I.list)+'</svg><span>'+esc(it.l)+'</span>'+(it.cnt?'<em class="cnt">'+it.cnt+'</em>':'')+'</button>').join('')).join('');
 };
 /* ---------- horná lišta, klávesové skratky ---------- */
 function addBtn(){return document.querySelector('#view #addb,#view #add')}
 function toggleTheme(){const cur=document.documentElement.dataset.theme;LS.setItem('tms.theme',cur==='light'?'dark':'light');applyTheme()}
 function keyHelp(){
   let k=$('#kh');if(!k){k=document.createElement('div');k.id='kh';document.body.appendChild(k);k.onclick=e=>{if(e.target===k||e.target.id==='khx')k.classList.remove('show')}}
-  const rows=[['Ctrl K  alebo  /','Hľadať vo všetkých moduloch'],['N','Pridať novú položku'],['Shift D','Svetlý / tmavý režim'],['1 – 9','Prepnúť záložku modulu'],['Alt 1 – 6','Prepnúť modul'],['Esc','Zavrieť okno / späť'],['?','Táto nápoveda']];
+  const rows=[['Ctrl K  alebo  /','Hľadať a príkazy (> = len príkazy)'],['Ctrl B','Zbaliť / rozbaliť menu'],['N','Pridať novú položku'],['Shift D','Svetlý / tmavý režim'],['1 – 9','Prepnúť záložku modulu'],['Alt 1 – 6','Prepnúť modul'],['Esc','Zavrieť okno / späť'],['?','Táto nápoveda']];
   k.innerHTML='<div class="dlg"><h3>Klávesové skratky</h3><table>'+rows.map(r=>'<tr><td><span class="kbd" style="margin:0">'+r[0]+'</span></td><td>'+r[1]+'</td></tr>').join('')+'</table><div class="mrow"><button class="btn ghost" id="khx">Zavrieť</button></div></div>';
   k.classList.add('show');
 }
@@ -60,8 +81,8 @@ Shell.sortTable=function(tb){
 /* ---------- 3D efekty ---------- */
 function initFx(){
   const v=$('#view');
-  v.addEventListener('mousemove',e=>{if(LS.getItem('tms.fx')==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=e.target.closest('.card');if(!c||c.classList.contains('notilt'))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.classList.add('tilt');c.style.transform='perspective(900px) rotateX('+(-y*7).toFixed(2)+'deg) rotateY('+(x*9).toFixed(2)+'deg) translateZ(6px)'});
-  v.addEventListener('mouseout',e=>{const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))c.style.transform=''});
+
+
   new MutationObserver(()=>{if(Shell._busy)return;Shell._busy=true;requestAnimationFrame(()=>{Shell._busy=false;decorate()})}).observe(v,{childList:true});
 }
 function parseNum(t){const m=t.match(/-?\d[\d\s ]*(?:,\d+)?/);if(!m)return null;const s=m[0],v=parseFloat(s.replace(/[\s ]/g,'').replace(',','.'));if(!isFinite(v))return null;return{s,v,dec:(s.split(',')[1]||'').length,i:m.index}}
@@ -107,13 +128,31 @@ function indexAll(){
   for(let i=0;i<LS.length;i++){const k=LS.key(i);if(!/^klimaoffice:(montaze|customers|quotes)\//.test(k))continue;try{const d=JSON.parse(LS.getItem(k)),nm=(d.customer&&d.customer.name)||d.name||'';if(!nm)continue;out.push({label:nm+(d.number?' · '+d.number:''),sub:k.split(':')[1].split('/')[0],mod:'Klima Office',color:MODS[2].a,url:(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html')+'?hub=1',hay:(nm+' '+(d.number||'')+' '+((d.customer&&d.customer.address)||'')).toLowerCase()})}catch(e){}}
   return out;
 }
-let gsIdx=[],gsSel=0,gsList=[];
-function openSearch(){gsIdx=indexAll();$('#gs').classList.add('show');const i=$('#gsin');i.value='';i.focus();gsRender('')}
-function gsRender(q){
-  const t=q.toLowerCase().split(/\s+/).filter(Boolean);gsList=(t.length?gsIdx.filter(x=>t.every(w=>x.hay.indexOf(w)>=0)):gsIdx.slice(0,0)).slice(0,40);gsSel=0;
-  $('#gsres').innerHTML=gsList.length?gsList.map((x,i)=>'<div class="r '+(i===0?'on':'')+'" data-i="'+i+'"><i style="background:'+x.color+'"></i><b>'+esc(x.label)+'</b><small>'+esc(x.mod)+' · '+esc(x.sub)+'</small></div>').join(''):'<div class="none">'+(q?'Nič sa nenašlo.':'Začni písať, hľadá sa vo všetkých moduloch.')+'</div>';
+let gsIdx=[],gsSel=0,gsList=[],gsCmd=[];
+/* príkazy palety: záložky modulu, rýchle akcie, prepnutie modulu, vzhľad */
+function commands(){
+  const c=[],cur=Shell.cur||{},here=location.pathname.split('/').pop();
+  const add=(label,sub,run,color,hay)=>c.push({g:'Príkazy',label,sub,color:color||'var(--a)',run,hay:norm(label+' '+(hay||'')+' '+sub)});
+  const ab=addBtn();if(ab)add('Pridať novú položku','N',()=>ab.click(),null,'nový pridat vytvorit');
+  document.querySelectorAll('#tabs button').forEach(b=>{const sp=b.querySelector('span');if(sp)add('Prejsť na: '+sp.textContent,cur.name||'','click' in b?()=>b.click():null,cur.a,'zalozka otvorit')});
+  Object.keys(MODS).forEach(k=>{if(MODS[k].page!==here)add('Otvoriť modul: '+MODS[k].name,'Alt '+k,()=>goMod(+k),MODS[k].a,'modul prepnut')});
+  add('Prepnúť svetlý / tmavý režim','Shift D',toggleTheme,null,'tema vzhlad dark light');
+  if($('#bcol'))add('Zbaliť / rozbaliť menu','Ctrl B',toggleNav,null,'sidebar panel');
+  if($('#bui'))add('Vzhľad, farba a záloha dát','',uiModal,null,'zaloha backup akcent');
+  if($('#bset'))add('Nastavenia modulu','',()=>$('#bset').click(),null,'supabase synchronizacia');
+  add('Klávesové skratky','?',keyHelp,null,'napoveda');
+  if($('#back'))add('Hlavné menu (prehľad modulov)','',()=>$('#back').click(),null,'hub domov');
+  return c;
 }
-function gsGo(i){const x=gsList[i];if(!x)return;$('#gs').classList.remove('show');if(typeof Shell.onOpen==='function'&&x.url.indexOf(location.pathname.split('/').pop())===0){Shell.onOpen(new URL(x.url,location.href).searchParams.get('open'));return}location.href=x.url}
+function openSearch(){gsIdx=indexAll();gsCmd=commands();$('#gs').classList.add('show');const i=$('#gsin');i.value='';i.focus();gsRender('')}
+function gsRender(q){
+  const t=norm(q).split(/\s+/).filter(Boolean),onlyCmd=q.trim().charAt(0)==='>';if(onlyCmd)t[0]=t[0].slice(1),t.length&&!t[0]&&t.shift();
+  const cm=(t.length?gsCmd.filter(x=>t.every(w=>x.hay.indexOf(w)>=0)):gsCmd.slice(0,t.length?0:7)).slice(0,12);
+  const da=onlyCmd?[]:(t.length?gsIdx.filter(x=>t.every(w=>norm(x.hay).indexOf(w)>=0)):[]).slice(0,30).map(x=>Object.assign({g:'Záznamy'},x));
+  gsList=cm.concat(da);gsSel=0;let last='';
+  $('#gsres').innerHTML=gsList.length?gsList.map((x,i)=>{const h=x.g!==last?'<div class="gh">'+x.g+'</div>':'';last=x.g;return h+'<div class="r '+(i===0?'on':'')+'" data-i="'+i+'"><i style="background:'+(x.color||'var(--a)')+'"></i><b>'+esc(x.label)+'</b><small>'+esc(x.run?x.sub:(x.mod+' · '+x.sub))+'</small></div>'}).join(''):'<div class="none">'+(q?'Nič sa nenašlo.':'Začni písať.')+'</div>';
+}
+function gsGo(i){const x=gsList[i];if(!x)return;$('#gs').classList.remove('show');if(x.run){x.run();return}if(typeof Shell.onOpen==='function'&&x.url.indexOf(location.pathname.split('/').pop())===0){Shell.onOpen(new URL(x.url,location.href).searchParams.get('open'));return}location.href=x.url}
 document.addEventListener('input',e=>{if(e.target.id==='gsin')gsRender(e.target.value)});
 document.addEventListener('keydown',e=>{const gs=$('#gs');if(!gs||!gs.classList.contains('show'))return;if(e.key==='Escape'){gs.classList.remove('show');e.stopPropagation()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();gsSel=Math.max(0,Math.min(gsList.length-1,gsSel+(e.key==='ArrowDown'?1:-1)));document.querySelectorAll('#gsres .r').forEach((r,i)=>r.classList.toggle('on',i===gsSel));const r=document.querySelector('#gsres .r.on');if(r)r.scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){e.preventDefault();gsGo(gsSel)}},true);
 document.addEventListener('click',e=>{const r=e.target.closest('#gsres .r');if(r)gsGo(+r.dataset.i);else if(e.target.id==='gs')$('#gs').classList.remove('show')});

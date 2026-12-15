@@ -8,7 +8,7 @@ test.afterAll(async () => { await browser.close(); });
 test.afterEach(async () => { expect(errors).toEqual([]); await ctx.close(); });
 
 const go = async (name, options) => { ({ context: ctx, page, errors } = await open(browser, name + '.html', options)); };
-const tab = t => page.click(`#tabs button[data-t="${t}"]`);
+const tab = t => require('./helpers').goTab(page, t);
 const docs = (ns, col) => page.evaluate(([ns, col]) => JSON.parse(localStorage.getItem(ns + '.docs')).filter(r => r.col === col && !r.deleted).map(r => r.data), [ns, col]);
 
 /* pridat, upravit, hladat, zmazat v zozname */

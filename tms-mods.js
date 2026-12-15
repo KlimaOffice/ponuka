@@ -36,7 +36,7 @@ const pixels=H=>{const dm={};H.list('daily').forEach(d=>{if(d.mood)dm[d.date]=d.
   for(let m=0;m<12;m++){const n=new Date(y,m+1,0).getDate();h+='<div class="pr"><span>'+MN[m].slice(0,3)+'</span>';for(let d=1;d<=31;d++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),v=d>n?0:dm[k];h+='<i '+(d>n?'class="x"':'')+(v?' style="background:'+MOODC[v-1]+'" title="'+H.fdate(k)+' '+MOODE[v-1]+'"':'')+'></i>'}h+='</div>'}
   return h+'</div>'};
 const dayTimeline=H=>{const td=H.today(),a=td+'T00:00:00',b=td+'T23:59:59',it=[];
-  try{if(window.TMS){TMS.events.list(a,b).concat(TMS.expand?TMS.expand(a,b):[]).forEach(e=>{if(e.source==='sukromny')return;const s=new Date(e.starts_at);it.push({t:e.all_day?'':String(s.getHours()).padStart(2,'0')+':'+String(s.getMinutes()).padStart(2,'0'),l:e.title,c:(window.TMSShell.MODS[e.module]||{}).a||'var(--a)',done:e.done})})}}catch(x){}
+  try{if(window.TMS){TMS.events.list(a,b).concat(TMS.expand?TMS.expand(new Date(a),new Date(b)):[]).forEach(e=>{if(e.source==='sukromny')return;const s=new Date(e.starts_at);it.push({t:e.all_day?'':String(s.getHours()).padStart(2,'0')+':'+String(s.getMinutes()).padStart(2,'0'),l:e.title,c:(window.TMSShell.MODS[e.module]||{}).a||'var(--a)',done:e.done})})}}catch(x){}
   H.list('habits').forEach(h=>{if(h.remind)it.push({t:h.remind,l:'Návyk: '+h.name,c:'#c084fc',done:(h.log||[]).indexOf(td)>=0})});
   H.list('tasks').forEach(t=>{if(t.due===td)it.push({t:'',l:'Úloha: '+t.title,c:'#fbbf24',done:(t.progress||0)>=100})});
   it.sort((x,y)=>(x.t||'')<(y.t||'')?-1:(x.t||'')>(y.t||'')?1:0);

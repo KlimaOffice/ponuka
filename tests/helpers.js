@@ -70,4 +70,9 @@ async function open(browser, page, options = {}, errors = []) {
   return { context, page: p, errors };
 }
 
-module.exports = { open, url, day, root };
+async function goTab(page, t) {
+  if (await page.locator('#tnav').isVisible()) await page.click('#tnav');
+  await page.click('#tabs button[data-t=\"' + t + '\"]');
+}
+
+module.exports = { open, url, day, root, goTab };

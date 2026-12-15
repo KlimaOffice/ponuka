@@ -72,6 +72,19 @@
 .agenda .toolbar .tfind{margin-left:auto}
 @media (max-width:860px){#qf{order:6;flex-basis:100%}#qt{flex:1;width:auto}#qm{max-width:120px}
   #view.calv{overflow:auto}#cbody{flex:1 0 320px}.wsum{gap:8px}}
+/* 6.0: plochý vzhľad kalendára podľa spoločného systému */
+.cell:hover{background:rgba(var(--w),.04)}.dn{color:var(--ink)}.cell.today .dn{background:var(--a);color:var(--on-a);box-shadow:none}
+.ev{border-radius:6px;transition:background var(--t)}.ev:hover{transform:none}
+.eb{background:color-mix(in srgb,var(--c) 26%,var(--surf));border-radius:8px;box-shadow:none;transition:box-shadow var(--t)}.eb:hover{transform:none;box-shadow:0 6px 18px -8px var(--c)}
+.col.tod{background-color:rgba(var(--w),.03)}.wh .tod .dd{background:var(--a);color:var(--on-a);box-shadow:none}
+.ar{border-radius:var(--r-m);background:var(--surf)}.ar:hover{background:var(--surf2);transform:none}.ar .t{color:var(--ink)}
+.tk-row{background:var(--surf2);border-radius:var(--r-s)}.tk-row:hover{background:var(--surf3)}.tk-row .cb{border-color:rgba(var(--w),.35)}.tk-row.done .cb::after{border-color:var(--on-a)}
+.hb{background:var(--surf);border:1px solid var(--line2);border-radius:var(--r-s);min-height:34px;padding:0 13px;font-weight:600}.hb:hover{background:var(--surf2);transform:none}.hb.on{background:var(--a);color:var(--on-a);border-color:transparent;box-shadow:none}
+#range{font-size:17px}.chip{background:var(--surf);transition:opacity var(--t)}
+.ovd{border-radius:var(--r-m);background:var(--surf)}.ovd:hover{transform:none;box-shadow:none}.ovd.today{box-shadow:none}
+.wxbox{border-radius:var(--r-m);background:var(--surf)}
+#view.go-next{animation:vFade2 .2s var(--ease)}#view.go-prev{animation:vFade2 .2s var(--ease)}#view.go-fade{animation:vFade2 .2s var(--ease)}@keyframes vFade2{from{opacity:0;transform:translateY(4px)}}
+@media (max-width:860px){.hb,.chip{min-height:44px}.cell{min-height:56px}}
 @media (max-width:860px){#range{min-width:0;font-size:16px;flex-basis:100%;order:5}.side{display:none}.cell{padding:3px}.ev{font-size:10.5px;padding:2px 4px}.ev b{display:none}.dn{width:22px;height:22px;font-size:12px}.mhead div{padding:6px 2px;font-size:10px}.ar .t{width:64px;font-size:12.5px}}
 </style>
 <script defer src="tms-core.js"></script>
