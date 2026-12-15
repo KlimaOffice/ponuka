@@ -8,6 +8,7 @@ const ring=(p,sub)=>'<div class="ringwrap"><div class="ring" id="ring"><div><div
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+(y.progress||0),0)/a.length):0;
 /* filtre zoznamov */
 const uniq=a=>Array.from(new Set(a.filter(Boolean)));
+const tagsOf=d=>String(d.tags||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
 const selF=(k,l)=>({k,l,opts:all=>uniq(all.map(d=>d[k])).sort().map(v=>[v,v]),test:(d,v)=>d[k]===v});
 const refF=(k,l,col)=>({k,l,opts:(all,H)=>uniq(all.map(d=>d[k])).map(id=>[id,H.name(col,id)]).filter(o=>o[1]),test:(d,v)=>d[k]===v});
 const monthF={k:'month',l:'Všetky mesiace',opts:all=>uniq(all.map(d=>(d.date||'').slice(0,7))).sort().reverse().map(m=>[m,monthLabel(m)]),test:(d,v)=>(d.date||'').slice(0,7)===v};
@@ -105,9 +106,10 @@ window.TMS_MODS={
   lists:{tab:'Zoznamy',one:'zoznam',sort:d=>d.name,lines:'items',filters:[selF('kind','Všetky druhy')],hint:'Nákup, balenie na dovolenku, veci na vyskúšanie.',
    fields:[T('Názov (nákup, balíček na dovolenku…)','name','text',{req:1}),T('Druh','kind','sel',{o:['Nákup','Balíček','Chcem vyskúšať','Iné']}),T('Položky','items','lines')],
    row:(d,H)=>{const it=d.items||[],dn=it.filter(x=>x.done).length;return{t:d.name,s:d.kind+' · '+dn+'/'+it.length,p:it.length?dn/it.length*100:0,html:'<div>'+it.map((x,i)=>'<div class="chkl '+(x.done?'done':'')+'" data-chk="'+i+'"><div class="cb"></div><span>'+H.esc(x.t)+'</span></div>').join('')+'</div><div style="margin-top:8px">'+H.quick('litem','<input type="text" name="t" class="grow" placeholder="Pridať položku… (Enter)" aria-label="Nová položka">','+','<input type="hidden" name="id" value="'+H.esc(d.id)+'">')+'</div>'}}},
-  notes:{tab:'Poznámky',one:'poznámka',sort:d=>d.date||'0',rev:1,
-   fields:[T('Názov','title','text',{req:1}),T('Dátum','date','date',{def:H.today}),T('Text','note','long'),T('Súbory','files','files')],
-   row:(d,H)=>({t:d.title,s:(d.note||'').slice(0,120),files:d.files})}
+  notes:{tab:'Poznámky',one:'poznámka',sort:d=>(d.pinned?'9':'0')+(d.date||'0'),rev:1,hint:'Poznámky môžeš pripnúť a označiť štítkami.',
+   filters:[{k:'tag',l:'Všetky štítky',opts:all=>uniq([].concat(...all.map(d=>tagsOf(d)))).sort().map(v=>[v,'#'+v]),test:(d,v)=>tagsOf(d).indexOf(v)>=0}],
+   fields:[T('Názov','title','text',{req:1}),T('Dátum','date','date',{def:H.today}),T('Štítky (oddelené čiarkou)','tags','text'),T('Pripnúť navrch','pinned','bool'),T('Text','note','long'),T('Súbory','files','files')],
+   row:(d,H)=>({t:(d.pinned?'📌 ':'')+d.title,s:[tagsOf(d).map(x=>'#'+x).join(' '),(d.note||'').slice(0,120)].filter(Boolean).join(' · '),files:d.files})}
  },
  home:H=>{
   const g=H.list('goals'),t=H.list('tasks'),p=g.length?avg(g):avg(t),habits=H.list('habits').sort((a,b)=>a.name<b.name?-1:1),fam=H.list('family').map(d=>({d,n:d.yearly?H.nextYearly(d.date):d.date})).filter(x=>x.n&&x.n>=H.today()).sort((a,b)=>a.n<b.n?-1:1).slice(0,4);
