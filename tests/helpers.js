@@ -59,6 +59,9 @@ async function open(browser, page, options = {}, errors = []) {
     for (const k in data) localStorage.setItem(k, JSON.stringify(data[k]));
     localStorage.setItem('tms.fx', 'off');
     localStorage.setItem('tms.lastBackup', String(Date.now()));
+    // simulovane prihlasenie (testovaci pouzivatel, ziadny realny ucet)
+    localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'test-access', refresh: 'test-refresh', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'user-test-1', remember: true }));
+    localStorage.setItem('tms.auth.owner', 'user-test-1');
     localStorage.setItem('test.seeded', '1');
     sessionStorage.setItem('tms.dismiss', today);
   }, [seed(), day(0)]);

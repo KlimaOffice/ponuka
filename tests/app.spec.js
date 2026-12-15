@@ -1,4 +1,5 @@
 const { test, expect, _electron, chromium } = require('@playwright/test');
+const FAKE_SESSION = () => { localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'u1', remember: true })); localStorage.setItem('tms.auth.owner', 'u1'); };
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -45,7 +46,8 @@ for (const packaged of [false, true]) {
       page = await app.firstWindow();
       watchErrors(page, errors);
       expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(profile);
-      await page.reload();
+      await page.evaluate("(" + FAKE_SESSION.toString() + ")()");
+      await page.goto(new URL('hub.html', page.url()).href);
     });
     test.afterAll(async () => {
       if (app) await app.close();
@@ -94,6 +96,7 @@ test.describe('hub v prehliadaci', () => {
   async function open(options) {
     const context = await browser.newContext(options);
     await context.addInitScript(d => sessionStorage.setItem('tms.dismiss', d), today()); // bez okna Ranny plan
+    await context.addInitScript(FAKE_SESSION);
     const page = await context.newPage();
     const errors = [];
     watchErrors(page, errors);

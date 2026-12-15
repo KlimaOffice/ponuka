@@ -21,7 +21,7 @@ Shell.build=function(o){
   const ic=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
   document.body.innerHTML='<a class="skip" href="#view" onclick="document.getElementById(\'view\').focus();return false">Preskočiť na obsah</a><div id="app"><aside id="side" aria-label="Hlavné menu"><button class="brand" id="mswb" aria-haspopup="true" aria-label="Prepnúť modul"><span class="ico"><svg viewBox="0 0 24 24" id="mico">'+(o.ico||'')+'</svg></span><span class="bt"><b id="mtitle">'+esc(o.name)+'</b><small>Time Management System</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"/></svg></button>'
    +'<button class="sbtn" id="back" title="Hlavné menu"><svg viewBox="0 0 24 24">'+I.arrow+'</svg><span>Hlavné menu</span></button>'
-   +'<nav id="tabs" aria-label="Záložky modulu"></nav><div class="sidefoot"><div id="sync" title="Synchronizácia" role="button" tabindex="0"><i></i><span id="synct"></span></div><div class="frow"><button class="sbtn" id="bset" title="Nastavenia"><svg viewBox="0 0 24 24">'+I.gear+'</svg><span>Nastavenia</span></button><button class="sbtn" id="bui" title="Vzhľad a záloha"><svg viewBox="0 0 24 24">'+I.palette+'</svg><span>Vzhľad a záloha</span></button><button class="sbtn" id="bcol" title="Zbaliť / rozbaliť menu (Ctrl B)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><span>Zbaliť menu</span></button></div></div></aside><div id="scrim"></div>'
+   +'<nav id="tabs" aria-label="Záložky modulu"></nav><div class="sidefoot">'+userBlock()+'<div id="sync" title="Synchronizácia" role="button" tabindex="0"><i></i><span id="synct"></span></div><div class="frow"><button class="sbtn" id="bset" title="Nastavenia"><svg viewBox="0 0 24 24">'+I.gear+'</svg><span>Nastavenia</span></button><button class="sbtn" id="bui" title="Vzhľad a záloha"><svg viewBox="0 0 24 24">'+I.palette+'</svg><span>Vzhľad a záloha</span></button><button class="sbtn" id="bcol" title="Zbaliť / rozbaliť menu (Ctrl B)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><span>Zbaliť menu</span></button></div></div></aside><div id="scrim"></div>'
    +'<main id="main"><header id="top"><button class="tic" id="tnav" aria-label="Otvoriť menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="crumb"><span id="cmod">'+esc(o.name)+'</span><i>/</i><h1 id="ttl"></h1></div>'
    +'<button class="tsrch" id="tsrch" aria-label="Hľadať a príkazy (Ctrl K)"><svg viewBox="0 0 24 24">'+I.search+'</svg><span>Hľadať alebo spustiť príkaz…</span><kbd>Ctrl K</kbd></button>'
    +'<button class="tic" id="tsyn" aria-label="Stav synchronizácie"><i></i></button><button class="tic" id="tth" title="Svetlý / tmavý režim (Shift D)" aria-label="Svetlý alebo tmavý režim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="tic" id="tkh" title="Klávesové skratky (?)" aria-label="Klávesové skratky"><b>?</b></button><button class="btn" id="tadd" title="Pridať (N)">+ Pridať</button></header>'
@@ -30,6 +30,7 @@ Shell.build=function(o){
   $('#bui').onclick=uiModal;$('#tsrch').onclick=openSearch;
   $('#tsyn').onclick=()=>{const b=$('#sync');if(b)b.click()};
   {const sy=$('#sync'),cp=()=>{const ts=$('#tsyn');if(ts){ts.className='tic '+sy.className;const st=$('#synct');ts.title=st?st.textContent:''}};new MutationObserver(cp).observe(sy,{attributes:true,attributeFilter:['class']});cp()}$('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
+  if($('#blogout'))$('#blogout').onclick=doLogout;
   $('#bcol').onclick=toggleNav;$('#tnav').onclick=()=>document.body.classList.toggle('navopen');$('#scrim').onclick=()=>document.body.classList.remove('navopen');
   $('#tabs').addEventListener('click',()=>document.body.classList.remove('navopen'));
   $('#mswb').onclick=e=>{e.stopPropagation();modSwitch()};
@@ -48,6 +49,10 @@ if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=
 };
 /* raz za 14 dní pripomenie zálohu dát (len ak nejaké dáta existujú) */
 function backupNudge(){try{const last=+LS.getItem('tms.lastBackup')||0,has=['sukromny','elsys','stavba','rozpocet'].some(n=>(LS.getItem(n+'.docs')||'[]').length>20),sn=+LS.getItem('tms.nudged')||0;if(!has||Date.now()-last<14*864e5||Date.now()-sn<3*864e5)return;LS.setItem('tms.nudged',String(Date.now()));Shell.toast(last?'Poslednú zálohu dát si robil pred '+Math.round((Date.now()-last)/864e5)+' dňami.':'Zatiaľ si nerobil zálohu dát.',{ms:9000,action:{label:'Zálohovať',run:Shell.backup}})}catch(e){}}
+/* prihlásený používateľ (TMSAuth): e-mail a odhlásenie */
+function userBlock(){const A=g.TMSAuth,em=A&&A.email?A.email():'';if(!em)return '';return '<div class="usr" id="usr"><span class="av" aria-hidden="true">'+esc(em.charAt(0).toUpperCase())+'</span><span class="un" title="'+esc(em)+'">'+esc(em)+'</span><button class="ob" id="blogout" type="button" title="Odhlásiť sa" aria-label="Odhlásiť sa"><svg viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M16 8l4 4-4 4M20 12H9"/></svg></button></div>'}
+function doLogout(){const A=g.TMSAuth;if(!A)return;if(confirm('Odhlásiť sa z '+(A.email()||'účtu')+'? Dáta ostanú uložené v tomto zariadení.'))A.logout()}
+Shell.logout=doLogout;
 function modUrl(k){const m=MODS[k];return(k===2?(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html'):m.page)+'?hub=1'}
 function goMod(k){try{sessionStorage.setItem('tms.arrive',String(k))}catch(x){}location.href=modUrl(k)}
 function toggleNav(){const d=document.documentElement;if(d.dataset.nav==='min'){delete d.dataset.nav;LS.setItem('tms.nav','full')}else{d.dataset.nav='min';LS.setItem('tms.nav','min')}const s=$('#bcol span');if(s)s.textContent=d.dataset.nav==='min'?'Rozbaliť menu':'Zbaliť menu'}
@@ -166,6 +171,7 @@ function commands(){
   Object.keys(MODS).forEach(k=>{if(MODS[k].page!==here)add('Otvoriť modul: '+MODS[k].name,'Alt '+k,()=>goMod(+k),MODS[k].a,'modul prepnut')});
   (Shell.cmds||[]).forEach(x=>add(x.label,x.sub||'',x.run,Shell.cur&&Shell.cur.a,'pridat novy vytvorit'));
   add('Prepnúť svetlý / tmavý režim','Shift D',toggleTheme,null,'tema vzhlad dark light');
+  if(g.TMSAuth&&g.TMSAuth.ok&&g.TMSAuth.ok())add('Odhlásiť sa ('+g.TMSAuth.email()+')','',doLogout,null,'odhlasit logout ucet');
   if($('#bcol'))add('Zbaliť / rozbaliť menu','Ctrl B',toggleNav,null,'sidebar panel');
   if($('#bui'))add('Vzhľad, farba a záloha dát','',uiModal,null,'zaloha backup akcent');
   if($('#bset'))add('Nastavenia modulu','',()=>$('#bset').click(),null,'supabase synchronizacia');
