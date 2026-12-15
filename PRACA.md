@@ -1,3 +1,9 @@
+# Redizajn 6.0 (radikálny)
+
+**ŠTART: 2026-12-15 09:32:50** (koniec nie skôr ako 12:32:50). Záloha: `E:\TMS-zaloha3`.
+
+---
+
 # Redizajn modulov 1, 3, 4, 5, 6 (verzia 5.0.0, 15. 12. 2026)
 
 **Inštalátor:** `dist\TMS-Setup-5.0.0.exe` (zbudovaný, nespustený).
