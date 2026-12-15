@@ -71,7 +71,6 @@ html[data-theme=light] #stage{background:rgba(255,255,255,.55)}
   #view{padding:12px}.board{grid-template-columns:repeat(4,240px)}.gr{grid-template-columns:96px 1fr}.fr{flex-direction:column;gap:0}
   .bars .br{grid-template-columns:92px 1fr 80px}.ring{width:150px;height:150px}.ring>div{width:112px;height:112px}.hero{padding:16px}.hero h1{font-size:21px}
 }
---ease:cubic-bezier(.22,.9,.28,1);--spring:cubic-bezier(.34,1.56,.64,1);--a:#34d399;--b:#16a34a;--red:#f43f5e;--amb:#fbbf24}
 button{font:inherit;color:inherit;cursor:pointer}
 #bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 #bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.4}
@@ -139,3 +138,84 @@ select option{background:var(--opt)}textarea{resize:vertical;min-height:80px}inp
 
 /* mobil / dotyk: ľahšie efekty */
 @media (pointer:coarse),(max-width:860px){#bg i{filter:none!important}#side,#stage{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}#app{animation-duration:.3s!important}}
+
+/* ===== v5: moderný plochý dizajn (spoločný pre moduly 1, 3, 4, 5, 6) ===== */
+:root{--bg:#0b0f19;--surf:#121826;--surf2:#18213a;--glass:#121826;--line:rgba(var(--w),.1);--ringin:#121826;--r:14px;--shadow:rgba(0,0,0,.5)}
+html[data-theme=light]{--bg:#f4f6fb;--surf:#fff;--surf2:#f1f4fa;--glass:#fff;--line:rgba(20,30,60,.11);--ringin:#fff;--shadow:rgba(40,60,110,.18)}
+body{font-size:14px;line-height:1.45}
+#bg{display:none}
+#app{grid-template-columns:244px minmax(0,1fr);gap:0;padding:0;animation:none}
+#side{border-radius:0;border:0;border-right:1px solid var(--line);background:var(--surf);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px 10px 10px;gap:4px}
+html[data-theme=light] #side{background:var(--surf)}
+.brand{padding:2px 8px 12px}.brand .ico{width:34px;height:34px;border-radius:10px;animation:none;box-shadow:none}.brand svg{width:19px;height:19px}.brand b{font-size:15px}
+.sbtn{border-radius:10px;padding:8px 11px;background:transparent;border-color:transparent;font-size:13px}.sbtn:hover{transform:none;background:rgba(var(--w),.07)}
+#tabs button{border-radius:10px;padding:8px 11px;font-size:13.5px;font-weight:550}#tabs button:hover{transform:none;background:rgba(var(--w),.07)}
+#tabs button.on{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--ink);box-shadow:none}#tabs button.on svg{color:var(--a)}
+#tabs .grp{padding:14px 11px 4px;font-size:10px}
+#main{gap:0;background:var(--bg);position:relative}
+#stage{border-radius:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme=light] #stage{background:transparent}
+#view{padding:20px 24px 32px;animation:none}
+/* horná lišta */
+#top{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--surf);position:relative;z-index:3}
+#top h1{font-size:16px;letter-spacing:-.01em;font-weight:700;white-space:nowrap}
+#top .tsrch{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:200px;max-width:320px;flex:1;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:7px 11px;color:var(--muted);font-size:13px;cursor:text;text-align:left}
+#top .tsrch svg,#top .tic svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#top .tsrch kbd,.kbd{margin-left:auto;font:600 10.5px inherit;background:rgba(var(--w),.1);border-radius:5px;padding:1px 6px}
+#top .tic{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);display:grid;place-items:center;color:var(--muted)}
+#top .tic:hover{color:var(--ink)}
+#top #tadd{border-radius:10px;padding:8px 14px;font-size:13px;box-shadow:none}
+/* karty a prvky */
+.card{background:var(--surf);border-radius:var(--r);padding:16px;transform:none!important;transform-style:flat}
+.card.click:hover{border-color:var(--a)}
+.card h3{letter-spacing:.06em;font-size:11px}
+.card.tilt,.card.tilt:hover{box-shadow:none}
+.hero{border-radius:var(--r);padding:18px 22px;background:linear-gradient(120deg,color-mix(in srgb,var(--a) 22%,var(--surf)),var(--surf));border:1px solid var(--line);animation:none}
+.hero::after{display:none}.hero h1{font-size:22px}
+.grid>.card,.list>.item,.hero+*{animation:none}
+.item{background:var(--surf);border-radius:12px}.item:hover{transform:none;background:var(--surf2)}
+.kcol{border-radius:var(--r)}.kc{background:var(--surf);border-radius:12px}.kc:hover{transform:none;box-shadow:0 6px 16px -10px var(--shadow)}
+.btn{border-radius:10px;padding:8px 15px;font-size:13.5px;font-weight:650;box-shadow:none;background:var(--a);color:#fff}
+html[data-theme=dark] .btn:not(.ghost):not(.danger){color:#0b0f19}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:none;box-shadow:none}
+.btn.ghost{background:var(--surf);border:1px solid var(--line);color:var(--ink)}.btn.ghost:hover{background:var(--surf2);filter:none}
+html[data-theme=dark] .btn.ghost,html[data-theme=light] .btn.ghost{color:var(--ink)}
+.btn.danger{background:#b91c1c;color:#fff}
+.ring{animation:none;box-shadow:none}.ring>div{box-shadow:none}
+.mood button:hover{transform:none}
+.dlg{border-radius:18px;background:var(--surf);box-shadow:0 40px 80px -30px #000}
+#gs .box{background:var(--surf);border-radius:16px}
+.badge{border-radius:6px}
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],input[type=time],select,textarea{background:var(--surf2);border-radius:10px}
+html[data-theme=light] input,html[data-theme=light] select,html[data-theme=light] textarea{color-scheme:light}
+/* KPI karty */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden}
+.kpi small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.kpi b{display:block;font-size:24px;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}.kpi.up b{color:#22c55e}.kpi.down b{color:var(--red)}.kpi.warn b{color:var(--amb)}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--a);opacity:.8}
+.sec-h{display:flex;align-items:center;gap:10px;margin:18px 0 10px}.sec-h h2{margin:0;font-size:15px}.sec-h .sp{flex:1}
+/* tabuľky s triedením */
+.dt{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surf);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.dt th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:10px 12px;background:var(--surf2);border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+.dt th.num,.dt td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dt th[data-dir]::after{content:attr(data-dir);margin-left:4px;color:var(--a)}
+.dt td{padding:10px 12px;border-bottom:1px solid var(--line)}.dt tr:last-child td{border-bottom:0}
+.dt tbody tr{cursor:pointer}.dt tbody tr:hover td{background:rgba(var(--w),.04)}
+.empty{border:1px dashed var(--line);border-radius:var(--r);background:transparent}
+.empty .ei{font-size:30px;display:block;margin-bottom:6px;opacity:.8}
+/* pomocník klávesových skratiek */
+#kh{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(3,6,14,.55);padding:16px}#kh.show{display:grid}
+#kh .dlg{width:min(420px,100%)}#kh table{width:100%;font-size:13.5px}#kh td{padding:5px 0}#kh td:first-child{width:110px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media (max-width:860px){
+  #app{display:flex;flex-direction:column;padding:0;gap:0}
+  #side{border-right:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px;flex:none}
+  #main{flex:1;min-height:0}
+  #top{padding:0 12px;height:50px}#top .tsrch span,#top .tsrch kbd{display:none}#top .tsrch{flex:none;margin-left:auto;padding:7px 9px;min-width:0}
+  #top h1{font-size:15px;overflow:hidden;text-overflow:ellipsis}#top #tadd{padding:8px 12px}
+  #view{padding:12px 12px 28px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:11px 12px}.kpi b{font-size:19px}
+  .dt{font-size:12.5px}.dt th,.dt td{padding:8px 7px}
+}

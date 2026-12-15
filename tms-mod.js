@@ -52,6 +52,10 @@ async function openFile(f){try{const u=f.data||await D.fileUrl(f.path);if(/^imag
 /* ---------- zobrazenie ---------- */
 function thumbs(files){return files&&files.length?'<div class="thumbs">'+files.map((f,i)=>f.thumb?'<img src="'+f.thumb+'" data-f="'+i+'" alt="">':'<div class="fi" data-f="'+i+'">📄 '+esc(f.name).slice(0,22)+'</div>').join('')+'</div>':''}
 function itemHtml(col,d){const r=M.sec[col].row(d,H);return '<div class="item" data-id="'+esc(d.id)+'" data-col="'+col+'"><div style="flex:1;min-width:0"><div class="t">'+esc(r.t)+'</div>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.html||'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+thumbs(r.files)+'</div>'+(r.amt?'<span class="amt">'+r.amt+'</span>':'')+(r.b?'<span class="badge '+(r.bc||'')+'">'+esc(r.b)+'</span>':'')+(r.p!=null?'<span class="amt">'+Math.round(r.p)+' %</span>':'')+(r.act?'<button class="btn sm '+(r.actOn?'':'ghost')+'" data-act="1">'+esc(r.act)+'</button>':'')+'</div>'}
+function tableHtml(col,all){
+  const S=M.sec[col],rs=all.map(d=>({d,r:S.row(d,H)})),amt=rs.some(x=>x.r.amt),st=rs.some(x=>x.r.b),pr=rs.some(x=>x.r.p!=null);
+  return '<div class="tw"><table class="dt"><thead><tr><th>Názov</th><th>Detail</th>'+(pr?'<th class="num">Pokrok</th>':'')+(amt?'<th class="num">Suma</th>':'')+(st?'<th>Stav</th>':'')+'</tr></thead><tbody>'+rs.map(x=>'<tr data-id="'+esc(x.d.id)+'" data-col="'+col+'"><td><b>'+esc(x.r.t)+'</b></td><td>'+esc(x.r.s||'')+'</td>'+(pr?'<td class="num">'+(x.r.p!=null?Math.round(x.r.p)+' %':'')+'</td>':'')+(amt?'<td class="num" data-v="'+esc(String(x.r.amt).replace(/[^\d,.\-]/g,''))+'">'+x.r.amt+'</td>':'')+(st?'<td>'+(x.r.b?'<span class="badge '+(x.r.bc||'')+'">'+esc(x.r.b)+'</span>':'')+'</td>':'')+'</tr>').join('')+'</tbody></table></div>';
+}
 function boardView(col,S,all){
   const B=S.board;let h='<div class="board">';
   B.cols.forEach(c=>{const items=all.filter(d=>(d[B.field]||B.cols[0])===c);h+='<div class="kcol" data-col="'+esc(c)+'"><h4><span>'+esc(c)+'</span><span>'+items.length+'</span></h4>'+items.map(d=>{const r=S.row(d,H);return '<div class="kc" draggable="true" data-id="'+esc(d.id)+'" data-kc="'+col+'"><b>'+esc(d.name||d.title||r.t)+'</b>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+'</div>'}).join('')+'</div>'});
@@ -60,17 +64,18 @@ function boardView(col,S,all){
 function listView(col){
   if(M.views&&M.views[col])return M.views[col].render(H);
   const S=M.sec[col],every=D.list(col).sort((a,b)=>{const x=S.sort(a,H),y=S.sort(b,H);return S.rev?(x<y?1:-1):(x<y?-1:1)});
-  const bm=S.board&&localStorage.getItem(M.ns+'.mode.'+col)!=='list';
+  const bm=S.board&&localStorage.getItem(M.ns+'.mode.'+col)!=='list',tm=!S.board&&localStorage.getItem(M.ns+'.tmode.'+col)==='table';
   /* filtre: S.filters=[{k, l, opts(všetky,H) -> [[hodnota,popis]], test(d,hodnota,H)}] */
   let all=every,sel='',active=false;
   (S.filters||[]).forEach(f=>{const key=col+'.'+f.k,opts=f.opts(every,H);let v=FLT[key]||'';if(v&&!opts.some(o=>o[0]===v))v=FLT[key]='';
     if(v){all=all.filter(d=>f.test(d,v,H));active=true}
     if(opts.length)sel+='<select class="flt" data-flt="'+key+'" aria-label="'+f.l+'"><option value="">'+f.l+'</option>'+opts.map(o=>'<option value="'+esc(o[0])+'" '+(o[0]===v?'selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'});
-  let h='<div class="toolbar"><button class="btn" id="addb">+ Pridať '+S.one+'</button>'+(S.board?'<button class="btn ghost" data-do="mode" data-col="'+col+'">'+(bm?'Zobraziť ako zoznam':'Zobraziť ako tabuľu')+'</button>':'')+(every.length?sel+TMSShell.find(M.ns+'.'+col):'')+'</div>';
+  let h='<div class="toolbar"><button class="btn" id="addb">+ Pridať '+S.one+'</button>'+(S.board?'<button class="btn ghost" data-do="mode" data-col="'+col+'">'+(bm?'Zobraziť ako zoznam':'Zobraziť ako tabuľu')+'</button>':'<button class="btn ghost" data-do="tmode" data-col="'+col+'">'+(tm?'Zoznam':'Tabuľka')+'</button>')+(every.length?sel+TMSShell.find(M.ns+'.'+col):'')+'</div>';
   if(S.top)h+=S.top(H);
   if(S.sum&&all.length)h+='<div class="sumline">'+(active?'Vybrané':'Spolu')+': '+all.length+' · '+S.sum(all,H)+'</div>';
   if(bm)return h+boardView(col,S,all)+'<div class="tnone">Hľadaniu nič nezodpovedá.</div>';
-  h+=all.length?'<div class="list">'+all.map(d=>itemHtml(col,d)).join('')+'</div><div class="tnone">Hľadaniu nič nezodpovedá.</div>':'<div class="empty">'+(every.length?'Vybranému filtru nič nezodpovedá.':'Zatiaľ tu nič nie je.<br>Použi tlačidlo Pridať hore.'+(S.hint?'<br><small>'+S.hint+'</small>':''))+'</div>';
+  if(tm&&all.length)return h+tableHtml(col,all)+'<div class="tnone">Hľadaniu nič nezodpovedá.</div>';
+  h+=all.length?'<div class="list">'+all.map(d=>itemHtml(col,d)).join('')+'</div><div class="tnone">Hľadaniu nič nezodpovedá.</div>':'<div class="empty"><span class="ei">'+(every.length?'🔍':'✨')+'</span>'+(every.length?'Vybranému filtru nič nezodpovedá.':'Zatiaľ tu nič nie je.<br>Použi tlačidlo Pridať hore.'+(S.hint?'<br><small>'+S.hint+'</small>':''))+'</div>';
   return h;
 }
 function render(){
@@ -194,6 +199,8 @@ function start(){
     const chk=e.target.closest('[data-chk]');if(chk){const it=chk.closest('.item'),col=it.dataset.col,d=D.get(col,it.dataset.id);if(d){const a=(d[M.sec[col].lines]||[]).map(x=>Object.assign({},x));a[+chk.dataset.chk].done=!a[+chk.dataset.chk].done;D.put(col,Object.assign({},d,{[M.sec[col].lines]:a}))}return}
     const act=e.target.closest('[data-act]');if(act){const it=act.closest('.item'),col=it.dataset.col,d=D.get(col,it.dataset.id);if(d&&M.sec[col].onAct)M.sec[col].onAct(d,H,D);return}
     if(e.target.id==='addb')return edit(tab);
+    const tmo=e.target.closest('[data-do="tmode"]');if(tmo){const k=M.ns+'.tmode.'+tmo.dataset.col;localStorage.setItem(k,localStorage.getItem(k)==='table'?'list':'table');render();return}
+    const tr=e.target.closest('tr[data-id]');if(tr&&tr.dataset.col)return edit(tr.dataset.col,D.get(tr.dataset.col,tr.dataset.id));
     const mo=e.target.closest('[data-do="mode"]');if(mo){const k=M.ns+'.mode.'+mo.dataset.col;localStorage.setItem(k,localStorage.getItem(k)==='list'?'board':'list');render();return}
     const cb=e.target.closest('[data-do]');if(cb){M.doAction&&M.doAction(cb.dataset.do,cb.dataset,H,D,{edit,render});return}
     const kc=e.target.closest('.kc');if(kc){edit(kc.dataset.kc,D.get(kc.dataset.kc,kc.dataset.id));return}

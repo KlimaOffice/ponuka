@@ -18,9 +18,11 @@ Shell.build=function(o){
   document.body.innerHTML='<div id="bg"><i class="o1"></i><i class="o2"></i></div><div id="app"><aside id="side"><div class="brand"><div class="ico"><svg viewBox="0 0 24 24" id="mico">'+(o.ico||'')+'</svg></div><div><b id="mtitle">'+esc(o.name)+'</b><small>Time Management System</small></div></div>'
    +'<button class="sbtn" id="back"><svg viewBox="0 0 24 24">'+I.arrow+'</svg><span>Hlavné menu</span></button><button class="sbtn" id="gsearch"><svg viewBox="0 0 24 24">'+I.search+'</svg><span>Hľadať</span><kbd>Ctrl K</kbd></button>'
    +'<nav id="tabs"></nav><div class="sidefoot"><div id="sync" title="Synchronizácia"><i></i><span id="synct"></span></div><div class="frow"><button class="sbtn" id="bset" title="Nastavenia"><svg viewBox="0 0 24 24">'+I.gear+'</svg><span>Nastavenia</span></button><button class="sbtn" id="bui" title="Vzhľad a záloha"><svg viewBox="0 0 24 24">'+I.palette+'</svg></button></div></div></aside>'
-   +'<main id="main"><div id="stage"><div id="view"></div></div></main></div><div id="modal"><div class="dlg" id="dlg"></div></div><div id="lb"><img alt=""></div><div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v úlohách, výdavkoch, kontaktoch, udalostiach…" autocomplete="off"><div class="res" id="gsres"></div></div></div>';
+   +'<main id="main"><header id="top"><h1 id="ttl"></h1><button class="tsrch" id="tsrch" aria-label="Hľadať"><svg viewBox="0 0 24 24">'+I.search+'</svg><span>Hľadať vo všetkých moduloch…</span><kbd>Ctrl K</kbd></button><button class="tic" id="tth" title="Svetlý / tmavý režim (T)" aria-label="Svetlý alebo tmavý režim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="tic" id="tkh" title="Klávesové skratky (?)" aria-label="Klávesové skratky"><b>?</b></button><button class="btn" id="tadd" title="Pridať (N)">+ Pridať</button></header><div id="stage"><div id="view"></div></div></main></div><div id="modal"><div class="dlg" id="dlg"></div></div><div id="lb"><img alt=""></div><div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v úlohách, výdavkoch, kontaktoch, udalostiach…" autocomplete="off"><div class="res" id="gsres"></div></div></div>';
   applyAccent();
-  $('#bui').onclick=uiModal;$('#gsearch').onclick=openSearch;
+  $('#bui').onclick=uiModal;$('#gsearch').onclick=openSearch;$('#tsrch').onclick=openSearch;
+  $('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
+  document.addEventListener('keydown',shortcuts);
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}});
   document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||!/^[1-6]$/.test(e.key))return;const m=MODS[+e.key];if(!m||m.page===location.pathname.split('/').pop())return;e.preventDefault();const k=+e.key;try{sessionStorage.setItem('tms.arrive',String(k))}catch(x){}location.href=(k===2?(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html'):m.page)+'?hub=1'});
   initFx();
@@ -28,6 +30,32 @@ Shell.build=function(o){
 /* menu: groups=[{g:'Názov skupiny',items:[{k,l,i:'ikonka'}]}] */
 Shell.nav=function(groups){
   $('#tabs').innerHTML=groups.map(gr=>(gr.g?'<div class="grp">'+esc(gr.g)+'</div>':'')+gr.items.map(it=>'<button data-t="'+it.k+'"><svg viewBox="0 0 24 24">'+(I[it.i]||it.i||I.list)+'</svg><span>'+esc(it.l)+'</span>'+(it.cnt?'<em class="cnt">'+it.cnt+'</em>':'')+'</button>').join('')).join('');
+};
+/* ---------- horná lišta, klávesové skratky ---------- */
+function addBtn(){return document.querySelector('#view #addb,#view #add')}
+function toggleTheme(){const cur=document.documentElement.dataset.theme;LS.setItem('tms.theme',cur==='light'?'dark':'light');applyTheme()}
+function keyHelp(){
+  let k=$('#kh');if(!k){k=document.createElement('div');k.id='kh';document.body.appendChild(k);k.onclick=e=>{if(e.target===k||e.target.id==='khx')k.classList.remove('show')}}
+  const rows=[['Ctrl K  alebo  /','Hľadať vo všetkých moduloch'],['N','Pridať novú položku'],['Shift D','Svetlý / tmavý režim'],['1 – 9','Prepnúť záložku modulu'],['Alt 1 – 6','Prepnúť modul'],['Esc','Zavrieť okno / späť'],['?','Táto nápoveda']];
+  k.innerHTML='<div class="dlg"><h3>Klávesové skratky</h3><table>'+rows.map(r=>'<tr><td><span class="kbd" style="margin:0">'+r[0]+'</span></td><td>'+r[1]+'</td></tr>').join('')+'</table><div class="mrow"><button class="btn ghost" id="khx">Zavrieť</button></div></div>';
+  k.classList.add('show');
+}
+function shortcuts(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target,k=$('#kh');
+  if(e.key==='Escape'&&k&&k.classList.contains('show')){k.classList.remove('show');e.stopPropagation();return}
+  if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
+  if($('#modal').classList.contains('show')||$('#gs').classList.contains('show'))return;
+  if(e.key==='/'){e.preventDefault();openSearch()}
+  else if(e.key==='?'){e.preventDefault();keyHelp()}
+  else if(e.key==='D'){toggleTheme()}
+  else if(e.key==='n'&&!$('#view #add')){const b=addBtn();if(b){e.preventDefault();b.click()}}
+  else if(/^[1-9]$/.test(e.key)&&!$('#view #add')){const b=document.querySelectorAll('#tabs button')[+e.key-1];if(b)b.click()}
+}
+/* tabuľky s triedením: <table class="dt"> s <th data-s="text|num"> ; klik na hlavičku zoradí riadky v tele */
+Shell.sortTable=function(tb){
+  tb.querySelectorAll('th').forEach((th,ci)=>{th.onclick=()=>{const asc=th.dataset.dir!=='▲';tb.querySelectorAll('th').forEach(x=>x.removeAttribute('data-dir'));th.dataset.dir=asc?'▲':'▼';
+    const body=tb.tBodies[0],rows=Array.from(body.rows),isn=th.classList.contains('num'),val=r=>{const c=r.cells[ci],v=c.dataset.v!=null?c.dataset.v:c.textContent;return isn?parseFloat(String(v).replace(/\s/g,'').replace(',','.'))||0:norm(v)};
+    rows.sort((a,b)=>{const x=val(a),y=val(b);return(x<y?-1:x>y?1:0)*(asc?1:-1)}).forEach(r=>body.appendChild(r))}})
 };
 /* ---------- 3D efekty ---------- */
 function initFx(){
@@ -39,7 +67,8 @@ function initFx(){
 function parseNum(t){const m=t.match(/-?\d[\d\s ]*(?:,\d+)?/);if(!m)return null;const s=m[0],v=parseFloat(s.replace(/[\s ]/g,'').replace(',','.'));if(!isFinite(v))return null;return{s,v,dec:(s.split(',')[1]||'').length,i:m.index}}
 function decorate(){
   const v=$('#view');if(!v)return;let k=0;
-  {const b=document.querySelector('#tabs button.on');if(b&&b.scrollIntoView)try{b.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+  {const b=document.querySelector('#tabs button.on');if(b){if(b.scrollIntoView)try{b.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}const sp=b.querySelector('span'),h=$('#ttl');if(h&&sp)h.textContent=sp.textContent;const ad=$('#tadd');if(ad)ad.style.display=addBtn()?'':'none'}}
+  v.querySelectorAll('table.dt:not([data-sorted])').forEach(t=>{t.dataset.sorted=1;Shell.sortTable(t)});
   v.querySelectorAll('.grid>.card,.list>.item').forEach(el=>{el.style.setProperty('--k',Math.min(k++,14))});
   if(LS.getItem('tms.fx')==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   v.querySelectorAll('.big').forEach(el=>{if(el.dataset.cu||el.children.length)return;el.dataset.cu=1;const p=parseNum(el.textContent);if(!p||Math.abs(p.v)<1)return;const txt=el.textContent,t0=performance.now(),D=800;
@@ -93,7 +122,7 @@ Shell.openSearch=openSearch;Shell.uiModal=uiModal;Shell.indexAll=indexAll;
 const Q={},norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 Shell.find=key=>'<input type="text" class="tfind" data-k="'+esc(key)+'" value="'+esc(Q[key]||'')+'" placeholder="Hľadať v zozname…" aria-label="Hľadať v zozname">';
 Shell.applyFind=function(){
-  const i=$('#view .tfind');if(!i)return;const w=norm(i.value).split(/\s+/).filter(Boolean),els=document.querySelectorAll('#view .list>.item,#view .kc,#view .ar');let n=0;
+  const i=$('#view .tfind');if(!i)return;const w=norm(i.value).split(/\s+/).filter(Boolean),els=document.querySelectorAll('#view .list>.item,#view .kc,#view .ar,#view .dt tbody tr');let n=0;
   els.forEach(el=>{const t=norm(el.textContent),ok=w.every(x=>t.indexOf(x)>=0);el.style.display=ok?'':'none';if(ok)n++});
   document.querySelectorAll('#view .ag-day').forEach(d=>{d.style.display=w.length&&![].some.call(d.querySelectorAll('.ar'),a=>a.style.display!=='none')?'none':''});
   const none=$('#view .tnone');if(none)none.style.display=w.length&&els.length&&!n?'block':'none';
