@@ -264,7 +264,21 @@ function go(n){const d=new Date(cur);if(view==='month'){d.setDate(1);d.setMonth(
 function setView(v){view=v;localStorage.setItem('tms.cal.view',v);render('go-fade')}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.t)};
 const addNew=()=>edit(null,new Date(Math.ceil(Date.now()/3600000)*3600000));
-TMSShell.cmds=[{label:'Nová udalosť',sub:'Kalendár',run:()=>addNew()},{label:'Prejsť na dnes',sub:'Kalendár',run:()=>{cur=sod(new Date());render('go-fade')}}];
+/* export do .ics (import do Google Kalendára, Outlooku, Apple Kalendára) */
+function exportIcs(){
+  const f=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),fd=d=>{const x=new Date(d);return x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())},ec=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const evs=TMS.events.list(new Date(Date.now()-1825*864e5),new Date(Date.now()+1100*864e5),{klima:false}).filter(e=>!e.deleted);
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//TMS//Kalendar//SK','CALSCALE:GREGORIAN','X-WR-CALNAME:TMS Kalendár'];
+  evs.forEach(e=>{const rp=repOf(e);L.push('BEGIN:VEVENT','UID:'+e.id+'@tms','DTSTAMP:'+f(Date.now()));
+    if(e.all_day){L.push('DTSTART;VALUE=DATE:'+fd(e.starts_at),'DTEND;VALUE=DATE:'+fd(+new Date(e.ends_at)+864e5))}else L.push('DTSTART:'+f(e.starts_at),'DTEND:'+f(e.ends_at));
+    L.push('SUMMARY:'+ec(e.title));if(e.notes)L.push('DESCRIPTION:'+ec(e.notes));if(e.place)L.push('LOCATION:'+ec(e.place));
+    if(rp)L.push('RRULE:FREQ='+rp.k.toUpperCase().replace('DAILY','DAILY')+(rp.until?';UNTIL='+rp.until.replace(/-/g,'')+'T235959Z':''));
+    if(e.remind_min!=null&&e.remind_min!=='')L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ec(e.title),'TRIGGER:-PT'+Math.max(0,+e.remind_min)+'M','END:VALARM');
+    L.push('END:VEVENT')});
+  L.push('END:VCALENDAR');
+  const b=new Blob([L.join('\r\n')],{type:'text/calendar;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tms-kalendar-'+TMS.dstr(new Date())+'.ics';a.click();TMSShell.toast('Exportovaných udalostí: '+evs.length);
+}
+TMSShell.cmds=[{label:'Exportovať kalendár (.ics)',sub:'Google, Outlook, Apple',run:exportIcs},{label:'Nová udalosť',sub:'Kalendár',run:()=>addNew()},{label:'Prejsť na dnes',sub:'Kalendár',run:()=>{cur=sod(new Date());render('go-fade')}}];
 $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive','5')}catch(e){}location.href='hub.html'};
 /* rýchle pridanie: Enter uloží a kalendár skočí na daný deň */
 $('#view').addEventListener('submit',e=>{

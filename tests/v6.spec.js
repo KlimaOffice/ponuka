@@ -105,6 +105,15 @@ test('6.0: kalendar - zmena dlzky udalosti tahanim a mini-mesiac', async () => {
   expect(await r.page.inputValue('#fs')).toBe('13:00');
   expect(await r.page.inputValue('#fe')).toBe('15:00');
   await r.page.keyboard.press('Escape');
+  // export .ics cez paletu prikazov
+  await r.page.keyboard.press('Control+k');
+  await r.page.fill('#gsin', 'ics');
+  const [ics] = await Promise.all([r.page.waitForEvent('download'), r.page.keyboard.press('Enter')]);
+  expect(ics.suggestedFilename()).toMatch(/\.ics$/);
+  const txt = require('fs').readFileSync(await ics.path(), 'utf8');
+  expect(txt).toContain('BEGIN:VCALENDAR');
+  expect(txt).toContain('SUMMARY:Zubár');
+  expect(txt).toContain('RRULE:FREQ=WEEKLY');
   await expect(r.page.locator('#mini .mg button').first()).toBeVisible();
   await r.page.click('#mini [data-m="1"]');
   await expect(r.page.locator('#mini .mh b')).toContainText('2027');
