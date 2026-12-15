@@ -288,7 +288,7 @@ function importIcs(){
       if(k==='SUMMARY')c.t=un(v);else if(k==='DESCRIPTION')c.n=un(v);else if(k==='LOCATION')c.p=un(v);else if(k==='DTSTART')c.s=pd(v);else if(k==='DTEND')c.e=pd(v);else if(k==='RRULE'){const m=/FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)/.exec(v);if(m)c.r=m[1].toLowerCase()}}});
     if(!ev.length){TMSShell.toast('V súbore som nenašiel žiadne udalosti.',{err:1});return}
     if(!confirm('Importovať '+ev.length+' udalostí z kalendára „'+f.name+'“?'))return;
-    ev.forEach(x=>{const all=x.s.all,st=x.s.d,en=x.e?(all?new Date(+x.e.d-864e5):x.e.d):(all?st:new Date(+st+36e5));TMS.events.add({title:x.t,notes:x.n||'',place:x.p||'',module:0,all_day:all,starts_at:st.toISOString(),ends_at:(+en<+st?st:en).toISOString(),source_id:x.r?'rep:'+x.r:null})});
+    window.__bulk=true;try{ev.forEach(x=>{const all=x.s.all,st=x.s.d,en=x.e?(all?new Date(+x.e.d-864e5):x.e.d):(all?st:new Date(+st+36e5));TMS.events.add({title:x.t,notes:x.n||'',place:x.p||'',module:0,all_day:all,starts_at:st.toISOString(),ends_at:(+en<+st?st:en).toISOString(),source_id:x.r?'rep:'+x.r:null})})}finally{window.__bulk=false}
     render('go-fade');TMSShell.toast('Importovaných udalostí: '+ev.length)};
   inp.click();
 }
@@ -424,7 +424,7 @@ function settings(){
 }
 $('#bset').onclick=settings;$('#sync').onclick=settings;
 function status(){const s=TMS.status,el=$('#sync');el.className=s.state;$('#synct').textContent=s.text}
-TMS.on(t=>{if(t==='status')status();else TMSShell.keepTyping(render)});
+TMS.on(t=>{if(t==='status')status();else if(!window.__bulk)TMSShell.keepTyping(render)});
 addEventListener('keydown',e=>{
   if($('#modal').classList.contains('show')){if(e.key==='Escape')closeM();return}
   if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;

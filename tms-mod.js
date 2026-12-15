@@ -199,7 +199,7 @@ function start(){
     for(const d of D.list(col)){if(!d.files||!d.files.some(f=>f.data&&!f.path))continue;let ch=false;
       for(const f of d.files){if(f.data&&!f.path){const b=await (await fetch(f.data)).blob(),p=f.id+(/jpeg/.test(f.type)?'.jpg':'-'+String(f.name).replace(/[^\w.\-]+/g,'_'));await D.upload(p,b);f.path=p;delete f.data;ch=true}}
       if(ch)D.put(col,d)}}};
-  D.on(t=>{if(t==='status'){const s=D.status,el=$('#sync');el.className=s.state;$('#synct').textContent=s.text}else{if(!$('#modal').classList.contains('show')&&!$('#gs').classList.contains('show')){if(sending)render();else TMSShell.keepTyping(render)}calLater()}});
+  D.on(t=>{if(t==='status'){const s=D.status,el=$('#sync');el.className=s.state;$('#synct').textContent=s.text}else{if(window.__bulk)return;if(!$('#modal').classList.contains('show')&&!$('#gs').classList.contains('show')){if(sending)render();else TMSShell.keepTyping(render)}calLater()}});
   $('#view').addEventListener('change',e=>{const s=e.target.closest('[data-flt]');if(s){FLT[s.dataset.flt]=s.value;render()}});
   $('#view').addEventListener('submit',e=>{
     e.preventDefault();const f=e.target,id=f.dataset.q,v=Object.fromEntries(new FormData(f,e.submitter));
