@@ -218,6 +218,26 @@ test('6.0: mobil 390 px - vsetky zalozky vsetkych modulov bez pretekania', async
   await b.close();
 });
 
+test('6.0: import transakcii z CSV (banka), duplicity sa preskocia', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'rozpocet.html', {}, errors);
+  await goTab(r.page, 'tx');
+  const csv = '﻿Dátum;Popis;Suma\n01.12.2026;Lidl nákup;-45,30\n02.12.2026;Výplata;1 600,00\n03.12.2026;Orange;-1.234,56\n';
+  const pick = async () => { const [ch] = await Promise.all([r.page.waitForEvent('filechooser'), r.page.click('[data-do="csvimp"]')]); await ch.setFiles({ name: 'vypis.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') }); };
+  await pick();
+  await expect(r.page.locator('.toast').last()).toContainText('Importovaných transakcií: 3');
+  const tx = await r.page.evaluate(() => JSON.parse(localStorage.getItem('rozpocet.docs')).filter(x => x.col === 'tx' && !x.deleted).map(x => x.data));
+  expect(tx.find(t => t.title === 'Lidl nákup')).toMatchObject({ amount: 45.3, type: 'Výdavok', date: '2026-12-01' });
+  expect(tx.find(t => t.title === 'Výplata')).toMatchObject({ amount: 1600, type: 'Príjem' });
+  expect(tx.find(t => t.title === 'Orange').amount).toBe(1234.56);
+  expect(tx.find(t => t.title === 'Lidl nákup').category).toBe('Jedlo');
+  expect(tx.find(t => t.title === 'Orange').category).toBe('Predplatné');
+  await pick();
+  await expect(r.page.locator('.toast').last()).toContainText('žiadne nové');
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: Enter v poli formulara uklada, Ctrl+Enter v poznamke tiez', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'elsys.html', {}, errors);
