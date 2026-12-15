@@ -17,7 +17,7 @@ const stateF={k:'state',l:'Všetky stavy',opts:all=>all.length?[['open','Otvoren
 /* rýchle zadanie */
 const taskQuick=(H,extra)=>H.quick('task','<input type="text" name="title" class="grow" placeholder="Nová úloha… (Enter)" aria-label="Nová úloha">'+(extra||'')+'<input type="date" name="due" aria-label="Termín">','Pridať');
 const quickTask=(v,H,D)=>{const t=String(v.title||'').trim();if(!t)return false;D.put('tasks',Object.assign({title:t,due:v.due||'',progress:0,note:''},v.project?{project:v.project}:{}))};
-const tasksSec=(extra,projects)=>({one:'úloha',tab:'Úlohy',sort:(d,H)=>((d.progress||0)>=100?'z':'a')+(d.due||'9'),
+const tasksSec=(extra,projects)=>({one:'úloha',tab:'Úlohy',board:{def:'list',field:'progress',cols:['Čaká','Rozpracované','Hotové'],get:d=>(d.progress||0)>=100?'Hotové':(d.progress||0)>0?'Rozpracované':'Čaká',onMove:(o,c)=>{o.progress=c==='Hotové'?100:c==='Rozpracované'?50:0}},sort:(d,H)=>((d.progress||0)>=100?'z':'a')+(d.due||'9'),
   hint:'Úlohu pridáš aj rýchlo: napíš ju hore a stlač Enter.',
   filters:projects?[stateF,refF('project','Všetky projekty','projects')]:[stateF],
   top:H=>'<div class="qbar">'+taskQuick(H,projects?projects(H):'')+'</div>',

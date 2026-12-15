@@ -257,6 +257,21 @@ test('6.0: aktivity v dennom rezime a statistika nalady podla aktivit', async ()
   await b.close();
 });
 
+test('6.0: ulohy ako kanban tabula, presun do Hotove nastavi 100 %', async () => {
+  const b = await chromium.launch(), errors = [];
+  const r = await open(b, 'elsys.html', {}, errors);
+  await goTab(r.page, 'tasks');
+  await r.page.click('[data-do="mode"]');
+  await expect(r.page.locator('.kcol')).toHaveCount(3);
+  await expect(r.page.locator('.kcol[data-col="Čaká"] .kc')).toHaveCount(1);
+  await r.page.locator('.kc', { hasText: 'Schéma' }).dragTo(r.page.locator('.kcol[data-col="Hotové"]'));
+  await expect(r.page.locator('.kcol[data-col="Hotové"] .kc')).toHaveCount(1);
+  const p = await r.page.evaluate(() => JSON.parse(localStorage.getItem('elsys.docs')).find(x => x.col === 'tasks' && x.data.title === 'Schéma').data.progress);
+  expect(p).toBe(100);
+  expect(errors).toEqual([]);
+  await b.close();
+});
+
 test('6.0: Enter v poli formulara uklada, Ctrl+Enter v poznamke tiez', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'elsys.html', {}, errors);

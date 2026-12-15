@@ -60,13 +60,13 @@ function tableHtml(col,all){
 }
 function boardView(col,S,all){
   const B=S.board;let h='<div class="board">';
-  B.cols.forEach(c=>{const items=all.filter(d=>(d[B.field]||B.cols[0])===c);h+='<div class="kcol" data-col="'+esc(c)+'"><h4><span>'+esc(c)+'</span><span>'+items.length+'</span></h4>'+items.map(d=>{const r=S.row(d,H);return '<div class="kc" draggable="true" data-id="'+esc(d.id)+'" data-kc="'+col+'"><b>'+esc(d.name||d.title||r.t)+'</b>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+'</div>'}).join('')+'</div>'});
+  B.cols.forEach(c=>{const items=all.filter(d=>(B.get?B.get(d):(d[B.field]||B.cols[0]))===c);h+='<div class="kcol" data-col="'+esc(c)+'"><h4><span>'+esc(c)+'</span><span>'+items.length+'</span></h4>'+items.map(d=>{const r=S.row(d,H);return '<div class="kc" draggable="true" data-id="'+esc(d.id)+'" data-kc="'+col+'"><b>'+esc(d.name||d.title||r.t)+'</b>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+'</div>'}).join('')+'</div>'});
   return h+'</div>';
 }
 function listView(col){
   if(M.views&&M.views[col])return M.views[col].render(H);
   const S=M.sec[col],every=D.list(col).sort((a,b)=>{const x=S.sort(a,H),y=S.sort(b,H);return S.rev?(x<y?1:-1):(x<y?-1:1)});
-  const bm=S.board&&localStorage.getItem(M.ns+'.mode.'+col)!=='list',tm=!S.board&&localStorage.getItem(M.ns+'.tmode.'+col)==='table';
+  const bm=S.board&&(localStorage.getItem(M.ns+'.mode.'+col)||S.board.def||'board')!=='list',tm=!S.board&&localStorage.getItem(M.ns+'.tmode.'+col)==='table';
   /* filtre: S.filters=[{k, l, opts(všetky,H) -> [[hodnota,popis]], test(d,hodnota,H)}] */
   let all=every,sel='',active=false;
   (S.filters||[]).forEach(f=>{const key=col+'.'+f.k,opts=f.opts(every,H);let v=FLT[key]||'';if(v&&!opts.some(o=>o[0]===v))v=FLT[key]='';
@@ -216,7 +216,7 @@ function start(){
     if(e.target.id==='addb')return edit(tab);
     const tmo=e.target.closest('[data-do="tmode"]');if(tmo){const k=M.ns+'.tmode.'+tmo.dataset.col;localStorage.setItem(k,localStorage.getItem(k)==='table'?'list':'table');render();return}
     const tr=e.target.closest('tr[data-id]');if(tr&&tr.dataset.col)return edit(tr.dataset.col,D.get(tr.dataset.col,tr.dataset.id));
-    const mo=e.target.closest('[data-do="mode"]');if(mo){const k=M.ns+'.mode.'+mo.dataset.col;localStorage.setItem(k,localStorage.getItem(k)==='list'?'board':'list');render();return}
+    const mo=e.target.closest('[data-do="mode"]');if(mo){const k=M.ns+'.mode.'+mo.dataset.col;localStorage.setItem(k,(localStorage.getItem(k)||M.sec[mo.dataset.col].board.def||'board')==='list'?'board':'list');render();return}
     const cb=e.target.closest('[data-do]');if(cb){M.doAction&&M.doAction(cb.dataset.do,cb.dataset,H,D,{edit,render});return}
     const kc=e.target.closest('.kc');if(kc){edit(kc.dataset.kc,D.get(kc.dataset.kc,kc.dataset.id));return}
     const go=e.target.closest('[data-go]');if(go){tab=go.dataset.go;localStorage.setItem(M.ns+'.tab',tab);render();return}
