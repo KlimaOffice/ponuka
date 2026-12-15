@@ -107,6 +107,7 @@ function decorate(){
   const v=$('#view');if(!v)return;let k=0;
   {const b=document.querySelector('#tabs button.on');if(b){if(b.scrollIntoView)try{b.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}const sp=b.querySelector('span'),h=$('#ttl');if(h&&sp){const ch=h.textContent!==sp.textContent;h.textContent=sp.textContent;v.classList.toggle('anim',ch)}const ad=$('#tadd');if(ad)ad.style.display=addBtn()&&!$('#view #add')?'':'none'}}
   v.querySelectorAll('.item:not([tabindex]),.kc:not([tabindex]),.dt tbody tr[data-id]:not([tabindex]),.ar:not([tabindex]),.ev:not([tabindex]),.eb:not([tabindex]),.card.click:not([tabindex])').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button')});
+  document.querySelectorAll('#tabs button').forEach(b=>{if(b.classList.contains('on'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   v.querySelectorAll('table.dt:not([data-sorted])').forEach(t=>{t.dataset.sorted=1;Shell.sortTable(t)});
   v.querySelectorAll('.grid>.card,.list>.item').forEach(el=>{el.style.setProperty('--k',Math.min(k++,14))});
   if(LS.getItem('tms.fx')==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;

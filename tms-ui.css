@@ -3,12 +3,12 @@
   --font:Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
   --bg:#0b0c10;--surf:#13151b;--surf2:#1a1d25;--surf3:#232733;--ink:#eceef3;--muted:#8b92a5;--w:255,255,255;
   --line:rgba(var(--w),.08);--line2:rgba(var(--w),.16);--glass:var(--surf);
-  --a:#34d399;--b:#16a34a;--on-a:#0b0c10;--red:#f43f5e;--amb:#fbbf24;--grn:#22c55e;--blu:#38bdf8;
+  --a:#34d399;--b:#16a34a;--a-ink:var(--a);--on-a:#0b0c10;--red:#f43f5e;--amb:#fbbf24;--grn:#22c55e;--blu:#38bdf8;
   --r-s:8px;--r-m:12px;--r-l:16px;--r:12px;
   --sh1:0 1px 2px rgba(0,0,0,.35);--sh2:0 12px 32px -8px rgba(0,0,0,.6);--shadow:rgba(0,0,0,.55);
   --t:.16s;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.3,.5,1);
   --ringin:var(--surf);--opt:var(--surf2);--dlg1:var(--surf);--dlg2:var(--surf);--orb:0;--navw:236px;color-scheme:dark}
-html[data-theme=light]{--bg:#f5f6f8;--surf:#fff;--surf2:#f1f3f6;--surf3:#e7eaf0;--ink:#14161b;--muted:#5b6376;--w:20,30,60;--line:rgba(20,30,60,.1);--line2:rgba(20,30,60,.2);
+html[data-theme=light]{--a-ink:color-mix(in srgb,var(--a) 48%,#000);--bg:#f5f6f8;--surf:#fff;--surf2:#f1f3f6;--surf3:#e7eaf0;--ink:#14161b;--muted:#5b6376;--w:20,30,60;--line:rgba(20,30,60,.1);--line2:rgba(20,30,60,.2);
   --amb:#b45309;--grn:#15803d;--red:#e11d48;--blu:#0369a1;--sh1:0 1px 2px rgba(20,30,60,.08);--sh2:0 16px 36px -10px rgba(20,30,60,.25);--shadow:rgba(20,30,60,.2);color-scheme:light}
 html[data-nav=min]{--navw:64px}
 *{box-sizing:border-box;margin:0}
@@ -37,7 +37,7 @@ h2{font-size:15px;letter-spacing:-.01em;margin-bottom:10px;font-weight:650}
 #tabs .grp{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px;font-weight:650;opacity:.85;white-space:nowrap}
 #tabs button{position:relative}
 #tabs button.on{background:color-mix(in srgb,var(--a) 15%,transparent);color:var(--ink)}
-#tabs button.on svg{color:var(--a)}
+#tabs button.on svg{color:var(--a-ink)}
 #tabs button.on::before{content:"";position:absolute;left:-8px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--a)}
 #tabs .cnt{margin-left:auto;font-size:11px;background:rgba(var(--w),.1);border-radius:99px;padding:0 7px;font-style:normal}
 .sidefoot{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid var(--line)}
@@ -114,7 +114,7 @@ html[data-theme=light] .badge.g{color:#15803d}html[data-theme=light] .badge.o{co
 .dt{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;background:var(--surf);border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
 .dt th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:10px 14px;background:var(--surf2);border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap;font-weight:650}
 .dt th:hover{color:var(--ink)}.dt th.num,.dt td.num{text-align:right;font-variant-numeric:tabular-nums}
-.dt th[data-dir]::after{content:attr(data-dir);margin-left:5px;color:var(--a)}
+.dt th[data-dir]::after{content:attr(data-dir);margin-left:5px;color:var(--a-ink)}
 .dt td{padding:11px 14px;border-bottom:1px solid var(--line)}.dt tr:last-child td{border-bottom:0}.dt tfoot td{background:var(--surf2);border-top:1px solid var(--line)}
 .dt tbody tr{cursor:pointer;transition:background var(--t)}.dt tbody tr:hover td{background:rgba(var(--w),.04)}
 .empty{color:var(--muted);text-align:center;padding:48px 20px;font-size:14px;line-height:1.6;border:1px dashed var(--line2);border-radius:var(--r-l)}
@@ -165,7 +165,7 @@ input[type=range]{width:100%;accent-color:var(--a)}
 #toasts{position:fixed;right:18px;bottom:18px;z-index:100;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
 .toast{pointer-events:auto;background:var(--surf3);color:var(--ink);border:1px solid var(--line2);border-radius:var(--r-m);padding:10px 14px;font-size:13.5px;box-shadow:var(--sh2);display:flex;gap:12px;align-items:center;animation:toastIn .2s var(--ease) both;max-width:min(420px,calc(100vw - 36px))}
 .toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--grn);flex:none}.toast.err::before{background:var(--red)}.toast.out{animation:toastOut .18s ease both}
-.toast button{color:var(--a);font-weight:650;font-size:13px;min-height:28px}
+.toast button{color:var(--a-ink);font-weight:650;font-size:13px;min-height:28px}
 @keyframes toastIn{from{opacity:0;transform:translateY(10px)}}@keyframes toastOut{to{opacity:0;transform:translateY(6px)}}
 #msw{position:fixed;z-index:70;display:none;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r-m);box-shadow:var(--sh2);padding:6px;width:260px;animation:dlgIn .16s var(--ease) both}#msw.show{display:block}
 #msw button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--r-s);font-size:13.5px;font-weight:550;text-align:left;min-height:38px}#msw button:hover,#msw button.cur{background:rgba(var(--w),.07)}#msw i{width:10px;height:10px;border-radius:50%;flex:none}#msw kbd{margin-left:auto}
