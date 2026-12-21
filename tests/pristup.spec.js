@@ -178,3 +178,33 @@ test('cakacia obrazovka sa po schvaleni sama odomkne', async () => {
   await a.page.waitForURL(/\/hub\.html/);
   await a.context.close();
 });
+
+test('karusel s mensim poctom modulov: predna karta je rovno, prepinanie 2 a 3 moduly', async () => {
+  for (const mods of [['sukromny', 'klima'], ['elsys', 'stavba', 'kalendar'], ['rozpocet']]) {
+    const a = await ctx({ mode: 'row', row: row({ moduly: mods }) });
+    await a.page.goto(url('hub.html'));
+    await a.page.evaluate(() => localStorage.setItem('tms.hubview', 'carousel'));
+    await a.page.reload();
+    await a.page.waitForTimeout(1500);
+    await expect(a.page.locator('.mc')).toHaveCount(mods.length);
+    const front = a.page.locator('.mc[data-pos="front"]');
+    await expect(front).toHaveCount(1);
+    const wide = async () => (await front.boundingBox()).width;
+    expect(await wide()).toBeGreaterThan(230);                  /* rovno k pozorovatelovi, nie nakrivo */
+    if (mods.length > 1) {
+      const first = await front.getAttribute('data-i');
+      await a.page.click('#next');
+      await a.page.waitForTimeout(1300);
+      await expect(front).toHaveCount(1);
+      expect(await front.getAttribute('data-i')).not.toBe(first);
+      expect(await wide()).toBeGreaterThan(230);
+      await a.page.click('#prev');
+      await a.page.waitForTimeout(1300);
+      expect(await front.getAttribute('data-i')).toBe(first);
+    } else {
+      await expect(a.page.locator('#prev')).toBeHidden();
+    }
+    if (mods.length === 2) await a.page.screenshot({ path: 'screenshots/hub-karusel-2-moduly.png' });
+    await a.context.close();
+  }
+});

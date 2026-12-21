@@ -8,7 +8,7 @@
 <script src="tms-config.js"></script>
 <script src="tms-auth.js"></script>
 <style>
-:root{--bg:#070b16;--ink:#eaf0fb;--muted:#8d9bb5;--line:rgba(255,255,255,.09);--glass:rgba(255,255,255,.06);--ease:cubic-bezier(.22,.9,.28,1);--spring:cubic-bezier(.34,1.56,.64,1);--cw:270px;--ch:360px;--R:340px;--w:255,255,255;--dlg1:#141d33;--dlg2:#0c1324;--opt:#0f172a;--red:#f43f5e;--amb:#fbbf24;--a:#22d3ee;--b:#3b82f6;--shadow:rgba(0,0,0,.7)}
+:root{--bg:#070b16;--ink:#eaf0fb;--muted:#8d9bb5;--line:rgba(255,255,255,.09);--glass:rgba(255,255,255,.06);--ease:cubic-bezier(.22,.9,.28,1);--spring:cubic-bezier(.34,1.56,.64,1);--cw:270px;--ch:360px;--R:340px;--RR:calc(var(--R) * var(--Rm,1));--w:255,255,255;--dlg1:#141d33;--dlg2:#0c1324;--opt:#0f172a;--red:#f43f5e;--amb:#fbbf24;--a:#22d3ee;--b:#3b82f6;--shadow:rgba(0,0,0,.7)}
 @property --rot{syntax:'<angle>';inherits:true;initial-value:0deg}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -35,8 +35,8 @@ main{position:fixed;inset:0;z-index:2;display:grid;grid-template-columns:1fr 340
 #stagewrap{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
 #scene{perspective:1700px;width:100%;height:min(54vh,430px);display:flex;align-items:center;justify-content:center;position:relative;touch-action:pan-y}
 #tilt{transform-style:preserve-3d;transition:transform .5s var(--ease)}
-#ring{position:relative;width:var(--cw);height:var(--ch);transform-style:preserve-3d;transform:translateZ(calc(var(--R) * -1)) rotateY(var(--rot,0deg));transition:--rot 1s cubic-bezier(.2,.85,.2,1)}
-.mc{position:absolute;inset:0;border-radius:26px;transform:rotateY(calc(var(--i) * 60deg)) translateZ(var(--R)) rotateY(calc((mod(var(--i) * 60deg + var(--rot) + 540deg, 360deg) - 180deg) * -.5));backface-visibility:hidden;-webkit-backface-visibility:hidden;cursor:pointer;transition:opacity .6s,filter .6s}
+#ring{position:relative;width:var(--cw);height:var(--ch);transform-style:preserve-3d;transform:translateZ(calc(var(--RR) * -1)) rotateY(var(--rot,0deg));transition:--rot 1s cubic-bezier(.2,.85,.2,1)}
+.mc{position:absolute;inset:0;border-radius:26px;transform:rotateY(calc(var(--i) * var(--step,60deg))) translateZ(var(--RR)) rotateY(calc((mod(var(--i) * var(--step,60deg) + var(--rot) + 540deg, 360deg) - 180deg) * -.5));backface-visibility:hidden;-webkit-backface-visibility:hidden;cursor:pointer;transition:opacity .6s,filter .6s}
 .mc .face{position:absolute;inset:0;border-radius:26px;padding:24px 22px;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 34%,#0d1426) 0%,#0b1121 62%);border:1px solid color-mix(in srgb,var(--a) 45%,transparent);box-shadow:0 30px 60px -24px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.03) inset;transition:box-shadow .6s,transform .6s var(--ease)}
 .mc .face::before{content:"";position:absolute;inset:-40% -30% auto auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,var(--a),transparent 66%);opacity:.38;transition:opacity .6s}
 .mc .face::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.14) 48%,transparent 62%);transform:translateX(-120%);opacity:0}
@@ -86,13 +86,13 @@ main{position:fixed;inset:0;z-index:2;display:grid;grid-template-columns:1fr 340
 /* prechod */
 #fx{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--fx,50% 50%),var(--a),var(--b) 55%,#070b16);clip-path:circle(0 at var(--fx,50% 50%))}
 body.entering #fx{opacity:1;clip-path:circle(150vmax at var(--fx,50% 50%));transition:clip-path .75s cubic-bezier(.6,0,.3,1)}
-body.entering #ring{transform:translateZ(calc(var(--R) * -1 + 900px)) rotateY(var(--rot,0deg));transition:transform .8s cubic-bezier(.6,0,.9,.4),--rot 1s}
+body.entering #ring{transform:translateZ(calc(var(--RR) * -1 + 900px)) rotateY(var(--rot,0deg));transition:transform .8s cubic-bezier(.6,0,.9,.4),--rot 1s}
 body.entering .mc:not([data-pos=front]){opacity:0;transition:opacity .35s}
 body.entering header,body.entering #today,body.entering #info,body.entering .arrow{opacity:0;transition:opacity .35s}
 body.arrive #fx{opacity:1;clip-path:circle(150vmax at var(--fx,50% 50%));animation:arriveFx .9s cubic-bezier(.3,0,.2,1) forwards}
 @keyframes arriveFx{to{clip-path:circle(0 at var(--fx,50% 50%));opacity:.9}}
 body.arrive #ring{animation:arriveRing 1.1s cubic-bezier(.2,.85,.2,1) both}
-@keyframes arriveRing{from{transform:translateZ(calc(var(--R) * -1 - 700px)) rotateY(var(--rot,0deg)) scale(.7);opacity:0}to{transform:translateZ(calc(var(--R) * -1)) rotateY(var(--rot,0deg));opacity:1}}
+@keyframes arriveRing{from{transform:translateZ(calc(var(--RR) * -1 - 700px)) rotateY(var(--rot,0deg)) scale(.7);opacity:0}to{transform:translateZ(calc(var(--RR) * -1)) rotateY(var(--rot,0deg));opacity:1}}
 /* modul – obrazovka */
 #mod{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:radial-gradient(120% 90% at 20% 0%,color-mix(in srgb,var(--a) 28%,#0a1020),#070b16 70%);padding:calc(env(safe-area-inset-top,0px) + 20px) 28px 28px;overflow:auto}
 #mod.show{display:flex;animation:modIn .6s var(--ease) both}
@@ -283,10 +283,11 @@ const MODS=[
 ].filter(m=>!window.TMSAuth||TMSAuth.canUse({private:'sukromny',cal:'kalendar',budget:'rozpocet'}[m.key]||m.key));
 if(!MODS.length){document.body.innerHTML='<p style="color:#cbd5e1;font:16px system-ui;text-align:center;margin:20vh 20px 12px">Zatiaľ nemáš povolený žiadny modul. Požiadaj správcu o prístup.</p><p style="text-align:center"><button onclick="TMSAuth.logout()" style="font:inherit;padding:10px 18px">Odhlásiť sa</button></p>';return}
 const FAST=matchMedia('(pointer:coarse),(max-width:860px)').matches;const N=MODS.length, STEP=360/N, $=s=>document.querySelector(s);
+{const r=document.documentElement.style;r.setProperty('--step',STEP+'deg');r.setProperty('--Rm',N>=3?Math.max(.6,Math.tan(Math.PI/6)/Math.tan(Math.PI/N)):1);if(N<2){['#prev','#next','#dots'].forEach(q=>{const e=document.querySelector(q);if(e)e.style.display='none'})}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const isEl=!!window.klimaTMS, isDesktopApp=/Electron/i.test(navigator.userAgent);
 const KO=isDesktopApp?'klima-office.html':'app.html';
-let cur=+(localStorage.getItem('tms.last')||2)-1; if(!(cur>=0&&cur<N))cur=1;
+let cur=MODS.findIndex(x=>x.n===+(localStorage.getItem('tms.last')||2)); if(cur<0)cur=Math.min(1,N-1);   /* tms.last = cislo modulu, platne aj po filtrovani */
 let rot=-cur*STEP, busy=false;
 const dstr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pkey=d=>'tms.plan.'+d;
@@ -302,7 +303,7 @@ const GV=()=>localStorage.getItem('tms.hubview')||(matchMedia('(min-width:981px)
 $('#mgrid').innerHTML=MODS.map((m,i)=>`<button class="gc" data-i="${i}" style="--a:${m.a}" aria-label="${esc(m.name)}"><span class="gico"><svg viewBox="0 0 24 24">${m.ico}</svg></span><span class="gn">0${m.n}</span><b>${esc(m.name)}</b><span class="gd">${esc(m.desc)}</span><span class="pill ok" data-badge="${m.n}"></span><kbd>Alt ${m.n}</kbd></button>`).join('');
 function applyView(){const g=GV()==='grid';document.body.classList.toggle('gridview',g);const b=$('#bview');b.innerHTML=(g?'◉ ':'▦ ')+'<span>'+(g?'Karusel':'Mriežka')+'</span>';paint()}
 $('#bview').onclick=()=>{localStorage.setItem('tms.hubview',GV()==='grid'?'carousel':'grid');applyView()};
-document.querySelectorAll('.gc').forEach(c=>c.addEventListener('click',()=>{cur=+c.dataset.i;localStorage.setItem('tms.last',cur+1);window.__gc=c;paint();enter()}));
+document.querySelectorAll('.gc').forEach(c=>c.addEventListener('click',()=>{cur=+c.dataset.i;localStorage.setItem('tms.last',MODS[cur].n);window.__gc=c;paint();enter()}));
 
 function norm(a){a=((a%360)+540)%360-180;return a}
 function paint(){
@@ -316,8 +317,8 @@ function paint(){
   $('#it').textContent=m.n+'. '+m.name;$('#id').textContent=m.desc;
   $('#go').textContent=m.ready?'Otvoriť '+m.name:'Zobraziť modul';
 }
-function goTo(i){ if(busy)return; i=((i%N)+N)%N; let diff=norm((i-cur)*STEP); rot-=diff; cur=i; localStorage.setItem('tms.last',cur+1); paint(); }
-function step(d){ if(busy)return; rot-=d*STEP; cur=((cur+d)%N+N)%N; localStorage.setItem('tms.last',cur+1); paint(); }
+function goTo(i){ if(busy)return; i=((i%N)+N)%N; let diff=norm((i-cur)*STEP); rot-=diff; cur=i; localStorage.setItem('tms.last',MODS[cur].n); paint(); }
+function step(d){ if(busy)return; rot-=d*STEP; cur=((cur+d)%N+N)%N; localStorage.setItem('tms.last',MODS[cur].n); paint(); }
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 document.querySelectorAll('.mc').forEach(c=>c.addEventListener('click',()=>{const i=+c.dataset.i;if(i===cur)enter();else goTo(i)}));
 document.querySelectorAll('#dots button').forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
