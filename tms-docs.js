@@ -53,7 +53,7 @@
     const urlCache = {};
     D.fileUrl = async path => { if (urlCache[path]) return urlCache[path]; const r = await raw('GET', '/storage/v1/object/authenticated/' + bucket + '/' + path); if (!r.ok) throw new Error('Súbor sa nepodarilo načítať.'); return (urlCache[path] = URL.createObjectURL(await r.blob())); };
     D.removeFile = path => raw('DELETE', '/storage/v1/object/' + bucket + '/' + path).catch(() => {});
-    let busy = false, timer = null;
+    let busy = false, timer = null, ocKey = 'user_id,col,id';
     function sched() { if (!D.cfg() || !D.session()) return; clearTimeout(timer); timer = setTimeout(() => D.sync(), 1500); }
     D.beforeSync = null; /* hook: async funkcia, napr. nahratie čakajúcich fotiek */
     D.sync = async function () {
