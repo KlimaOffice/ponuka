@@ -117,6 +117,12 @@ create policy "tms_files_rw" on storage.objects for all to authenticated
   using (bucket_id in ('sukromny-files','elsys-files','stavba-photos','rozpocet-files') and owner = auth.uid() and public.je_schvaleny())
   with check (bucket_id in ('sukromny-files','elsys-files','stavba-photos','rozpocet-files') and owner = auth.uid() and public.je_schvaleny());
 
+-- Účty, ktoré v projekte už existujú, dostanú prístup (nikto sa nezamkne)
+insert into public.pristup(user_id, email, schvaleny, moduly)
+select u.id, u.email, true, array['sukromny','klima','elsys','stavba','kalendar','rozpocet']
+from auth.users u
+on conflict (user_id) do nothing;
+
 -- 5) Admin (tvoj účet musí v tomto projekte existovať: Authentication -> Users -> Add user,
 --    alebo sa najprv zaregistruj cez login.html a potom spusti tento príkaz znova)
 update public.pristup set admin = true, schvaleny = true,
