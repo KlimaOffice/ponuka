@@ -1,5 +1,5 @@
 const { test, expect, _electron, chromium } = require('@playwright/test');
-const FAKE_SESSION = () => { localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'u1', remember: true })); localStorage.setItem('tms.auth.owner', 'u1'); };
+const FAKE_SESSION = () => { localStorage.setItem('tms.auth.cfg', '{}'); localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'u1', remember: true })); localStorage.setItem('tms.auth.owner', 'u1'); };
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

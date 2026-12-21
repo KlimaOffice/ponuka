@@ -314,3 +314,11 @@ test('neschvaleny ucet vidi obrazovku cakania s odhlasenim', async () => {
   await expect(page).toHaveURL(/cakam=1/);
   await context.close();
 });
+
+test('predvolene pripojenie z tms-config.js: login sa nespyta na pripojenie', async () => {
+  const { context, page } = await ctx({ noCfg: true });
+  await page.goto(url('login.html'));
+  await expect(page.locator('#vLogin')).toBeVisible();
+  await expect(page.locator('#vSetup')).toBeHidden();
+  await context.close();
+});

@@ -345,7 +345,7 @@ test('6.0: prazdny modul ukaze kartu Zaciname a nema chyby', async () => {
   for (const pg of ['sukromny', 'elsys', 'rozpocet', 'stavba', 'calendar']) {
     const c = await b.newContext({ viewport: { width: 1400, height: 900 }, locale: 'sk-SK' });
     await c.route(/^https?:/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-    await c.addInitScript(() => { localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'u1', remember: true })); localStorage.setItem('tms.auth.owner', 'u1'); });
+    await c.addInitScript(() => { localStorage.setItem('tms.auth.cfg', '{}'); localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'u1', remember: true })); localStorage.setItem('tms.auth.owner', 'u1'); });
     const p = await c.newPage();
     p.on('pageerror', e => errors.push(pg + ': ' + e.message));
     p.on('console', m => { if (m.type() === 'error') errors.push(pg + ': ' + m.text()); });
