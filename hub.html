@@ -291,7 +291,7 @@ const dstr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2
 const pkey=d=>'tms.plan.'+d;
 const getPlan=d=>{try{return JSON.parse(localStorage.getItem(pkey(d)))||{items:[]}}catch(e){return{items:[]}}};
 const setPlan=(d,p)=>{try{localStorage.setItem(pkey(d),JSON.stringify(p))}catch(e){}};
-const modColor=m=>(MODS[m-1]||{a:'#94a3b8'}).a;
+const modColor=m=>(MODS.find(x=>x.n===m)||{a:'#94a3b8'}).a;
 /* ---------- karusel ---------- */
 const ring=$('#ring');
 ring.innerHTML=MODS.map((m,i)=>`<div class="mc" data-i="${i}" style="--i:${i};--a:${m.a};--b:${m.b}" role="button" tabindex="-1" aria-label="${esc(m.name)}"><div class="face"><div class="num">0${m.n}</div><div class="ico"><svg viewBox="0 0 24 24">${m.ico}</svg></div><h2>${esc(m.name)}</h2><p>${esc(m.desc)}</p><div class="foot"><span class="pill ok" data-badge="${m.n}">${m.ready?'Pripravené':'Čoskoro'}</span></div></div></div>`).join('');
