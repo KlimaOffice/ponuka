@@ -87,7 +87,24 @@ a.lnk:hover,button.lnk:hover{text-decoration:underline}
     <div class="f"><label for="lPass">Heslo</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><input id="lPass" name="password" type="password" autocomplete="current-password" placeholder="Tvoje heslo" required><button class="eye" type="button" aria-label="Zobraziť heslo" aria-pressed="false" data-eye="lPass"><svg class="show" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="hide" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.7 9.7 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 4M6.5 7.5A17 17 0 002 12s4 7 10 7a9.6 9.6 0 004-.9M9.9 9.9a3 3 0 004.2 4.2"/></svg></button></div></div>
     <div class="row"><label class="chk"><input type="checkbox" id="lRem" checked> Zostať prihlásený</label><button class="lnk" type="button" data-go="vForgot">Zabudnuté heslo?</button></div>
     <button class="go" type="submit"><span>Prihlásiť</span><i class="sp"></i></button>
+    <p class="foot">Nemáš účet? <button class="lnk" type="button" data-go="vReg">Zaregistrovať sa</button></p>
   </form>
+
+  <!-- registrácia -->
+  <form class="view" id="vReg" novalidate autocomplete="on">
+    <div class="f"><label for="rEmail">E-mail</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg><input id="rEmail" type="email" inputmode="email" autocomplete="email" placeholder="meno@example.sk" required></div></div>
+    <div class="f"><label for="rPass">Heslo (aspoň 8 znakov)</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><input id="rPass" type="password" autocomplete="new-password" placeholder="Nové heslo" required minlength="8"><button class="eye" type="button" aria-label="Zobraziť heslo" aria-pressed="false" data-eye="rPass"><svg class="show" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="hide" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.7 9.7 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 4M6.5 7.5A17 17 0 002 12s4 7 10 7a9.6 9.6 0 004-.9M9.9 9.9a3 3 0 004.2 4.2"/></svg></button></div></div>
+    <div class="f"><label for="rPass2">Zopakuj heslo</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><input id="rPass2" type="password" autocomplete="new-password" placeholder="Heslo ešte raz" required></div></div>
+    <label class="chk"><input type="checkbox" id="rRem" checked> Zostať prihlásený</label>
+    <button class="go" type="submit"><span>Vytvoriť účet</span><i class="sp"></i></button>
+    <p class="foot">Už máš účet? <button class="lnk" type="button" data-go="vLogin">Prihlásiť sa</button></p>
+  </form>
+
+  <!-- čaká na schválenie -->
+  <div class="view" id="vWait">
+    <p class="foot" style="margin:0 0 14px">Tvoj účet je vytvorený, ale ešte ho nikto neschválil. Keď správca povolí prístup, stačí sa znova prihlásiť.</p>
+    <button class="go" type="button" id="bWaitOut"><span>Odhlásiť sa</span></button>
+  </div>
 
   <!-- zabudnuté heslo -->
   <form class="view" id="vForgot" novalidate>
@@ -127,7 +144,7 @@ const msg=$('#msg');
 function say(t,k){msg.className='msg show '+(k||'err');msg.textContent=t}
 function clear(){msg.className='msg';msg.textContent=''}
 function busy(f,b){const g=f.querySelector('.go');g.classList.toggle('busy',b);g.disabled=b}
-const TITLES={vLogin:['Vitaj späť','Prihlás sa do svojho časového systému'],vForgot:['Obnova hesla','Pošleme ti odkaz na e-mail'],vNew:['Nové heslo','Zvoľ si nové heslo k účtu'],vSetup:['Pripojenie','Kam sa má prihlasovanie pripojiť']};
+const TITLES={vLogin:['Vitaj späť','Prihlás sa do svojho časového systému'],vReg:['Vytvor si účet','Jedno prihlásenie pre všetky moduly'],vWait:['Čaká na schválenie','Prístup ti musí povoliť správca'],vForgot:['Obnova hesla','Pošleme ti odkaz na e-mail'],vNew:['Nové heslo','Zvoľ si nové heslo k účtu'],vSetup:['Pripojenie','Kam sa má prihlasovanie pripojiť']};
 function show(id,keepMsg){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));$('#ttl').textContent=TITLES[id][0];$('#sub').textContent=TITLES[id][1];if(!keepMsg)clear();const f=document.querySelector('#'+id+' input:not([type=checkbox])');if(f&&matchMedia('(hover:hover)').matches)f.focus();
   $('#bCfg').parentNode.style.display=id==='vSetup'?'none':''}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
@@ -143,6 +160,12 @@ $('#vLogin').onsubmit=async e=>{e.preventDefault();clear();const em=$('#lEmail')
   if(!okMail(em.value.trim()))return bad(em,'Zadaj platný e-mail.');if(!pw.value)return bad(pw,'Zadaj heslo.');
   if(!A.cfg()){say('Najprv nastav pripojenie k Supabase.');return show('vSetup',true)}
   busy(e.target,true);try{await A.login(em.value,pw.value,$('#lRem').checked);done()}catch(x){busy(e.target,false);say(x.message);if(x.setup)show('vSetup',true)}};
+/* registrácia */
+$('#vReg').onsubmit=async e=>{e.preventDefault();clear();const em=$('#rEmail'),p1=$('#rPass'),p2=$('#rPass2');
+  if(!okMail(em.value.trim()))return bad(em,'Zadaj platný e-mail.');if(p1.value.length<8)return bad(p1,'Heslo musí mať aspoň 8 znakov.');if(p1.value!==p2.value)return bad(p2,'Heslá sa nezhodujú.');
+  if(!A.cfg()){say('Najprv nastav pripojenie k Supabase.');return show('vSetup',true)}
+  busy(e.target,true);try{const r=await A.signup(em.value,p1.value,$('#rRem').checked);if(r.session)return done();busy(e.target,false);$('#lEmail').value=em.value.trim();show('vLogin',true);say('Účet je vytvorený. Poslali sme ti e-mail, potvrď ho a potom sa prihlás.','ok')}catch(x){busy(e.target,false);say(x.message);if(x.setup)show('vSetup',true)}};
+$('#bWaitOut').onclick=()=>A.logout();
 /* zabudnuté heslo */
 $('#vForgot').onsubmit=async e=>{e.preventDefault();clear();const em=$('#fEmail');if(!okMail(em.value.trim()))return bad(em,'Zadaj platný e-mail.');
   if(!A.cfg()){say('Najprv nastav pripojenie k Supabase.');return show('vSetup',true)}
@@ -158,7 +181,7 @@ $('#vSetup').onsubmit=e=>{e.preventDefault();clear();try{A.setCfg({url:$('#sUrl'
   if(h.get('type')==='recovery'&&h.get('access_token')){recTok=h.get('access_token');show('vNew')}
   else if(h.get('error_description')){say(String(h.get('error_description')).replace(/\+/g,' ').replace(/otp_expired|expired/i,'Odkaz vypršal.')+' Požiadaj o nový cez „Zabudnuté heslo?“.');history.replaceState(null,'',location.pathname)}
   else if(h.get('type')==='signup'&&h.get('access_token')){say('E-mail je potvrdený. Teraz sa môžeš prihlásiť.','ok');history.replaceState(null,'',location.pathname)}
-  if(A.ok()&&!recTok)done();
+  if(q.get('cakam')&&A.ok()&&!recTok)show('vWait',true);else if(A.ok()&&!recTok)done();
   if(!A.cfg()&&!recTok){show('vSetup');say('Pri prvom spustení treba nastaviť pripojenie k Supabase.','ok')}
   if(q.get('odhlaseny'))say('Boli ste odhlásený.','ok')})();
 
