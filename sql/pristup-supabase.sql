@@ -61,7 +61,8 @@ where email = 'martin.kovac01@gmail.com';
 -- 7) Skutočné vynútenie v databáze pre tabuľky tohto projektu: len schválený používateľ
 do $$
 begin
-  if to_regclass('public.docs') is not null then
+  -- len tabuľky so stĺpcom user_id (z auth-supabase.sql); iné schémy, napr. Klima Office s rolami, sa nemenia
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='docs' and column_name='user_id') then
     drop policy if exists "docs_own" on public.docs;
     create policy "docs_own" on public.docs for all to authenticated
       using (user_id = auth.uid() and public.je_schvaleny())
