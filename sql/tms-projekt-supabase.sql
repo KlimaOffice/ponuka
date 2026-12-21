@@ -64,6 +64,25 @@ create table if not exists public.docs (
   updated_at timestamptz not null default now(),
   primary key (user_id, col, id)
 );
+-- Ak tabuľka docs vznikla skôr so starým kľúčom (col,id), prepne sa na (user_id,col,id). Dáta ostávajú.
+do $$
+declare pk text; nulls bigint; cn text;
+begin
+  select string_agg(a.attname, ',' order by a.attname) into pk
+    from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
+    where i.indrelid = 'public.docs'::regclass and i.indisprimary;
+  if pk is distinct from 'col,id,user_id' then
+    select count(*) into nulls from public.docs where user_id is null;
+    if nulls > 0 then
+      raise exception 'V tabulke docs je % riadkov bez user_id. Najprv im priraď účet (pozri zakomentovaný UPDATE v auth-supabase.sql) a spusti skript znova.', nulls;
+    end if;
+    alter table public.docs alter column user_id set default auth.uid();
+    alter table public.docs alter column user_id set not null;
+    select conname into cn from pg_constraint where conrelid = 'public.docs'::regclass and contype = 'p';
+    if cn is not null then execute 'alter table public.docs drop constraint ' || quote_ident(cn); end if;
+    alter table public.docs add primary key (user_id, col, id);
+  end if;
+end $$;
 create index if not exists docs_user_updated on public.docs (user_id, updated_at);
 
 create or replace function public.docs_touch() returns trigger language plpgsql as $$
