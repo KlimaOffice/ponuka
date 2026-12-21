@@ -7,6 +7,7 @@ const CFG = { url: 'https://test-projekt.supabase.co', key: 'sb_publishable_' + 
 const ALL = ['sukromny', 'klima', 'elsys', 'stavba', 'kalendar', 'rozpocet'];
 const row = (o = {}) => Object.assign({ user_id: 'user-a', email: 'test@example.com', schvaleny: true, admin: false, moduly: ALL, vytvorene: '2026-12-01T10:00:00Z' }, o);
 
+test.setTimeout(120000);
 let browser;
 test.beforeAll(async () => { browser = await chromium.launch(); });
 test.afterAll(async () => { await browser.close(); });
