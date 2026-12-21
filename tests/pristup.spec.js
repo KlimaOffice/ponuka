@@ -80,7 +80,7 @@ test('bez siete sa pouzije ulozene opravnenie', async () => {
   expect(ok.page.url()).toMatch(/\/elsys\.html/);
   await ok.context.close();
   const no = await ctx({ mode: 'down' }, { cache: { schvaleny: false, admin: false, moduly: [] } });
-  await no.page.goto(url('elsys.html'));
+  await no.page.goto(url('elsys.html'), { waitUntil: 'commit' });
   await no.page.waitForURL(/login\.html\?cakam=1/);
   await no.context.close();
 });
