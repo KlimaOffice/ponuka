@@ -63,7 +63,12 @@
         if (D.beforeSync) { try { await D.beforeSync(); } catch (e) {} }
         const dirty = rows.filter(r => r._dirty), sent = new Map(dirty.map(r => [r.col + '/' + r.id, r._dirty]));
         const cl = r => ({ col: r.col, id: r.id, data: r.data, deleted: !!r.deleted, updated_at: r.updated_at });
-        for (let i = 0; i < dirty.length; i += 100) await http('POST', '/rest/v1/docs?on_conflict=col,id', dirty.slice(i, i + 100).map(cl), { Prefer: 'resolution=merge-duplicates,return=minimal' });
+        /* spoločný projekt: kľúč (user_id,col,id), aby si používatelia nekolidovali; starý projekt: (col,id) */
+        const push = async (b, oc) => http('POST', '/rest/v1/docs?on_conflict=' + oc, b, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+        for (let i = 0; i < dirty.length; i += 100) {
+          const b = dirty.slice(i, i + 100).map(cl);
+          try { await push(b, ocKey); } catch (e) { if (ocKey === 'user_id,col,id' && /no unique or exclusion constraint/i.test(e.message)) { ocKey = 'col,id'; await push(b, ocKey); } else throw e; }
+        }
         rows.forEach(r => { const k = r.col + '/' + r.id; if (sent.has(k) && r._dirty === sent.get(k)) delete r._dirty; });
         let last = jget(K.last, '1970-01-01T00:00:00Z'), more = true, guard = 0;
         while (more && guard++ < 100) {
