@@ -222,6 +222,7 @@ test('zabudnute heslo a nastavenie noveho hesla z odkazu v e-maile', async () =>
 
 test('pripojenie: pri prvom spusteni sa vypyta, kluc service_role sa odmietne', async () => {
   const { context, page, errors } = await ctx({ noCfg: true });
+  await context.route(/tms-config\.js$/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: "window.TMS_AUTH_DEFAULT={url:'',key:'',redirect:''};" }));
   await page.goto(url('login.html'));
   await expect(page.locator('#vSetup')).toBeVisible();
   await page.fill('#sUrl', 'http://zla-adresa.sk'); await page.fill('#sKey', 'x'.repeat(40));
