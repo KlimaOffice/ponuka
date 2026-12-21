@@ -271,7 +271,8 @@ body.gridview #scene,body.gridview #info{display:none}
 <script src="tms-core.js"></script>
 <script src="tms-shell.js"></script>
 <script>
-(function(){
+(async function(){
+if(window.TMSAuth&&TMSAuth.cfg()&&!TMSAuth.access())try{await Promise.race([TMSAuth.loadAccess(),new Promise(r=>setTimeout(r,3000))])}catch(e){}
 const MODS=[
  {n:1,key:'private',name:'Súkromný čas',desc:'Voľný čas, rodina, zdravie a oddych na jednom mieste.',a:'#c084fc',b:'#7c3aed',ready:true,href:'sukromny.html',ico:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',feat:['Úlohy s percentom dokončenia','Ciele a míľniky','Rozpočet a výdavky','Poznámky a dokumenty']},
  {n:2,key:'klima',name:'Klima Office',desc:'Ponuky, montáže, zákazníci, sklad a servis klimatizácií.',a:'#22d3ee',b:'#3b82f6',ready:true,ico:'<path d="M12 2v20M4.2 7l15.6 10M4.2 17L19.8 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/>'},
