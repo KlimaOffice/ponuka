@@ -113,3 +113,32 @@ test('hub a paleta ukazu len povolene moduly; admin ma Spravu pouzivatelov', asy
   await expect(b.page.locator('#gsres')).toContainText('Správa používateľov');
   await b.context.close();
 });
+
+test('sprava: admin schvali ucet a nastavi moduly (PATCH)', async () => {
+  const list = [row({ user_id: 'user-a', email: 'admin@example.com', admin: true }), row({ user_id: 'u2', email: 'novy@example.com', schvaleny: false, moduly: [] })];
+  const a = await ctx({ mode: 'row', row: list[0], list });
+  await a.page.goto(url('sprava.html'));
+  await expect(a.page.locator('.u')).toHaveCount(1);
+  await expect(a.page.locator('.u .em')).toHaveText('novy@example.com');
+  await a.page.locator('[data-a="on"]').click();
+  await expect(a.page.locator('#toast')).toContainText('schválený');
+  expect(a.calls.some(c => c.m === 'PATCH' && c.body && c.body.schvaleny === true)).toBe(true);
+  await a.page.locator('[data-f="all"]').click();
+  await a.page.locator('.u[data-id="u2"] [data-m="elsys"]').check();
+  await expect.poll(() => a.calls.some(c => c.m === 'PATCH' && c.body && Array.isArray(c.body.moduly) && c.body.moduly.includes('elsys'))).toBe(true);
+  await expect(a.page.locator('.u[data-id="user-a"] [data-a]')).toHaveCount(0);
+  await a.context.close();
+});
+
+test('sprava: bezny pouzivatel sa dostane na hub; mobil bez horizontalneho posunu', async () => {
+  const b = await ctx({ mode: 'row', row: row() });
+  await b.page.goto(url('sprava.html'));
+  await b.page.waitForURL(/\/hub\.html/);
+  await b.context.close();
+  const m = await ctx({ mode: 'row', row: row({ admin: true }), list: [row({ admin: true })] }, { viewport: { width: 390, height: 800 } });
+  await m.page.goto(url('sprava.html'));
+  await m.page.locator('[data-f="all"]').click();
+  await expect(m.page.locator('.u')).toHaveCount(1);
+  expect(await m.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await m.context.close();
+});
