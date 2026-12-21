@@ -77,7 +77,9 @@
   A.login = async (email, pw, remember) => {
     const j = await req('POST', '/auth/v1/token?grant_type=password', { email: String(email).trim(), password: pw });
     if (!j.access_token) throw new Error('Prihlásenie sa nepodarilo.');
-    const s = mk(j, remember); A.adopt(s.uid); store(s, remember); return s;
+    const s = mk(j, remember); A.adopt(s.uid); store(s, remember);
+    try { await A.loadAccess(); } catch (e) {}        /* čerstvé oprávnenie, nie staré z cache */
+    return s;
   };
   A.signup = async (email, pw, remember) => {
     const j = await req('POST', '/auth/v1/signup', { email: String(email).trim(), password: pw });
