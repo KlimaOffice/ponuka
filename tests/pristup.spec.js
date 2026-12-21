@@ -1,0 +1,98 @@
+// Prístup k modulom a správa používateľov: simulovaný Supabase (žiadna sieť, vymyslené údaje).
+const { test, expect, chromium } = require('@playwright/test');
+const { url: furl } = require('./helpers');
+const url = p => { const [f, q] = p.split('?'); return furl(f) + (q ? '?' + q : ''); };
+
+const CFG = { url: 'https://test-projekt.supabase.co', key: 'sb_publishable_' + 'x'.repeat(30) };
+const ALL = ['sukromny', 'klima', 'elsys', 'stavba', 'kalendar', 'rozpocet'];
+const row = (o = {}) => Object.assign({ user_id: 'user-a', email: 'test@example.com', schvaleny: true, admin: false, moduly: ALL, vytvorene: '2026-12-01T10:00:00Z' }, o);
+
+let browser;
+test.beforeAll(async () => { browser = await chromium.launch(); });
+test.afterAll(async () => { await browser.close(); });
+
+/* prihlásený používateľ user-a; state.mode: 'row' (state.row), 'missing' (tabuľka neexistuje), 'down' (sieť padla), state.list = zoznam pre admina */
+async function ctx(state, opts = {}) {
+  const calls = [];
+  const context = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 800 }, locale: 'sk-SK' });
+  await context.addInitScript(([cfg, cache]) => {
+    if (localStorage.getItem('test.init')) return;
+    localStorage.setItem('test.init', '1');
+    localStorage.setItem('tms.auth.cfg', JSON.stringify(cfg));
+    localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'acc-a', refresh: 'ref-a', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'user-a', remember: true }));
+    localStorage.setItem('tms.auth.owner', 'user-a');
+    if (cache) localStorage.setItem('tms.auth.access.user-a', JSON.stringify(cache));
+    localStorage.setItem('tms.fx', 'off'); localStorage.setItem('tms.lastBackup', String(Date.now()));
+    sessionStorage.setItem('tms.dismiss', new Date().toLocaleDateString('sv-SE'));
+  }, [CFG, opts.cache || null]);
+  await context.route(/^https?:/, async route => {
+    const req = route.request(), u = new URL(req.url());
+    const json = (status, o) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
+    calls.push({ m: req.method(), p: u.pathname + u.search, body: req.postData() ? JSON.parse(req.postData()) : null });
+    if (!/supabase\.co$/.test(u.hostname)) return json(200, {});
+    if (u.pathname === '/auth/v1/token') return json(200, { access_token: 'acc-a', refresh_token: 'ref-a', expires_in: 3600, user: { id: 'user-a', email: 'test@example.com' } });
+    if (u.pathname === '/rest/v1/pristup') {
+      if (state.mode === 'down') return route.abort();
+      if (state.mode === 'missing') return json(404, { code: 'PGRST205', message: 'Could not find the table' });
+      if (req.method() === 'PATCH') { const id = u.searchParams.get('user_id').replace('eq.', ''); const r = state.list.find(x => x.user_id === id); Object.assign(r, JSON.parse(req.postData())); return json(200, [r]); }
+      if (u.searchParams.get('user_id')) return json(200, state.row ? [state.row] : []);
+      return json(200, state.list || []);
+    }
+    return json(200, []);
+  });
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+  return { context, page, errors, calls };
+}
+
+test('neschvaleny ucet sa dostane len na obrazovku cakania', async () => {
+  const { context, page } = await ctx({ mode: 'row', row: row({ schvaleny: false, moduly: [] }) });
+  await page.goto(url('elsys.html'));
+  await page.waitForURL(/login\.html\?cakam=1/);
+  await context.close();
+});
+
+test('schvaleny vidi len povolene moduly, ostatne presmeruje na hub', async () => {
+  const { context, page } = await ctx({ mode: 'row', row: row({ moduly: ['elsys'] }) });
+  await page.goto(url('elsys.html'));
+  await page.waitForTimeout(1200);
+  expect(page.url()).toMatch(/\/elsys\.html/);
+  await page.goto(url('sukromny.html'));
+  await page.waitForURL(/\/hub\.html/);
+  await context.close();
+});
+
+test('chybajuca tabulka pristup nikoho nezamkne', async () => {
+  const { context, page } = await ctx({ mode: 'missing' });
+  await page.goto(url('sukromny.html'));
+  await page.waitForTimeout(1500);
+  expect(page.url()).toMatch(/\/sukromny\.html/);
+  expect(await page.evaluate(() => TMSAuth.canUse('stavba'))).toBe(true);
+  await context.close();
+});
+
+test('bez siete sa pouzije ulozene opravnenie', async () => {
+  const ok = await ctx({ mode: 'down' }, { cache: { schvaleny: true, admin: false, moduly: ['elsys'] } });
+  await ok.page.goto(url('elsys.html'));
+  await ok.page.waitForTimeout(1200);
+  expect(ok.page.url()).toMatch(/\/elsys\.html/);
+  await ok.context.close();
+  const no = await ctx({ mode: 'down' }, { cache: { schvaleny: false, admin: false, moduly: [] } });
+  await no.page.goto(url('elsys.html'));
+  await no.page.waitForURL(/login\.html\?cakam=1/);
+  await no.context.close();
+});
+
+test('admin je rozpoznany, bezny pouzivatel nie', async () => {
+  const a = await ctx({ mode: 'row', row: row({ admin: true }) });
+  await a.page.goto(url('hub.html'));
+  await a.page.waitForTimeout(800);
+  expect(await a.page.evaluate(() => TMSAuth.isAdmin())).toBe(true);
+  await a.context.close();
+  const b = await ctx({ mode: 'row', row: row() });
+  await b.page.goto(url('hub.html'));
+  await b.page.waitForTimeout(800);
+  expect(await b.page.evaluate(() => TMSAuth.isAdmin())).toBe(false);
+  await b.context.close();
+});
