@@ -175,23 +175,11 @@ test('jedno prihlasenie: modul s rovnakym Supabase projektom pouzije prihlasenie
   await context.close();
 });
 
-test('registracia: potvrdenie e-mailom, existujuci e-mail, nezhoda hesiel', async () => {
-  const calls = [];
-  const { context, page, errors } = await ctx({}, calls);
+test('registracia v appke nie je dostupna', async () => {
+  const { context, page, errors } = await ctx();
   await page.goto(url('login.html'));
-  await page.click('[data-go="vReg"]');
-  await page.fill('#rEmail', 'nova@example.com'); await page.fill('#rPass', 'Dlhe-heslo-789'); await page.fill('#rPass2', 'ine-heslo');
-  await page.click('#vReg .go');
-  await expect(page.locator('#msg')).toContainText('Heslá sa nezhodujú');
-  await page.fill('#rPass2', 'Dlhe-heslo-789');
-  await page.click('#vReg .go');
   await expect(page.locator('#vLogin')).toBeVisible();
-  await expect(page.locator('#msg')).toContainText('Účet je vytvorený');
-  expect(calls.find(c => c.p === '/auth/v1/signup').body).toEqual({ email: 'nova@example.com', password: 'Dlhe-heslo-789' });
-  await page.click('[data-go="vReg"]');
-  await page.fill('#rEmail', 'test@example.com'); await page.fill('#rPass', 'Dlhe-heslo-789'); await page.fill('#rPass2', 'Dlhe-heslo-789');
-  await page.click('#vReg .go');
-  await expect(page.locator('#msg')).toContainText('už je zaregistrovaný');
+  await expect(page.locator('[data-go="vReg"], #vReg')).toHaveCount(0);
   expect(errors).toEqual([]);
   await context.close();
 });
