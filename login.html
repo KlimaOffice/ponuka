@@ -181,7 +181,7 @@ $('#vSetup').onsubmit=e=>{e.preventDefault();clear();try{A.setCfg({url:$('#sUrl'
   if(h.get('type')==='recovery'&&h.get('access_token')){recTok=h.get('access_token');show('vNew')}
   else if(h.get('error_description')){say(String(h.get('error_description')).replace(/\+/g,' ').replace(/otp_expired|expired/i,'Odkaz vypršal.')+' Požiadaj o nový cez „Zabudnuté heslo?“.');history.replaceState(null,'',location.pathname)}
   else if(h.get('type')==='signup'&&h.get('access_token')){say('E-mail je potvrdený. Teraz sa môžeš prihlásiť.','ok');history.replaceState(null,'',location.pathname)}
-  if(q.get('cakam')&&A.ok()&&!recTok)show('vWait',true);else if(A.ok()&&!recTok)done();
+  if(q.get('cakam')&&A.ok()&&!recTok){show('vWait',true);const chk=()=>A.loadAccess().then(a=>{if(a&&(a.schvaleny||a.open))done()});chk();setInterval(chk,15000);addEventListener('focus',chk)}else if(A.ok()&&!recTok)done();
   if(!A.cfg()&&!recTok){show('vSetup');say('Pri prvom spustení treba nastaviť pripojenie k Supabase.','ok')}
   if(q.get('odhlaseny'))say('Boli ste odhlásený.','ok')})();
 
