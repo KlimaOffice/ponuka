@@ -120,7 +120,8 @@
     try {
       const t = await A.token();
       const r = await req('GET', '/rest/v1/pristup?select=*&user_id=eq.' + encodeURIComponent(s.uid), null, t);
-      const row = Array.isArray(r) ? r[0] : null;
+      if (!Array.isArray(r)) return A.access();      /* neočakávaná odpoveď: nič nemeň */
+      const row = r[0];
       const a = row ? { schvaleny: !!row.schvaleny, admin: !!row.admin, moduly: Array.isArray(row.moduly) ? row.moduly : [] } : { schvaleny: false, admin: false, moduly: [] };
       LS.setItem('tms.auth.access.' + s.uid, JSON.stringify(a)); return a;
     } catch (e) {
