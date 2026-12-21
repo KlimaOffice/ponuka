@@ -1,3 +1,19 @@
+# Verzia 6.2.0 – Správa používateľov a prístup k modulom (21. 12. 2026)
+
+**Čo sa zmenilo**
+- Vrátila sa **registrácia** na `login.html`. Nový účet nemá prístup, vidí len „Čaká na schválenie“ a môže sa odhlásiť.
+- Nová tabuľka `pristup` (e-mail, schválený, admin, zoznam modulov) a RLS v `sql/pristup-supabase.sql`.
+- Nový modul **Správa používateľov** (`sprava.html`): vidí ho len admin. Otvoríš ho z palety Ctrl+K („Správa používateľov“) alebo ikonou v bloku používateľa v menu. Filter Čakajúci/Schválení/Všetci, vyhľadávanie, tlačidlá Schváliť / Odobrať prístup a zaškrtávanie modulov.
+- Hub, menu modulov a paleta ukazujú len moduly, ktoré má používateľ povolené. Stránka nepovoleného modulu presmeruje na hub.
+- `TMSAuth`: `access()`, `canUse(kľúč)`, `isAdmin()`, `loadAccess()`; oprávnenie sa ukladá lokálne, takže offline appka funguje podľa posledného známeho stavu.
+- Záloha pred prácou: `E:\TMS-zaloha6`. Testy: `tests/pristup.spec.js`.
+
+**Čo musíš spraviť ty (ručne v Supabase)**
+1. Registráciu v Supabase nechaj **zapnutú** (odporúčanie z 6.1.1 vypnúť ju neplatí).
+2. SQL Editor → vlož a spusti `sql/pristup-supabase.sql` v projekte, ktorý je v pripojení prihlasovania. Skript je bezpečný na opakované spustenie. Existujúce účty dostanú plný prístup, `martin.kovac01@gmail.com` je admin.
+3. Ak máš zapnuté potvrdenie e-mailu, nový človek najprv potvrdí e-mail a až potom sa prihlási.
+
+**Dôležité obmedzenie:** skutočné vynútenie v databáze (RLS) dostanú len tabuľky v projekte prihlasovania (`docs`, `events`). Moduly s vlastným Supabase projektom sú chránené len v appke (skrytie a presmerovanie), kým ich nepresunieš do jedného projektu. Klima Office má vlastné role (majiteľ, montér, brigádnik), tie sa nemenili. Kým SQL nespustíš, appka beží ako doteraz.
 # Verzia 6.1.1 (21. 12. 2026)
 
 - **Registrácia vypnutá v appke:** z `login.html` zmizol odkaz „Zaregistrovať sa“ aj formulár. Zostáva prihlásenie, zabudnuté heslo a nové heslo. Test `prihlasenie.spec.js` overuje, že registrácia nie je dostupná.

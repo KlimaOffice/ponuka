@@ -22,3 +22,7 @@ Web súbory (HTML, tms-*) sa upravujú LEN v hlavnom priečinku. V electron/ je 
 - Nové komponenty rob cez tokeny (var(--surf), var(--a), var(--r-m)), nie pevné farby. Text na akcentovej farbe je var(--on-a), akcent ako text var(--a-ink).
 - Mobil @media (max-width:860px): menu je zásuvka, dotykové prvky min. 44 px. Test tests/v6.spec.js prechádza všetky záložky na 390 px.
 - Pravidlo "desktop vzhľad nemeň" platilo do verzie 5.x; vo verzii 6.0 bol vzhľad zámerne prepracovaný.
+
+## Prístup a používatelia (6.2)
+- Registrácia na login.html, schvaľuje admin v sprava.html (len admin). Tabuľka pristup + RLS v sql/pristup-supabase.sql; admin sa určuje v databáze, nie v kóde.
+- Hub, menu a paleta filtrujú moduly cez TMSAuth.canUse(kľúč); kľúče: sukromny, klima, elsys, stavba, kalendar, rozpocet. Bez tabuľky pristup je všetko otvorené.
