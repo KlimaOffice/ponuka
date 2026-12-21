@@ -1,3 +1,26 @@
+# Cloudová záloha osobných modulov: projekt „TMS“ (návod, 21. 12. 2026)
+
+Cieľ: moduly 1, 3, 4, 5 a 6 majú dáta v cloude, každý používateľ len svoje. Klima Office (modul 2) ostáva vo vlastnom projekte s rolami a spoločnými dátami, nemení sa.
+
+**Ako to funguje:** jeden spoločný Supabase projekt. Každý riadok má `user_id` a databáza (RLS) vráti len riadky prihláseného používateľa, a to len ak ho admin schválil. Jakub neuvidí tvoje dáta a ty jeho.
+
+**Postup (robíš ty v Supabase a v appke):**
+1. supabase.com → **New project**, názov napr. „TMS“, región EU. Heslo databázy si zvoľ a ulož, nikomu ho nedávaj.
+2. **SQL Editor** → New query → vlož celý `sql/tms-projekt-supabase.sql` → Run. Skript je bezpečný na opakované spustenie.
+3. **Authentication → Sign In / Providers**: registrácia musí byť zapnutá (Allow new users to sign up).
+4. **Authentication → URL Configuration**: Site URL a Redirect URLs nastav na adresu webu s `login.html` (kvôli obnove hesla).
+5. **Project Settings → API**: skopíruj Project URL a Publishable (anon) kľúč. Nikdy nie service_role.
+6. V appke na prihlasovacej stránke klikni na ozubené koliesko (Pripojenie), vlož URL a kľúč a ulož. Alternatíva: vyplň `tms-config.js` a zbuilduj appku.
+7. Zaregistruj sa v appke e-mailom `martin.kovac01@gmail.com`, potvrď e-mail a vráť sa do SQL Editora. Spusti skript znova (nastaví ťa ako admina) alebo len jeho časť „5) Admin“.
+8. Odhlás sa a prihlás. V Správe používateľov (Ctrl+K) schvaľuj ďalších ľudí.
+9. V každom module (⚙) zadaj **ten istý** Project URL a kľúč ako v prihlasovaní. Modul potom použije tvoje prihlásenie. Ak je v module niečo lokálne, pri prvom pripojení sa to nahrá do cloudu, **pred tým si spravte zálohu** (Ctrl+K → záloha).
+
+**Dôležité:**
+- Účty z projektu Klima Office sa sem **neprenášajú**. Ľudia sa v novom projekte zaregistrujú znova.
+- Prihlasovací projekt sa tým zmení z Klima Office na TMS. Klima Office si cloud pripojenie drží osobitne (karta Spoločná databáza), nezmení sa.
+- V appke je zmena: zápis do `docs` používa kľúč `user_id,col,id` (pevné id ako settings/main sa tak medzi používateľmi nezrazí). V starých projektoch s kľúčom `col,id` appka sama prejde na starý spôsob.
+- Neskúšané proti reálnej databáze Supabase, over po prvom pripojení: zmeň položku v module a skontroluj ju v Table Editore (tabuľka `docs`).
+
 # Verzia 6.2.0 – Správa používateľov a prístup k modulom (21. 12. 2026)
 
 **Čo sa zmenilo**

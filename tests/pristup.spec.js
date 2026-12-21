@@ -142,3 +142,28 @@ test('sprava: bezny pouzivatel sa dostane na hub; mobil bez horizontalneho posun
   expect(await m.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await m.context.close();
 });
+
+test('sync docs: kluc user_id,col,id; stary projekt (col,id) sa pouzije ako zalozny', async () => {
+  for (const oldDb of [false, true]) {
+    const a = await ctx({ mode: 'row', row: row() });
+    const seen = [];
+    await a.context.route(/\/rest\/v1\/docs/, async route => {
+      const u = new URL(route.request().url());
+      if (route.request().method() === 'POST') {
+        seen.push(u.searchParams.get('on_conflict'));
+        if (oldDb && u.searchParams.get('on_conflict') === 'user_id,col,id') return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'there is no unique or exclusion constraint matching the ON CONFLICT specification' }) });
+        return route.fulfill({ status: 201, body: '' });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
+    await a.page.goto(url('elsys.html'));
+    await a.page.evaluate(() => localStorage.setItem('elsys.cfg', localStorage.getItem('tms.auth.cfg')));
+    await a.page.reload();
+    await a.page.waitForTimeout(800);
+    await a.page.evaluate(async () => { const D = window.__mod.D; D.put('settings', { id: 'main', x: 1 }); await D.sync(); });
+    await a.page.waitForTimeout(500);
+    expect(seen[0]).toBe('user_id,col,id');
+    if (oldDb) expect(seen).toContain('col,id');
+    await a.context.close();
+  }
+});
