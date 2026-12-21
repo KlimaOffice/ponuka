@@ -68,7 +68,7 @@ begin
       using (user_id = auth.uid() and public.je_schvaleny())
       with check (user_id = auth.uid() and public.je_schvaleny());
   end if;
-  if to_regclass('public.events') is not null then
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='events' and column_name='user_id') then
     drop policy if exists "events_own" on public.events;
     create policy "events_own" on public.events for all to authenticated
       using (user_id = auth.uid() and public.je_schvaleny())
