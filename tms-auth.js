@@ -145,9 +145,13 @@
   }
   if (!isLogin && A.ok()) {
     /* tichá obnova tokenu, keď je internet; neprihlási nás von kvôli výpadku siete */
+    const recheck = () => A.loadAccess().then(A.guardAccess);
+    A.guardAccess();                                   /* hneď z uloženého oprávnenia */
+    if (!A.access() && A.cfg() && navigator.onLine) { g.document.documentElement.style.visibility = 'hidden'; const show = () => { g.document.documentElement.style.visibility = ''; }; Promise.race([recheck(), new Promise(r => setTimeout(r, 3000))]).then(show, show); }
+    else if (navigator.onLine) recheck();
     setTimeout(() => { if (navigator.onLine) A.refresh(); }, 4000);
-    g.addEventListener('online', () => A.refresh());
-    setInterval(() => { if (navigator.onLine) A.refresh(); }, 600000);
+    g.addEventListener('online', () => { A.refresh(); recheck(); });
+    setInterval(() => { if (navigator.onLine) { A.refresh(); recheck(); } }, 600000);
     g.addEventListener('storage', e => { if (e.key === KS && !A.ok()) g.location.replace('login.html'); });
   }
   g.TMSAuth = A;
