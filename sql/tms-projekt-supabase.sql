@@ -4,6 +4,16 @@
 -- Klima Office (modul 2) sem nepatrí, ostáva vo svojom projekte s rolami.
 -- Skript je bezpečný na opakované spustenie a NEMAŽE žiadne dáta.
 
+-- 0) Poistka: v cudzom projekte (napr. Klima Office, kde už je tabuľka docs bez stĺpca user_id) sa skript zastaví skôr, než niečo zmení
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema='public' and table_name in ('docs','events'))
+     and exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name in ('docs','events')
+                 and not exists (select 1 from information_schema.columns c where c.table_schema='public' and c.table_name=t.table_name and c.column_name='user_id')) then
+    raise exception 'Toto nie je projekt TMS: tabulky docs/events uz existuju bez stlpca user_id (napr. Klima Office). Skript spusti v NOVOM projekte.';
+  end if;
+end $$;
+
 -- 1) Prístup (rovnaké ako pristup-supabase.sql: tabuľka, funkcie, RLS, spúšťač, admin)
 create table if not exists public.pristup (
   user_id    uuid primary key references auth.users(id) on delete cascade,
