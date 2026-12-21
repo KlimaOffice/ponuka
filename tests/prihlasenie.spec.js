@@ -29,6 +29,7 @@ async function ctx(opts = {}, calls = []) {
     if (u.pathname === '/auth/v1/recover') return json(200, {});
     if (u.pathname === '/auth/v1/user' && req.method() === 'PUT') return json(200, { id: 'user-a', email: 'test@example.com' });
     if (u.pathname === '/auth/v1/logout') return json(204, {});
+    if (u.pathname === '/rest/v1/pristup') return json(200, [{ user_id: u.searchParams.get('user_id').replace('eq.', ''), email: '', schvaleny: true, admin: false, moduly: ['sukromny', 'klima', 'elsys', 'stavba', 'kalendar', 'rozpocet'] }]);
     return json(200, []);
   });
   const page = await context.newPage(), errors = [];
@@ -175,15 +176,26 @@ test('jedno prihlasenie: modul s rovnakym Supabase projektom pouzije prihlasenie
   await context.close();
 });
 
-test('registracia v appke nie je dostupna', async () => {
-  const { context, page, errors } = await ctx();
+test('registracia: potvrdenie e-mailom, existujuci e-mail, nezhoda hesiel', async () => {
+  const calls = [];
+  const { context, page, errors } = await ctx({}, calls);
   await page.goto(url('login.html'));
+  await page.click('[data-go="vReg"]');
+  await page.fill('#rEmail', 'nova@example.com'); await page.fill('#rPass', 'Dlhe-heslo-789'); await page.fill('#rPass2', 'ine-heslo');
+  await page.click('#vReg .go');
+  await expect(page.locator('#msg')).toContainText('Heslá sa nezhodujú');
+  await page.fill('#rPass2', 'Dlhe-heslo-789');
+  await page.click('#vReg .go');
   await expect(page.locator('#vLogin')).toBeVisible();
-  await expect(page.locator('[data-go="vReg"], #vReg')).toHaveCount(0);
+  await expect(page.locator('#msg')).toContainText('Účet je vytvorený');
+  expect(calls.find(c => c.p === '/auth/v1/signup').body).toEqual({ email: 'nova@example.com', password: 'Dlhe-heslo-789' });
+  await page.click('[data-go="vReg"]');
+  await page.fill('#rEmail', 'test@example.com'); await page.fill('#rPass', 'Dlhe-heslo-789'); await page.fill('#rPass2', 'Dlhe-heslo-789');
+  await page.click('#vReg .go');
+  await expect(page.locator('#msg')).toContainText('už je zaregistrovaný');
   expect(errors).toEqual([]);
   await context.close();
 });
-
 test('zabudnute heslo a nastavenie noveho hesla z odkazu v e-maile', async () => {
   const calls = [];
   const { context, page, errors } = await ctx({}, calls);
@@ -288,5 +300,16 @@ test('vzhlad: karta, oko hesla, prepinac animacie, reduced motion, mobil 390 px'
   const small = await page.evaluate(() => Array.from(document.querySelectorAll('.view.on button, .view.on input:not([type=checkbox]), .tbtn, .chk')).filter(e => e.offsetParent && e.getBoundingClientRect().height < 43 && !e.classList.contains('lnk')).map(e => (e.id || e.className) + ':' + Math.round(e.getBoundingClientRect().height)));
   expect(small).toEqual([]);
   expect(errors).toEqual([]);
+  await context.close();
+});
+
+test('neschvaleny ucet vidi obrazovku cakania s odhlasenim', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'sk-SK' });
+  await context.addInitScript(cfg => { localStorage.setItem('tms.auth.cfg', JSON.stringify(cfg)); localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 36e5, email: 'x@example.com', uid: 'u1', remember: true })); localStorage.setItem('tms.auth.owner', 'u1'); localStorage.setItem('tms.fx', 'off'); }, CFG);
+  await context.route(/^https?:/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  const page = await context.newPage();
+  await page.goto(url('login.html?cakam=1'));
+  await expect(page.locator('#vWait')).toBeVisible();
+  await expect(page).toHaveURL(/cakam=1/);
   await context.close();
 });
