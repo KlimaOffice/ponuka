@@ -279,7 +279,8 @@ const MODS=[
  {n:4,key:'stavba',name:'Stavba novodomu',desc:'Harmonogram, remeselníci, rozpočet a doklady stavby.',a:'#34d399',b:'#16a34a',ready:true,href:'stavba.html',ico:'<path d="M3 11l9-8 9 8v10H3zM9 21v-6h6v6"/>',feat:['Úlohy s percentom dokončenia','Ciele a míľniky (fázy stavby)','Rozpočet a výdavky','Poznámky, dokumenty a kontakty']},
  {n:5,key:'cal',name:'Kalendár',desc:'Všetky aktivity zo všetkých modulov v jednom kalendári.',a:'#fb7185',b:'#e11d48',ready:true,href:'calendar.html',ico:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',feat:['Farebné rozlíšenie podľa modulov','Čerpá z databáz všetkých modulov','Prehľad dňa, týždňa a mesiaca']},
  {n:6,key:'budget',name:'Rozpočet',desc:'Príjmy z mzdy a Klima Office, pravidelné platby, obálky, sporenie a rady na optimalizáciu.',a:'#a3e635',b:'#65a30d',ready:true,href:'rozpocet.html',ico:'<path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2z"/><circle cx="16.5" cy="14.5" r="1"/>',feat:['Mzda z TPP a zisk z Klima Office automaticky','Obálky, ciele sporenia a predpoveď zostatku','Rady, ako optimalizovať rozpočet na mesiac']}
-];
+].filter(m=>!window.TMSAuth||TMSAuth.canUse({private:'sukromny',cal:'kalendar',budget:'rozpocet'}[m.key]||m.key));
+if(!MODS.length){document.body.innerHTML='<p style="color:#cbd5e1;font:16px system-ui;text-align:center;margin:20vh 20px 12px">Zatiaľ nemáš povolený žiadny modul. Požiadaj správcu o prístup.</p><p style="text-align:center"><button onclick="TMSAuth.logout()" style="font:inherit;padding:10px 18px">Odhlásiť sa</button></p>';return}
 const FAST=matchMedia('(pointer:coarse),(max-width:860px)').matches;const N=MODS.length, STEP=360/N, $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const isEl=!!window.klimaTMS, isDesktopApp=/Electron/i.test(navigator.userAgent);
