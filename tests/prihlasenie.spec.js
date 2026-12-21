@@ -322,3 +322,26 @@ test('predvolene pripojenie z tms-config.js: login sa nespyta na pripojenie', as
   await expect(page.locator('#vSetup')).toBeHidden();
   await context.close();
 });
+
+test('klima office: druhy ucet nezdedi prihlasenie do spolocnej databazy ani data; po navrate sa vratia', async () => {
+  const { context, page, errors } = await ctx();
+  await page.goto(url('login.html?next=hub.html'));
+  await login(page, 'test@example.com', USERS['test@example.com'].pw);
+  await page.waitForURL(/\/hub\.html/);
+  await page.evaluate(() => { localStorage.setItem('klimaoffice-cloud', '{"url":"https://xx.supabase.co","key":"k","email":"martin@example.com"}'); localStorage.setItem('klimaoffice:customers/c1', '{"name":"Tajny zakaznik"}'); localStorage.setItem('klima.theme', 'light'); });
+  await page.click('#bout'); await page.waitForURL(/\/login\.html/);
+  await page.goto(url('login.html'));
+  await login(page, 'druha@example.com', USERS['druha@example.com'].pw);
+  await page.waitForURL(/\/hub\.html/);
+  const mid = await page.evaluate(() => ({ cloud: localStorage.getItem('klimaoffice-cloud'), cust: localStorage.getItem('klimaoffice:customers/c1'), theme: localStorage.getItem('klima.theme') }));
+  expect(mid.cloud).toBeNull(); expect(mid.cust).toBeNull();
+  expect(mid.theme).toBe('light');                                   /* vzhlad patri zariadeniu */
+  await page.click('#bout'); await page.waitForURL(/\/login\.html/);
+  await page.goto(url('login.html'));
+  await login(page, 'test@example.com', USERS['test@example.com'].pw);
+  await page.waitForURL(/\/hub\.html/);
+  const back = await page.evaluate(() => ({ cloud: localStorage.getItem('klimaoffice-cloud'), cust: localStorage.getItem('klimaoffice:customers/c1') }));
+  expect(back.cloud).toContain('martin@example.com'); expect(back.cust).toContain('Tajny zakaznik');
+  expect(errors).toEqual([]);
+  await context.close();
+});
