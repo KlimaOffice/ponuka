@@ -1219,6 +1219,16 @@ const Cloud = {
     if(!r.ok){ const e=new Error(j.msg||j.error_description||j.error||('HTTP '+r.status)); e.status=r.status; throw e; }
     return {access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000};
   },
+  /* registrácia nového účtu v spoločnej databáze (neprihlasuje; rolu mu potom nastaví majiteľ) */
+  async signup(url,key,email,pw){
+    url=String(url).trim().replace(/\/+$/,''); key=String(key).trim(); email=String(email).trim();
+    if(!url||!key||!email||!pw) throw new Error('Vyplň všetky polia.');
+    if(!/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(url)) throw new Error('Project URL má vyzerať ako https://xxxx.supabase.co');
+    if(pw.length<8) throw new Error('Heslo musí mať aspoň 8 znakov.');
+    const r=await withTimeout(fetch(url+'/auth/v1/signup',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})}),15000);
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){ const m=String(j.msg||j.error_description||j.error||''); throw new Error(/already|registered/i.test(m)?'Tento e-mail je už zaregistrovaný.':/disabled|not allowed/i.test(m)?'Registrácia je v tomto projekte vypnutá.':(m||('HTTP '+r.status))); }
+  },
   async fresh(){
     const c=this.cfg; if(!c||!c.ses) throw new Error('nie si prihlásený');
     if(c.ses.exp-Date.now()>60e3) return;
@@ -2815,7 +2825,14 @@ function cloudCardOff(c,f){
   return `<section class="card" style="max-width:760px"><div class="card-head"><h3>Spoločná databáza</h3><span class="badge off">${Cloud.offline?'Nepripojené':'Vypnuté'}</span></div>
     <p class="hint">${Cloud.offline?esc(Cloud.err||'')+' ':''}Ak chceš zdieľať údaje s niekým ďalším, prihlás sa údajmi zo Supabase. Ak je databáza prázdna, nahrajú sa tvoje súčasné údaje. Ak v nej už údaje sú, použijú sa tie a tvoje lokálne si pred tým stiahneš ako zálohu.</p>
     <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${f('cl-url','Project URL',c.url)}${f('cl-key','Publishable / anon kľúč',c.key)}${f('cl-mail','E-mail',c.email)}${f('cl-pw','Heslo','', 'password')}</div>
-    <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="cl-login">Prihlásiť a pripojiť</button><span id="cl-msg" class="hint" style="margin:0"></span></div></section>`;
+    <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="cl-login">Prihlásiť a pripojiť</button><button class="btn" data-act="cl-signup">Zaregistrovať sa</button><span id="cl-msg" class="hint" style="margin:0"></span></div></section>`;
+}
+async function cloudSignup(){
+  const g=id=>$('#'+id).value, msg=$('#cl-msg'); msg.style.color=''; msg.textContent='Vytváram účet…';
+  try{
+    await Cloud.signup(g('cl-url'),g('cl-key'),g('cl-mail'),g('cl-pw'));
+    msg.textContent='Účet je vytvorený. Ak príde e-mail, potvrď ho. Potom požiadaj majiteľa, aby ti nastavil rolu, a prihlás sa tlačidlom vedľa.';
+  }catch(e){ msg.textContent='Nepodarilo sa: '+(e.message||e); msg.style.color='var(--danger,#c0392b)'; }
 }
 async function cloudLogin(){
   const g=id=>$('#'+id).value, msg=$('#cl-msg'); msg.textContent='Pripájam…';
@@ -4572,6 +4589,7 @@ view.addEventListener('click',e=>{
     toast('Výdavok odstránený.','Späť',()=>{ S.expenses.push(e); persist('expenses/'+e.id,e); renderView(); }); }
   else if(act==='bk-save') doBackup();
   else if(act==='cl-login') cloudLogin();
+  else if(act==='cl-signup') cloudSignup();
   else if(act==='share-site') dlFile('index.html',SHARE_SITE.replace('__URL__',Cloud.cfg.url).replace('__KEY__',Cloud.cfg.key),'text/html');
   else if(act==='ph-up') phUploadLocal();
   else if(act==='mm-nav'){ const m=S.montaze.find(x=>x.id===b.closest('[data-mid]').dataset.mid); if(m){ const u='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(mjAddr(m)); if(window.klimaMap) window.klimaMap.openRoute(u); else window.open(u,'_blank','noopener'); } }

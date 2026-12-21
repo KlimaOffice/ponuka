@@ -247,3 +247,30 @@ test('sprava: zlyhanie mazania ukaze chybu a riadok ostane', async () => {
   await expect(a.page.locator('.u')).toHaveCount(2);
   await a.context.close();
 });
+
+test('klima office: registracia noveho uctu v spolocnej databaze', async () => {
+  const { context, page, errors } = await ctx({ mode: 'row', row: row() });
+  const calls = [];
+  await context.route(/https:\/\/ko-test\.supabase\.co\/.*/, r => {
+    const req = r.request(), u = new URL(req.url());
+    calls.push({ m: req.method(), p: u.pathname, body: req.postData() ? JSON.parse(req.postData()) : null });
+    if (u.pathname === '/auth/v1/signup') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'novy-ko', email: 'novy@example.com' }) });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+  });
+  await page.goto(url('klima-office.html') + '#zaloha');
+  await page.waitForSelector('#cl-url');
+  await page.fill('#cl-url', 'https://ko-test.supabase.co');
+  await page.fill('#cl-key', 'sb_publishable_' + 'x'.repeat(30));
+  await page.fill('#cl-mail', 'novy@example.com');
+  await page.fill('#cl-pw', 'Fiktivne-heslo-123');
+  await page.click('[data-act="cl-signup"]');
+  await expect(page.locator('#cl-msg')).toContainText('Účet je vytvorený');
+  const su = calls.find(c => c.p === '/auth/v1/signup');
+  expect(su && su.body.email).toBe('novy@example.com');
+  expect(calls.some(c => c.p === '/auth/v1/token')).toBe(false);   /* po registrácii sa neprihlasuje */
+  await page.fill('#cl-pw', 'x');
+  await page.fill('#cl-key', '');
+  await page.click('[data-act="cl-signup"]');
+  await expect(page.locator('#cl-msg')).toContainText('Vyplň');
+  await context.close();
+});
