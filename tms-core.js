@@ -19,7 +19,8 @@
     { n: 2, name: 'Klima Office', a: '#22d3ee', b: '#3b82f6' },
     { n: 3, name: 'Práca ElsysPro', a: '#fbbf24', b: '#f97316' },
     { n: 4, name: 'Stavba novodomu', a: '#34d399', b: '#16a34a' },
-    { n: 5, name: 'Kalendár', a: '#fb7185', b: '#e11d48' }
+    { n: 5, name: 'Kalendár', a: '#fb7185', b: '#e11d48' },
+    { n: 6, name: 'Rozpočet', a: '#a3e635', b: '#65a30d' }
   ];
   const pad = n => String(n).padStart(2, '0');
   const dstr = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -68,6 +69,34 @@
     }
   };
 
+  /* ---------- opakujúce sa udalosti (uložené v source_id ako rep:<druh>:<do>) ---------- */
+  TMS.repOf = e => { const m = /^rep:(daily|weekly|monthly|yearly):?(\d{4}-\d{2}-\d{2})?$/.exec(e.source_id || ''); return m ? { k: m[1], until: m[2] || '' } : null; };
+  /* n-tý výskyt; 31. v kratšom mesiaci padne na posledný deň */
+  function occurrence(s0, kind, n) {
+    const d = new Date(s0);
+    if (kind === 'daily') d.setDate(d.getDate() + n);
+    else if (kind === 'weekly') d.setDate(d.getDate() + 7 * n);
+    else { d.setDate(1); if (kind === 'monthly') d.setMonth(d.getMonth() + n); else d.setFullYear(d.getFullYear() + n); d.setDate(Math.min(s0.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+    return d;
+  }
+  /* ďalšie výskyty v intervale [a,b); prvý (uložený) vracia events.list */
+  TMS.expand = function (a, b) {
+    const out = [], STEP = { daily: 1, weekly: 7, monthly: 31, yearly: 366 };
+    rows.forEach(e => {
+      const r = !e.deleted && TMS.repOf(e); if (!r) return;
+      const s0 = new Date(e.starts_at), dur = +new Date(e.ends_at) - +s0, until = r.until ? new Date(r.until + 'T23:59:59') : null;
+      /* preskočí výskyty dávno pred intervalom, aby nezmizli ani roky staré série */
+      let n = Math.max(1, Math.floor((+a - +s0 - dur) / (STEP[r.k] * 864e5)) - 1);
+      for (let guard = 0; guard < 2000; guard++, n++) {
+        const d = occurrence(s0, r.k, n);
+        if (d >= b || (until && d > until)) break;
+        if (+d + dur <= +a) continue;
+        out.push(Object.assign({}, e, { id: e.id + '@' + dstr(d), starts_at: d.toISOString(), ends_at: new Date(+d + dur).toISOString(), virt: e.id }));
+      }
+    });
+    return out;
+  };
+
   /* ---------- import z Klima Office (číta jeho lokálnu cache) ---------- */
   function lsList(col) {
     const out = [], pre = 'klimaoffice:' + col + '/';
@@ -104,7 +133,8 @@
   TMS.pushReminders = function () {
     if (!g.klimaTMS || !g.klimaTMS.setReminders) return;
     const s = TMS.settings(), t0 = Date.now(), list = [];
-    TMS.events.list(new Date(t0 - 86400000), new Date(t0 + 36 * 3600000)).forEach(e => {
+    const a = new Date(t0 - 86400000), b = new Date(t0 + 36 * 3600000);
+    TMS.events.list(a, b).concat(TMS.expand(a, b)).forEach(e => {
       if (e.done || e.all_day) return;
       let rm = e.remind_min; if (rm === null || rm === undefined) rm = e.source === 'klima' ? s.klimaRemind : s.remindDefault;
       if (rm === null || rm < 0) return;
@@ -118,7 +148,9 @@
   /* ---------- Supabase ---------- */
   TMS.cfg = () => jget(K.cfg, null);
   TMS.setCfg = c => { if (!c) { LS.removeItem(K.cfg); LS.removeItem(K.sess); LS.removeItem(K.last); } else { c.url = String(c.url || '').trim().replace(/\/+$/, ''); c.key = String(c.key || '').trim(); if (!/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(c.url)) throw new Error('Adresa projektu má vyzerať ako https://xxxx.supabase.co'); if (!c.key) throw new Error('Chýba anon (publishable) kľúč.'); jset(K.cfg, c); } setStatus(); };
-  TMS.session = () => jget(K.sess, null);
+  /* jedno prihlásenie: ak má modul rovnaký Supabase projekt ako prihlasovanie (tms-auth.js), použije sa jeho relácia */
+  const gAuth = () => { const a = g.TMSAuth, c = TMS.cfg(), ac = a && a.cfg && a.cfg(); return a && c && ac && ac.url === c.url && ac.key === c.key && a.ok() && !jget(K.sess, null) ? a : null; };
+  TMS.session = () => jget(K.sess, null) || (gAuth() ? { email: gAuth().email(), shared: true } : null);
   function setStatus(state, text) {
     if (!state) { const c = TMS.cfg(), s = TMS.session(); if (!c) { state = 'local'; text = 'Len v tomto zariadení'; } else if (!s) { state = 'auth'; text = 'Treba sa prihlásiť'; } else { state = 'ok'; text = 'Pripojené'; } }
     TMS.status = { state, text, last: TMS.status && TMS.status.last }; emit('status');
@@ -133,6 +165,7 @@
   TMS.signIn = async (email, pw) => { await authReq('password', { email, password: pw }); setStatus(); await TMS.sync(); };
   TMS.signOut = () => { LS.removeItem(K.sess); setStatus(); };
   async function token() {
+    const ga = gAuth(); if (ga) return await ga.token();
     let s = TMS.session(); if (!s) throw Object.assign(new Error('Treba sa prihlásiť.'), { auth: true });
     if (s.exp - Date.now() < 60000) { try { await authReq('refresh_token', { refresh_token: s.refresh }); s = TMS.session(); } catch (e) { LS.removeItem(K.sess); throw Object.assign(new Error('Prihlásenie vypršalo, prihlás sa znova.'), { auth: true }); } }
     return s.access;

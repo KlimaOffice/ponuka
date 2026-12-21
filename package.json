@@ -1,0 +1,15 @@
+{
+  "name": "tms-build",
+  "private": true,
+  "description": "Nastroje pre build a testy. Verzia appky je v electron/package.json.",
+  "scripts": {
+    "build": "node build.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@playwright/test": "^1.66.0",
+    "electron": "^45.3.1",
+    "png-to-ico": "^3.0.2"
+  }
+}

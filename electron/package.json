@@ -1,0 +1,10 @@
+{
+  "name": "klima-office",
+  "productName": "Klima Office",
+  "version": "6.1.1",
+  "main": "main.js",
+  "description": "Klima Office - osobny system",
+  "dependencies": {
+    "nodemailer": "^7.0.0"
+  }
+}

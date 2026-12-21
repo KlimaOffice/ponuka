@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050a16">
+<title>Prihlásenie – Time Management System</title>
+<script src="tms-config.js"></script>
+<script src="tms-auth.js"></script>
+<style>
+:root{--ink:#eaf2ff;--muted:#9db0cf;--a:#5eead4;--b:#8b5cf6;--c:#38bdf8;--red:#fb7185;--grn:#4ade80;--font:Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#050a16;color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body{min-height:100%;overflow:auto}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:manipulation}
+.still #sky{animation:none}
+/* ovládanie vpravo hore */
+.tools{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;z-index:5;display:flex;gap:8px}
+.tbtn{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(10,18,38,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .16s,border-color .16s}
+.tbtn:hover{background:rgba(255,255,255,.12)}.tbtn[aria-pressed=true]{border-color:var(--a)}
+.tbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tbtn .off{display:none}.tbtn[aria-pressed=false] .on{display:none}.tbtn[aria-pressed=false] .off{display:block}
+/* karta */
+main{position:relative;z-index:2;min-height:100%;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 70px) 16px 40px}
+.card{width:min(420px,100%);padding:30px 28px 24px;border-radius:26px;background:linear-gradient(160deg,rgba(10,20,44,.62),rgba(6,12,28,.5));border:1px solid rgba(255,255,255,.2);box-shadow:0 30px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(94,234,212,.06),inset 0 1px 0 rgba(255,255,255,.25);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);animation:cardIn .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.98)}}
+.logo{width:56px;height:56px;border-radius:18px;margin:0 auto 14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 10px 36px -6px rgba(94,234,212,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+.logo svg{width:30px;height:30px;stroke:#04121f;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:25px;letter-spacing:-.025em;text-align:center;font-weight:700;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.sub{text-align:center;color:#b9c8e2;font-size:14px;margin:4px 0 20px}
+.f{margin-bottom:13px}.f label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.in{position:relative}.in svg.ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+input[type=email],input[type=password],input[type=text],input[type=url]{width:100%;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(4,10,24,.42);color:var(--ink);font:inherit;font-size:16px;padding:0 44px 0 42px;outline:none;transition:border-color .16s,box-shadow .16s,background .16s}
+input.nopad{padding-left:14px}
+input::placeholder{color:rgba(157,176,207,.6)}
+input:focus{border-color:var(--a);box-shadow:0 0 0 4px rgba(94,234,212,.18);background:rgba(4,10,24,.6)}
+input[aria-invalid=true]{border-color:var(--red)}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;border-radius:12px}
+.eye:hover{color:var(--ink)}.eye svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.eye .hide{display:none}.eye[aria-pressed=true] .hide{display:block}.eye[aria-pressed=true] .show{display:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 16px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink);cursor:pointer;min-height:44px;user-select:none}
+.chk input{appearance:none;-webkit-appearance:none;width:20px;height:20px;border-radius:7px;border:1.5px solid rgba(255,255,255,.35);background:rgba(4,10,24,.4);display:grid;place-items:center;cursor:pointer;transition:all .16s;margin:0}
+.chk input:checked{background:linear-gradient(135deg,var(--a),var(--c));border-color:transparent}
+.chk input:checked::after{content:"";width:5px;height:10px;border:solid #04121f;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+a.lnk,button.lnk{color:var(--a);text-decoration:none;font-size:14px;font-weight:600;background:none;border:0;cursor:pointer;padding:10px 2px;min-height:44px;font-family:inherit}
+a.lnk:hover,button.lnk:hover{text-decoration:underline}
+.go{position:relative;width:100%;height:50px;border:0;border-radius:15px;font:inherit;font-size:16px;font-weight:700;color:#04121f;cursor:pointer;background:linear-gradient(120deg,var(--a),var(--c) 50%,var(--b));background-size:200% 100%;box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 10px 34px -8px rgba(94,234,212,.7),0 0 38px -6px rgba(139,92,246,.5);transition:transform .16s,box-shadow .16s,background-position .5s,filter .16s;overflow:hidden}
+.go:hover{background-position:100% 0;transform:translateY(-1px);box-shadow:0 0 0 1px rgba(255,255,255,.3) inset,0 14px 44px -8px rgba(94,234,212,.85),0 0 52px -4px rgba(139,92,246,.65)}
+.go:active{transform:scale(.985)}.go:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.go[disabled]{filter:saturate(.6) brightness(.85);cursor:wait;transform:none}
+.go .sp{display:none;width:18px;height:18px;border:2.5px solid rgba(4,18,31,.3);border-top-color:#04121f;border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
+.go.busy span{display:none}.go.busy .sp{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.msg{display:none;margin:0 0 14px;padding:11px 13px;border-radius:13px;font-size:13.5px;line-height:1.45;border:1px solid}
+.msg.show{display:block;animation:cardIn .25s both}
+.msg.err{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.4);color:#fecdd3}
+.msg.ok{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.4);color:#bbf7d0}
+.foot{text-align:center;margin-top:14px;color:var(--muted);font-size:14px}
+.mini{margin-top:10px;text-align:center;font-size:12.5px}
+.mini button{color:var(--muted);font-size:12.5px;font-weight:500;padding:8px;min-height:40px}
+.view{display:none}.view.on{display:block;animation:cardIn .3s both}
+.hint{font-size:12.5px;color:var(--muted);margin:-4px 0 12px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:480px){.card{padding:24px 18px 18px;border-radius:22px}h1{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+@media (prefers-contrast:more){.card{background:rgba(5,10,22,.85)}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="tools">
+  <button class="tbtn" id="bAnim" type="button" aria-pressed="true" aria-label="Animácia pozadia" title="Animácia pozadia"><svg viewBox="0 0 24 24" class="on"><path d="M3 15c3-6 6 6 9 0s6 6 9 0"/><path d="M3 9c3-6 6 6 9 0s6 6 9 0" opacity=".5"/></svg><svg viewBox="0 0 24 24" class="off"><path d="M3 12h18"/></svg></button>
+  <button class="tbtn" id="bSound" type="button" aria-pressed="false" aria-label="Zvuk" title="Jemný zvuk pozadia"><svg viewBox="0 0 24 24" class="on"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg><svg viewBox="0 0 24 24" class="off"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg></button>
+</div>
+<main>
+<section class="card" aria-labelledby="ttl">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+  <h1 id="ttl">Vitaj späť</h1>
+  <p class="sub" id="sub">Prihlás sa do svojho časového systému</p>
+  <div class="msg" id="msg" role="alert" aria-live="assertive"></div>
+
+  <!-- prihlásenie -->
+  <form class="view on" id="vLogin" novalidate autocomplete="on">
+    <div class="f"><label for="lEmail">E-mail</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg><input id="lEmail" name="email" type="email" inputmode="email" autocomplete="username email" placeholder="meno@example.sk" required></div></div>
+    <div class="f"><label for="lPass">Heslo</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><input id="lPass" name="password" type="password" autocomplete="current-password" placeholder="Tvoje heslo" required><button class="eye" type="button" aria-label="Zobraziť heslo" aria-pressed="false" data-eye="lPass"><svg class="show" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="hide" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.7 9.7 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 4M6.5 7.5A17 17 0 002 12s4 7 10 7a9.6 9.6 0 004-.9M9.9 9.9a3 3 0 004.2 4.2"/></svg></button></div></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="lRem" checked> Zostať prihlásený</label><button class="lnk" type="button" data-go="vForgot">Zabudnuté heslo?</button></div>
+    <button class="go" type="submit"><span>Prihlásiť</span><i class="sp"></i></button>
+  </form>
+
+  <!-- zabudnuté heslo -->
+  <form class="view" id="vForgot" novalidate>
+    <p class="hint">Pošleme ti e-mail s odkazom na nastavenie nového hesla.</p>
+    <div class="f"><label for="fEmail">E-mail</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg><input id="fEmail" type="email" inputmode="email" autocomplete="email" placeholder="meno@example.sk" required></div></div>
+    <button class="go" type="submit"><span>Poslať odkaz</span><i class="sp"></i></button>
+    <p class="foot"><button class="lnk" type="button" data-go="vLogin">← Späť na prihlásenie</button></p>
+  </form>
+
+  <!-- nové heslo (odkaz z e-mailu) -->
+  <form class="view" id="vNew" novalidate>
+    <div class="f"><label for="nPass">Nové heslo (aspoň 8 znakov)</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><input id="nPass" type="password" autocomplete="new-password" placeholder="Nové heslo" required minlength="8"><button class="eye" type="button" aria-label="Zobraziť heslo" aria-pressed="false" data-eye="nPass"><svg class="show" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="hide" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.7 9.7 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 4M6.5 7.5A17 17 0 002 12s4 7 10 7a9.6 9.6 0 004-.9M9.9 9.9a3 3 0 004.2 4.2"/></svg></button></div></div>
+    <div class="f"><label for="nPass2">Zopakuj nové heslo</label><div class="in"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><input id="nPass2" type="password" autocomplete="new-password" placeholder="Heslo ešte raz" required></div></div>
+    <button class="go" type="submit"><span>Uložiť nové heslo</span><i class="sp"></i></button>
+  </form>
+
+  <!-- pripojenie k Supabase -->
+  <form class="view" id="vSetup" novalidate>
+    <p class="hint">Vlož adresu Supabase projektu a <b>anon (publishable)</b> kľúč. Kľúč service_role sem nikdy nevkladaj.</p>
+    <div class="f"><label for="sUrl">Adresa projektu</label><input class="nopad" id="sUrl" type="url" inputmode="url" placeholder="https://abcdefgh.supabase.co" autocomplete="off"></div>
+    <div class="f"><label for="sKey">Anon (publishable) kľúč</label><input class="nopad" id="sKey" type="text" placeholder="eyJ… alebo sb_publishable_…" autocomplete="off" spellcheck="false"></div>
+    <div class="f"><label for="sRed">Adresa prihlasovacej stránky na webe (nepovinné)</label><input class="nopad" id="sRed" type="url" inputmode="url" placeholder="https://meno.github.io/tms/login.html" autocomplete="off"></div>
+    <button class="go" type="submit"><span>Uložiť pripojenie</span><i class="sp"></i></button>
+    <p class="foot"><button class="lnk" type="button" data-go="vLogin">← Späť</button></p>
+  </form>
+
+  <p class="mini"><button class="lnk" type="button" id="bCfg">Nastaviť pripojenie</button></p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const A=window.TMSAuth,$=s=>document.querySelector(s),LS=localStorage;
+const q=new URLSearchParams(location.search),next=A.safeNext(q.get('next'));
+const msg=$('#msg');
+function say(t,k){msg.className='msg show '+(k||'err');msg.textContent=t}
+function clear(){msg.className='msg';msg.textContent=''}
+function busy(f,b){const g=f.querySelector('.go');g.classList.toggle('busy',b);g.disabled=b}
+const TITLES={vLogin:['Vitaj späť','Prihlás sa do svojho časového systému'],vForgot:['Obnova hesla','Pošleme ti odkaz na e-mail'],vNew:['Nové heslo','Zvoľ si nové heslo k účtu'],vSetup:['Pripojenie','Kam sa má prihlasovanie pripojiť']};
+function show(id,keepMsg){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));$('#ttl').textContent=TITLES[id][0];$('#sub').textContent=TITLES[id][1];if(!keepMsg)clear();const f=document.querySelector('#'+id+' input:not([type=checkbox])');if(f&&matchMedia('(hover:hover)').matches)f.focus();
+  $('#bCfg').parentNode.style.display=id==='vSetup'?'none':''}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+$('#bCfg').onclick=()=>{const c=A.cfg()||{};const raw=JSON.parse(LS.getItem('tms.auth.cfg')||'{}');$('#sUrl').value=c.url||'';$('#sKey').value=c.key||'';$('#sRed').value=raw.redirect||'';show('vSetup')};
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=document.getElementById(b.dataset.eye),on=i.type==='password';i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Skryť heslo':'Zobraziť heslo')});
+const okMail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+function bad(i,t){i.setAttribute('aria-invalid','true');say(t);i.focus();return false}
+document.addEventListener('input',e=>{if(e.target.matches('input'))e.target.removeAttribute('aria-invalid')});
+function done(){location.replace(next)}
+
+/* prihlásenie */
+$('#vLogin').onsubmit=async e=>{e.preventDefault();clear();const em=$('#lEmail'),pw=$('#lPass');
+  if(!okMail(em.value.trim()))return bad(em,'Zadaj platný e-mail.');if(!pw.value)return bad(pw,'Zadaj heslo.');
+  if(!A.cfg()){say('Najprv nastav pripojenie k Supabase.');return show('vSetup',true)}
+  busy(e.target,true);try{await A.login(em.value,pw.value,$('#lRem').checked);done()}catch(x){busy(e.target,false);say(x.message);if(x.setup)show('vSetup',true)}};
+/* zabudnuté heslo */
+$('#vForgot').onsubmit=async e=>{e.preventDefault();clear();const em=$('#fEmail');if(!okMail(em.value.trim()))return bad(em,'Zadaj platný e-mail.');
+  if(!A.cfg()){say('Najprv nastav pripojenie k Supabase.');return show('vSetup',true)}
+  busy(e.target,true);try{await A.recover(em.value);busy(e.target,false);say('Ak je tento e-mail zaregistrovaný, poslali sme naň odkaz na nastavenie nového hesla.','ok')}catch(x){busy(e.target,false);say(x.message);if(x.setup)show('vSetup',true)}};
+/* nové heslo z odkazu v e-maile */
+let recTok='';
+$('#vNew').onsubmit=async e=>{e.preventDefault();clear();const p1=$('#nPass'),p2=$('#nPass2');if(p1.value.length<8)return bad(p1,'Heslo musí mať aspoň 8 znakov.');if(p1.value!==p2.value)return bad(p2,'Heslá sa nezhodujú.');
+  busy(e.target,true);try{await A.setPassword(p1.value,recTok);history.replaceState(null,'',location.pathname);busy(e.target,false);p1.value=p2.value='';show('vLogin',true);say('Heslo je zmenené. Teraz sa môžeš prihlásiť.','ok')}catch(x){busy(e.target,false);say(x.message)}};
+/* pripojenie */
+$('#vSetup').onsubmit=e=>{e.preventDefault();clear();try{A.setCfg({url:$('#sUrl').value,key:$('#sKey').value,redirect:$('#sRed').value});show('vLogin',true);say('Pripojenie je uložené.','ok')}catch(x){say(x.message)}};
+/* odkaz z e-mailu: #access_token=…&type=recovery  alebo chyba #error_description=… */
+(function(){const h=new URLSearchParams(location.hash.replace(/^#/,''));
+  if(h.get('type')==='recovery'&&h.get('access_token')){recTok=h.get('access_token');show('vNew')}
+  else if(h.get('error_description')){say(String(h.get('error_description')).replace(/\+/g,' ').replace(/otp_expired|expired/i,'Odkaz vypršal.')+' Požiadaj o nový cez „Zabudnuté heslo?“.');history.replaceState(null,'',location.pathname)}
+  else if(h.get('type')==='signup'&&h.get('access_token')){say('E-mail je potvrdený. Teraz sa môžeš prihlásiť.','ok');history.replaceState(null,'',location.pathname)}
+  if(A.ok()&&!recTok)done();
+  if(!A.cfg()&&!recTok){show('vSetup');say('Pri prvom spustení treba nastaviť pripojenie k Supabase.','ok')}
+  if(q.get('odhlaseny'))say('Boli ste odhlásený.','ok')})();
+
+/* =================== animované pozadie: polárna žiara =================== */
+const cv=$('#sky'),cx=cv.getContext('2d'),mq=matchMedia('(prefers-reduced-motion: reduce)');
+const pref=LS.getItem('tms.auth.anim');let anim=pref==null?!mq.matches:pref==='1';
+let sound=false,W=0,H=0,S=1,hor=0,mx=.5,my=.5,tmx=.5,tmy=.5,t0=performance.now(),raf=0,stars=[],flakes=[],shoots=[],ridges=[],buf,bx;
+const small=()=>innerWidth<700;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function sprite(r,g,b){const c=document.createElement('canvas');c.width=1;c.height=256;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,`rgba(${r},${g},${b},0)`);gr.addColorStop(.18,`rgba(${r},${g},${b},.9)`);gr.addColorStop(.45,`rgba(${r},${g},${b},.38)`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=gr;x.fillRect(0,0,1,256);return c}
+const SP=[sprite(80,255,170),sprite(60,220,230),sprite(150,110,255),sprite(230,90,200)];
+function resize(){S=Math.min(devicePixelRatio||1,1);W=cv.width=Math.round(innerWidth*S);H=cv.height=Math.round(innerHeight*S);hor=H*.72;
+  buf=document.createElement('canvas');buf.width=W;buf.height=Math.round(hor);bx=buf.getContext('2d');ab=document.createElement('canvas');AW=ab.width=Math.max(64,Math.round(W*.33));AH=ab.height=Math.max(64,Math.round(hor*.33));abx=ab.getContext('2d');
+  const n=small()?70:150;stars=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*hor*.9,r:rnd(.4,1.5)*S,p:rnd(0,6.28),s:rnd(.6,2)}));
+  const f=small()?55:110;flakes=Array.from({length:f},()=>({x:Math.random()*W,y:Math.random()*H,r:rnd(.8,2.6)*S,v:rnd(18,50)*S,d:rnd(0,6.28),a:rnd(.35,.9)}));
+  ridges=[0,1,2].map(i=>{const pts=[],n=Math.ceil(W/(14*S))+2,ph=Math.random()*100,amp=[.15,.1,.065][i]*hor,base=[.8,.88,.95][i]*hor;for(let k=0;k<n;k++){const x=k*14*S;pts.push([x,base-amp*(.55+.45*Math.sin(x*.004*(1+i*.6)+ph)+.3*Math.sin(x*.011+ph*2)*(1-i*.25)+.12*Math.sin(x*.03+ph))])}return pts});
+  frame(performance.now(),true)}
+let ab,abx,AW=1,AH=1;
+function aurora(t){const g=abx;g.clearRect(0,0,AW,AH);g.globalCompositeOperation='lighter';
+  const cols=[[0,1],[1,0],[2,1],[0,3]],step=2;
+  for(let c=0;c<3;c++){const f1=.0016+c*.0009,f2=.0042+c*.0013,sp=[.18,.12,.22][c],amp=AH*[.1,.07,.09][c],base=AH*[.3,.38,.26][c],hgt=AH*[.34,.28,.3][c],k=W/AW;
+    const spr=SP[cols[c][0]],spr2=SP[cols[c][1]];
+    for(let x=-step;x<AW+step;x+=step){const px=x/AW,d=Math.abs(px-mx),near=Math.max(0,1-d*2.2),ph=t*sp+mx*2.2,X=x*k;
+      const y=base+Math.sin(X*f1+ph)*amp+Math.sin(X*f2-t*.31*sp*3+c)*amp*.45-(my-.5)*AH*.12;
+      const body=.55+.45*Math.sin(X*.0023*(1+c*.4)+t*.21+c*2),al=(.2+.34*body)*(.8+.45*near);
+      g.globalAlpha=Math.min(.7,al);const h=hgt*(.65+.55*body+.25*near);g.drawImage(spr,0,0,1,256,x,y,step+1,h);
+      g.globalAlpha=Math.min(.4,al*.5);g.drawImage(spr2,0,0,1,256,x+1,y+h*.08,step+1,h*.9)}}
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  bx.globalCompositeOperation='lighter';bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(ab,0,0,W,hor);bx.globalCompositeOperation='source-over'}function scene(t){const g=bx,gr=g.createLinearGradient(0,0,0,hor);gr.addColorStop(0,'#02050d');gr.addColorStop(.55,'#08142a');gr.addColorStop(1,'#0e2a3d');g.fillStyle=gr;g.fillRect(0,0,W,hor);
+  stars.forEach(s=>{const a=.35+.65*(.5+.5*Math.sin(t*s.s+s.p));g.globalAlpha=a;g.fillStyle='#dbeafe';g.beginPath();g.arc(s.x+(mx-.5)*-6*S,s.y,s.r,0,6.283);g.fill()});g.globalAlpha=1;
+  aurora(t);
+  /* hmla nad horizontom */
+  const hz=g.createLinearGradient(0,hor*.82,0,hor);hz.addColorStop(0,'rgba(60,200,190,0)');hz.addColorStop(1,'rgba(60,200,190,.16)');g.fillStyle=hz;g.fillRect(0,hor*.82,W,hor*.18);
+  const cols=['#0a2336','#071827','#030b14'];
+  ridges.forEach((p,i)=>{g.beginPath();g.moveTo(0,hor);p.forEach(q=>g.lineTo(q[0]+(mx-.5)*(-8+i*-6)*S,q[1]));g.lineTo(W,hor);g.closePath();g.fillStyle=cols[i];g.fill();
+    g.strokeStyle=`rgba(110,230,210,${.1-i*.025})`;g.lineWidth=1*S;g.beginPath();p.forEach((q,k)=>k?g.lineTo(q[0]+(mx-.5)*(-8+i*-6)*S,q[1]):g.moveTo(q[0],q[1]));g.stroke()})}
+function water(t){const wh=H-hor;cx.fillStyle='#03080f';cx.fillRect(0,hor,W,wh);
+  const sl=Math.max(3,Math.round(3*S));for(let y=0;y<wh;y+=sl){const src=Math.max(0,hor-(y*1.15)-sl),off=Math.sin(y*.09+t*1.4)*(2+y/wh*7)*S,fade=1-y/wh;cx.globalAlpha=.55*fade*fade+.04;cx.drawImage(buf,0,src,W,sl,off,hor+y,W,sl)}
+  cx.globalAlpha=1;const g=cx.createLinearGradient(0,hor,0,H);g.addColorStop(0,'rgba(8,30,46,.25)');g.addColorStop(1,'rgba(2,6,12,.75)');cx.fillStyle=g;cx.fillRect(0,hor,W,wh);
+  cx.fillStyle='rgba(160,240,230,.18)';cx.fillRect(0,hor,W,1.2*S)}
+function snow(dt,t){cx.fillStyle='#fff';flakes.forEach(f=>{f.y+=f.v*dt;f.x+=Math.sin(t*.7+f.d)*14*S*dt+(mx-.5)*10*S*dt;if(f.y>H+5){f.y=-5;f.x=Math.random()*W}if(f.x<-5)f.x=W+5;if(f.x>W+5)f.x=-5;cx.globalAlpha=f.a;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()});cx.globalAlpha=1}
+function shootDraw(dt){shoots=shoots.filter(s=>s.l>0);shoots.forEach(s=>{s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;const a=Math.max(0,Math.min(1,s.l/s.L)),len=s.len;const gr=cx.createLinearGradient(s.x,s.y,s.x-s.vx/Math.hypot(s.vx,s.vy)*len,s.y-s.vy/Math.hypot(s.vx,s.vy)*len);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(1,'rgba(150,220,255,0)');cx.strokeStyle=gr;cx.lineWidth=2.2*S;cx.lineCap='round';cx.beginPath();cx.moveTo(s.x,s.y);cx.lineTo(s.x-s.vx/Math.hypot(s.vx,s.vy)*len,s.y-s.vy/Math.hypot(s.vx,s.vy)*len);cx.stroke();cx.fillStyle=`rgba(255,255,255,${a})`;cx.beginPath();cx.arc(s.x,s.y,2.4*S,0,6.283);cx.fill()})}
+function shoot(x,y){const sp=rnd(520,760)*S,an=rnd(.45,.75);shoots.push({x,y,vx:sp*Math.cos(an),vy:sp*Math.sin(an),l:1.1,L:1.1,len:rnd(120,200)*S});if(sound)chime()}
+let last=performance.now();
+function frame(now,once){const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000;mx+=(tmx-mx)*Math.min(1,dt*3);my+=(tmy-my)*Math.min(1,dt*3);
+  bx.clearRect(0,0,W,hor);scene(anim||once?t:0);cx.globalAlpha=1;cx.drawImage(buf,0,0);water(anim||once?t:0);
+  if(anim&&!once){snow(dt,t);shootDraw(dt)}
+  if(anim&&!once&&Math.random()<dt*.07)shoot(rnd(.1,.8)*W,rnd(.04,.3)*hor);
+  if(anim&&!once)raf=requestAnimationFrame(frame)}
+function start(){cancelAnimationFrame(raf);document.documentElement.classList.toggle('still',!anim);if(anim){last=performance.now();raf=requestAnimationFrame(frame)}else frame(performance.now(),true)}
+addEventListener('resize',()=>{resize();start()});
+addEventListener('pointermove',e=>{tmx=e.clientX/innerWidth;tmy=e.clientY/innerHeight},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(anim){last=performance.now();raf=requestAnimationFrame(frame)}});
+/* klik na oblohu (mimo karty) = padajúca hviezda */
+cv.addEventListener('pointerdown',e=>{if(!anim)return;shoot(e.clientX*S,Math.min(e.clientY*S,hor*.9))});
+document.body.addEventListener('pointerdown',e=>{if(e.target===document.body||e.target.tagName==='MAIN'){if(anim)shoot(e.clientX*S,Math.min(e.clientY*S,hor*.9))}});
+$('#bAnim').onclick=()=>{anim=!anim;LS.setItem('tms.auth.anim',anim?'1':'0');$('#bAnim').setAttribute('aria-pressed',anim);start()};
+$('#bAnim').setAttribute('aria-pressed',anim);
+/* jemný zvuk: nízky akord + krátky zvonček pri hviezde; predvolene vypnutý */
+let ac=null,master=null;
+function audioOn(){if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ac=new AC();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+  [[110,.5],[164.8,.35],[220.5,.25],[329.6,.12]].forEach(([f,v],i)=>{const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.type='sine';o.frequency.value=f*(1+i*.0007);g.gain.value=v*.18;l.frequency.value=.05+i*.03;lg.gain.value=v*.07;l.connect(lg);lg.connect(g.gain);o.connect(g);g.connect(master);o.start();l.start()})}
+  if(ac.state==='suspended')ac.resume();master.gain.cancelScheduledValues(ac.currentTime);master.gain.linearRampToValueAtTime(.8,ac.currentTime+1.5);return true}
+function audioOff(){if(master){master.gain.cancelScheduledValues(ac.currentTime);master.gain.linearRampToValueAtTime(0,ac.currentTime+.6)}}
+function chime(){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=1318;g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(.08,ac.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+1.4);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+1.5)}
+$('#bSound').onclick=()=>{sound=!sound;$('#bSound').setAttribute('aria-pressed',sound);if(sound){if(!audioOn()){sound=false;$('#bSound').setAttribute('aria-pressed',false)}}else audioOff()};
+resize();start();
+})();
+</script>
+</body>
+</html>
