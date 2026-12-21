@@ -32,6 +32,7 @@ async function ctx(state, opts = {}) {
     calls.push({ m: req.method(), p: u.pathname + u.search, body: req.postData() ? JSON.parse(req.postData()) : null });
     if (!/supabase\.co$/.test(u.hostname)) return json(200, {});
     if (u.pathname === '/auth/v1/token') return json(200, { access_token: 'acc-a', refresh_token: 'ref-a', expires_in: 3600, user: { id: 'user-a', email: 'test@example.com' } });
+    if (u.pathname === '/rest/v1/rpc/zmaz_ucet') { if (state.rpcFail) return json(400, { message: 'chyba' }); const id = JSON.parse(req.postData()).p_user; state.list = state.list.filter(x => x.user_id !== id); return json(200, null); }
     if (u.pathname === '/rest/v1/pristup') {
       if (state.mode === 'down') return route.abort();
       if (state.mode === 'missing') return json(404, { code: 'PGRST205', message: 'Could not find the table' });
@@ -207,4 +208,42 @@ test('karusel s mensim poctom modulov: predna karta je rovno, prepinanie 2 a 3 m
     if (mods.length === 2) await a.page.screenshot({ path: 'screenshots/hub-karusel-2-moduly.png' });
     await a.context.close();
   }
+});
+
+test('sprava: zmazanie uctu vyzaduje napisat e-mail, vola RPC zmaz_ucet a riadok zmizne; spravca a vlastny ucet nemaju tlacidlo', async () => {
+  const list = [row({ user_id: 'user-a', email: 'admin@example.com', admin: true }), row({ user_id: 'u2', email: 'novy@example.com', schvaleny: true }), row({ user_id: 'u3', email: 'druhy-admin@example.com', admin: true })];
+  const a = await ctx({ mode: 'row', row: list[0], list });
+  await a.page.goto(url('sprava.html'));
+  await a.page.locator('[data-f="all"]').click();
+  await expect(a.page.locator('.u')).toHaveCount(3);
+  await expect(a.page.locator('.u[data-id="user-a"] [data-a="del"]')).toHaveCount(0);   /* vlastny ucet */
+  await expect(a.page.locator('.u[data-id="u3"] [data-a="del"]')).toHaveCount(0);       /* iny spravca */
+  await a.page.locator('.u[data-id="u2"] [data-a="del"]').click();
+  const ok = a.page.locator('#dok');
+  await expect(a.page.locator('#dlg')).toBeVisible();
+  await expect(ok).toBeDisabled();
+  await a.page.fill('#dem', 'iny@example.com');
+  await expect(ok).toBeDisabled();
+  expect(a.calls.some(c => /rpc\/zmaz_ucet/.test(c.p))).toBe(false);
+  await a.page.fill('#dem', 'novy@example.com');
+  await expect(ok).toBeEnabled();
+  await ok.click();
+  await expect(a.page.locator('.u')).toHaveCount(2);
+  const c = a.calls.find(x => /rpc\/zmaz_ucet/.test(x.p));
+  expect(c.m).toBe('POST'); expect(c.body).toEqual({ p_user: 'u2' });
+  await expect(a.page.locator('#toast')).toContainText('zmazaný');
+  await a.context.close();
+});
+
+test('sprava: zlyhanie mazania ukaze chybu a riadok ostane', async () => {
+  const list = [row({ user_id: 'user-a', email: 'admin@example.com', admin: true }), row({ user_id: 'u2', email: 'novy@example.com' })];
+  const a = await ctx({ mode: 'row', row: list[0], list, rpcFail: true });
+  await a.page.goto(url('sprava.html'));
+  await a.page.locator('[data-f="all"]').click();
+  await a.page.locator('.u[data-id="u2"] [data-a="del"]').click();
+  await a.page.fill('#dem', 'novy@example.com');
+  await a.page.locator('#dok').click();
+  await expect(a.page.locator('#toast')).toContainText('nepodarilo');
+  await expect(a.page.locator('.u')).toHaveCount(2);
+  await a.context.close();
 });

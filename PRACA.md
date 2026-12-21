@@ -1,3 +1,10 @@
+# Verzia 6.2.5 – Zmazanie účtu zo Správy používateľov (21. 12. 2026)
+
+- V Správe používateľov pribudlo tlačidlo **Zmazať účet** (nie pri vlastnom účte ani pri správcovi). Otvorí potvrdenie, v ktorom musíš napísať e-mail používateľa. Zmazanie sa nedá vrátiť.
+- Zmaže sa účet z Supabase (auth.users) aj jeho riadok v `pristup` a dáta v `docs` a `events`. Súbory v úložisku môžu ostať.
+- **Ručne v Supabase (nie je urobené):** v projekte prihlasovania (Calendar) spusti `sql/zmaz-ucet-supabase.sql` (SQL Editor → New query → vlož → Run). Vytvorí funkciu `zmaz_ucet`, ktorú môže volať len admin. Bez tohto skriptu tlačidlo ukáže „Účet sa nepodarilo zmazať“.
+- Testy: `tests/pristup.spec.js` (mazanie s potvrdením, zlyhanie, skryté tlačidlo pri správcovi).
+
 # Cloudová záloha osobných modulov: projekt „TMS“ (návod, 21. 12. 2026)
 
 Cieľ: moduly 1, 3, 4, 5 a 6 majú dáta v cloude, každý používateľ len svoje. Klima Office (modul 2) ostáva vo vlastnom projekte s rolami a spoločnými dátami, nemení sa.

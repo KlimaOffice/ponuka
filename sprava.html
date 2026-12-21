@@ -27,6 +27,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-ap
 .mods input{width:18px;height:18px}
 .act{display:flex;gap:8px;flex-wrap:wrap}
 .muted{color:var(--muted)}
+.act button.del{margin-left:auto;color:#fb7185;border-color:rgba(244,63,94,.45)}
+#dlg{border:1px solid var(--line2);border-radius:var(--r-m);background:var(--surf);color:var(--ink);padding:20px;max-width:min(440px,92vw)}
+#dlg::backdrop{background:rgba(0,0,0,.6)}
+#dlg input{width:100%;box-sizing:border-box;min-height:44px;margin:10px 0;padding:0 12px;background:var(--surf2);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-m);font:inherit}
+#dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#dlg button{min-height:44px;padding:0 14px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:inherit;cursor:pointer}
+#dlg #dok{background:#e11d48;border-color:#e11d48;color:#fff}
+#dlg #dok:disabled{opacity:.4;cursor:not-allowed}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--surf3);color:var(--ink);border:1px solid var(--line2);padding:10px 16px;border-radius:var(--r-m);opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -42,6 +50,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-ap
   </div>
   <div id="list" aria-live="polite"><p class="muted">Načítavam…</p></div>
 </div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt" style="margin:0 0 6px;font-size:18px">Zmazať účet?</h2><p class="muted" id="dp" style="margin:0"></p><input id="dem" type="text" autocomplete="off" aria-label="Potvrď napísaním e-mailu"><div class="row"><button type="button" id="dno">Zrušiť</button><button type="button" id="dok" disabled>Zmazať natrvalo</button></div></dialog>
 <div id="toast" role="status"></div>
 <script>
 (function(){
@@ -65,7 +74,7 @@ function draw(){
     return '<div class="u" data-id="'+esc(u.user_id)+'"><div class="h"><span class="em">'+esc(u.email||u.user_id)+'</span>'
       +(u.admin?'<span class="badge b">Správca</span>':'')+'<span class="badge '+(u.schvaleny?'g':'o')+'">'+(u.schvaleny?'Schválený':'Čaká')+'</span></div>'
       +'<div class="mods">'+MOD.map(function(m){return '<label><input type="checkbox" data-m="'+m[0]+'"'+(mods.indexOf(m[0])>=0?' checked':'')+(own||u.admin?' disabled':'')+'> '+m[1]+'</label>'}).join('')+'</div>'
-      +'<div class="act">'+(u.schvaleny?(own?'':'<button type="button" data-a="off">Odobrať prístup</button>'):'<button type="button" class="ok" data-a="on">Schváliť</button>')+'</div></div>';
+      +'<div class="act">'+(u.schvaleny?(own?'':'<button type="button" data-a="off">Odobrať prístup</button>'):'<button type="button" class="ok" data-a="on">Schváliť</button>')+(own||u.admin?'':'<button type="button" class="del" data-a="del">Zmazať účet</button>')+'</div></div>';
   }).join(''):'<p class="muted">Nikto tu nie je.</p>';
 }
 async function save(id,patch,msg){
@@ -76,10 +85,20 @@ async function load(){
   try{L=await api('GET','/rest/v1/pristup?select=*&order=vytvorene.desc');draw()}
   catch(e){$('#list').innerHTML='<p class="muted">Zoznam sa nepodarilo načítať. Je v Supabase spustený sql/pristup-supabase.sql?</p>'}
 }
+var delId='',delMail='';
+function askDel(id){var u=L.find(function(x){return x.user_id===id});if(!u)return;delId=id;delMail=String(u.email||'').toLowerCase();
+  $('#dp').textContent='Účet '+(u.email||id)+' sa natrvalo zmaže aj s jeho dátami. Nedá sa vrátiť. Na potvrdenie napíš jeho e-mail.';
+  $('#dem').value='';$('#dok').disabled=true;$('#dlg').showModal();$('#dem').focus()}
+$('#dem').oninput=function(){$('#dok').disabled=!delMail||$('#dem').value.trim().toLowerCase()!==delMail};
+$('#dno').onclick=function(){$('#dlg').close()};
+$('#dok').onclick=async function(){var id=delId;$('#dok').disabled=true;
+  try{await api('POST','/rest/v1/rpc/zmaz_ucet',{p_user:id});L=L.filter(function(x){return x.user_id!==id});$('#dlg').close();draw();toast('Účet zmazaný.')}
+  catch(e){$('#dlg').close();toast('Účet sa nepodarilo zmazať.');load()}};
 $('#q').oninput=draw;
 document.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){F=b.dataset.f;document.querySelectorAll('[data-f]').forEach(function(x){x.classList.toggle('on',x===b)});draw()}});
 $('#list').onclick=function(e){
   var b=e.target.closest('[data-a]');if(!b)return;var id=b.closest('.u').dataset.id;
+  if(b.dataset.a==='del')return askDel(id);
   if(b.dataset.a==='on')save(id,{schvaleny:true},'Prístup schválený.');else save(id,{schvaleny:false},'Prístup odobraný.');
 };
 $('#list').onchange=function(e){
