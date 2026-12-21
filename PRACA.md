@@ -1,3 +1,9 @@
+# Verzia 6.1.1 (21. 12. 2026)
+
+- **Registrácia vypnutá v appke:** z `login.html` zmizol odkaz „Zaregistrovať sa“ aj formulár. Zostáva prihlásenie, zabudnuté heslo a nové heslo. Test `prihlasenie.spec.js` overuje, že registrácia nie je dostupná.
+- **Ručne v Supabase (nie je urobené):** Authentication → Sign In / Providers → vypnúť *Allow new users to sign up*. Nové účty pridávať v Authentication → Users.
+- **Klima Office, kontrolný zoznam montáže a protokol:** odstránená „Tlaková skúška dusíkom“ aj polia skúšobný tlak a doba tlakovej skúšky. Skúšobná prevádzka je rozdelená na chladenie a kúrenie. Teplota výfuku sú štyri polia (chladenie a kúrenie, vnútorná a vonkajšia jednotka). Staršie montáže sa prevedú: odškrtnutá skúšobná prevádzka označí chladenie aj kúrenie, pôvodná teplota výfuku sa berie ako „chladenie – vnútorná“.
+- Záloha pred zmenou: `E:\TMS-zaloha5`. Inštalátor `dist\TMS-Setup-6.1.1.exe`, nainštalovaný.
 # Prihlasovanie (verzia 6.1.0, 15. 12. 2026)
 
 **Inštalátor:** `dist\TMS-Setup-6.1.0.exe` (zbudovaný, nespustený). **Záloha pred prácou:** `E:\TMS-zaloha4`, git commit pred zmenami aj po každom kroku.
