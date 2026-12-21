@@ -107,8 +107,36 @@
   };
   A.token = async () => { let s = A.session(); if (!s) return ''; if (s.exp - Date.now() < 60000) s = await A.refresh(); return (s && s.access) || ''; };
 
+  /* ---------- prístup k modulom (tabuľka pristup, sql/pristup-supabase.sql) ----------
+   * cache v tms.auth.access.<uid>: {schvaleny,admin,moduly} alebo {open:true}, ak tabuľka v projekte ešte neexistuje (nikto sa nezamkne) */
+  const MODFILE = { 'sukromny.html': 'sukromny', 'klima-office.html': 'klima', 'app.html': 'klima', 'elsys.html': 'elsys', 'stavba.html': 'stavba', 'calendar.html': 'kalendar', 'rozpocet.html': 'rozpocet' };
+  A.MODULES = ['sukromny', 'klima', 'elsys', 'stavba', 'kalendar', 'rozpocet'];
+  const KA = () => 'tms.auth.access.' + A.uid();
+  A.access = () => A.uid() ? jget(LS, KA()) : null;
+  A.canUse = key => { const a = A.access(); if (!a || a.open) return true; return !!(a.schvaleny && (a.admin || (a.moduly || []).includes(key))); };
+  A.isAdmin = () => { const a = A.access(); return !!(a && a.admin && a.schvaleny); };
+  A.loadAccess = async () => {
+    const s = A.session(); if (!s || !A.cfg()) return A.access();
+    try {
+      const t = await A.token();
+      const r = await req('GET', '/rest/v1/pristup?select=*&user_id=eq.' + encodeURIComponent(s.uid), null, t);
+      const row = Array.isArray(r) ? r[0] : null;
+      const a = row ? { schvaleny: !!row.schvaleny, admin: !!row.admin, moduly: Array.isArray(row.moduly) ? row.moduly : [] } : { schvaleny: false, admin: false, moduly: [] };
+      LS.setItem('tms.auth.access.' + s.uid, JSON.stringify(a)); return a;
+    } catch (e) {
+      if (e.status === 404 || /PGRST205|PGRST200|42P01/.test(e.code || '') || /pristup/.test(e.message || '') && e.status === 404) { LS.setItem('tms.auth.access.' + s.uid, JSON.stringify({ open: true })); return { open: true }; }
+      return A.access();   /* sieť padla, 401, 5xx: ostáva posledné známe oprávnenie */
+    }
+  };
+  A.guardAccess = () => {
+    if (isLogin || !A.ok()) return;
+    const a = A.access(); if (!a || a.open) return;
+    if (!a.schvaleny) { g.location.replace('login.html?cakam=1'); return; }
+    if ((page in MODFILE && !A.canUse(MODFILE[page])) || (page === 'sprava.html' && !A.isAdmin())) g.location.replace('hub.html');
+  };
+
   /* ---------- ochrana stránky ---------- */
-  const safeNext = n => /^[\w.-]+\.html(\?[\w=&%.\-]*)?(#[\w\-=&.%]*)?$/i.test(n || '') && !/^login\.html/i.test(n) ? n : 'hub.html';
+  const safeNext =n => /^[\w.-]+\.html(\?[\w=&%.\-]*)?(#[\w\-=&.%]*)?$/i.test(n || '') && !/^login\.html/i.test(n) ? n : 'hub.html';
   A.safeNext = safeNext;
   if (!isLogin && !A.ok()) {
     try { g.document.documentElement.style.visibility = 'hidden'; } catch (e) {}
