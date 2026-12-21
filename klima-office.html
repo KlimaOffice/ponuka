@@ -2827,6 +2827,25 @@ function cloudCardOff(c,f){
     <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${f('cl-url','Project URL',c.url)}${f('cl-key','Publishable / anon kľúč',c.key)}${f('cl-mail','E-mail',c.email)}${f('cl-pw','Heslo','', 'password')}</div>
     <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-act="cl-login">Prihlásiť a pripojiť</button><button class="btn" data-act="cl-signup">Zaregistrovať sa</button><span id="cl-msg" class="hint" style="margin:0"></span></div></section>`;
 }
+async function roleOff(id){
+  try{ await Cloud.http('POST','/rest/v1/rpc/set_role',{body:{p_user:id,p_role:''}}); toast('Prístup odobratý.'); }
+  catch(err){ toast(/majiteľ/.test(err.message)?'Musí ostať aspoň jeden majiteľ.':'Prístup sa nepodarilo odobrať.'); }
+  Cloud.users=null; Cloud.loadUsers();
+}
+function roleDelDialog(id,email){
+  const d=document.createElement('div'); d.id='kdlg'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div class="card" style="max-width:440px;width:100%;margin:0"><h3>Zmazať účet?</h3><p class="hint">Účet <b>'+esc(email)+'</b> sa natrvalo odstráni aj s rolou. Nedá sa to vrátiť. Na potvrdenie napíš jeho e-mail.</p><input id="kdin" type="text" autocomplete="off" placeholder="'+esc(email)+'" style="width:100%;margin:8px 0"><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="kdno">Zrušiť</button><button class="btn danger" type="button" id="kdok" disabled>Zmazať natrvalo</button></div></div>';
+  document.body.appendChild(d);
+  const inp=d.querySelector('#kdin'), ok=d.querySelector('#kdok'), close=()=>d.remove();
+  inp.addEventListener('input',()=>{ ok.disabled=inp.value.trim().toLowerCase()!==String(email).trim().toLowerCase(); });
+  d.querySelector('#kdno').onclick=close; d.addEventListener('click',e=>{ if(e.target===d) close(); }); d.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  ok.onclick=async()=>{ ok.disabled=true;
+    try{ await Cloud.http('POST','/rest/v1/rpc/zmaz_ucet',{body:{p_user:id}}); close(); toast('Účet zmazaný.'); }
+    catch(err){ close(); toast(/majiteľ|správc/i.test(err.message)?'Majiteľa sa nedá zmazať.':/404|zmaz_ucet/.test(err.message)?'V Supabase ešte nebeží zmaz-ucet-klima.sql.':'Účet sa nepodarilo zmazať.'); }
+    Cloud.users=null; Cloud.loadUsers(); };
+  inp.focus();
+}
 async function cloudSignup(){
   const g=id=>$('#'+id).value, msg=$('#cl-msg'); msg.style.color=''; msg.textContent='Vytváram účet…';
   try{
@@ -2851,10 +2870,10 @@ function assigneeField(m){
 function rolesCard(){
   if(!Cloud.on||Cloud.role!=='majitel') return '';
   if(!Cloud.users) Cloud.loadUsers();
-  const rows=(Cloud.users||[]).map(u=>`<tr><td>${esc(u.email)}</td><td><select data-role-user="${esc(u.user_id)}">${u.role?'':'<option value="" selected>— bez prístupu —</option>'}${Object.keys(ROLES).map(k=>`<option value="${k}" ${u.role===k?'selected':''}>${ROLES[k]}</option>`).join('')}</select></td></tr>`).join('');
+  const rows=(Cloud.users||[]).map(u=>`<tr><td>${esc(u.email)}</td><td><select data-role-user="${esc(u.user_id)}">${u.role?'':'<option value="" selected>— bez prístupu —</option>'}${Object.keys(ROLES).map(k=>`<option value="${k}" ${u.role===k?'selected':''}>${ROLES[k]}</option>`).join('')}</select></td><td class="ro-act">${u.email===(Cloud.cfg&&Cloud.cfg.email)?'<span class="hint">ty</span>':(u.role?`<button class="btn small" type="button" data-act="ro-off" data-u="${esc(u.user_id)}">Odobrať prístup</button> `:'')+`<button class="btn small danger" type="button" data-act="ro-del" data-u="${esc(u.user_id)}" data-e="${esc(u.email)}">Zmazať účet</button>`}</td></tr>`).join('');
   return `<section class="card" style="max-width:760px"><h3>Používatelia a role</h3>
-    <p class="hint">Nových používateľov najprv vytvor v Supabase (Authentication → Users), potom im tu nastav rolu. Bez roly sa do údajov nedostanú.<br><b>Montér</b> vidí ponuky bez cien, nevytvára ich a vidí sklad bez cien. <b>Brigádnik</b> vidí montáže, kalendár, sklad bez cien a základné údaje zákazníkov, upravovať môže len montáže, ktoré mu pridelíš. <b>Len čítanie</b> vidí všetko okrem nákupných cien, zisku a obratu.</p>
-    <div class="tablewrap"><table><thead><tr><th>E-mail</th><th>Rola</th></tr></thead><tbody>${rows||`<tr><td colspan="2">${Cloud.usersErr?'Zoznam sa nepodarilo načítať: '+esc(Cloud.usersErr):'Načítavam…'}</td></tr>`}</tbody></table></div></section>`;
+    <p class="hint">Noví ľudia sa zaregistrujú sami (karta Spoločná databáza, tlačidlo Zaregistrovať sa) a tu im nastavíš rolu. Bez roly sa do údajov nedostanú. <b>Odobrať prístup</b> zruší rolu, účet ostane. <b>Zmazať účet</b> ho natrvalo odstráni.<br><b>Montér</b> vidí ponuky bez cien, nevytvára ich a vidí sklad bez cien. <b>Brigádnik</b> vidí montáže, kalendár, sklad bez cien a základné údaje zákazníkov, upravovať môže len montáže, ktoré mu pridelíš. <b>Len čítanie</b> vidí všetko okrem nákupných cien, zisku a obratu.</p>
+    <div class="tablewrap"><table><thead><tr><th>E-mail</th><th>Rola</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="3">${Cloud.usersErr?'Zoznam sa nepodarilo načítať: '+esc(Cloud.usersErr):'Načítavam…'}</td></tr>`}</tbody></table></div></section>`;
 }
 
 /* ============ modul: Moje montáže (mobilný pohľad pre montéra a brigádnika) ============ */
@@ -4590,6 +4609,8 @@ view.addEventListener('click',e=>{
   else if(act==='bk-save') doBackup();
   else if(act==='cl-login') cloudLogin();
   else if(act==='cl-signup') cloudSignup();
+  else if(act==='ro-off') roleOff(b.dataset.u);
+  else if(act==='ro-del') roleDelDialog(b.dataset.u,b.dataset.e);
   else if(act==='share-site') dlFile('index.html',SHARE_SITE.replace('__URL__',Cloud.cfg.url).replace('__KEY__',Cloud.cfg.key),'text/html');
   else if(act==='ph-up') phUploadLocal();
   else if(act==='mm-nav'){ const m=S.montaze.find(x=>x.id===b.closest('[data-mid]').dataset.mid); if(m){ const u='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(mjAddr(m)); if(window.klimaMap) window.klimaMap.openRoute(u); else window.open(u,'_blank','noopener'); } }

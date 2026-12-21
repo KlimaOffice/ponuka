@@ -274,3 +274,36 @@ test('klima office: registracia noveho uctu v spolocnej databaze', async () => {
   await expect(page.locator('#cl-msg')).toContainText('Vyplň');
   await context.close();
 });
+
+test('klima office: majitel odoberie pristup a zmaze ucet (dialog s e-mailom)', async () => {
+  const { context, page } = await ctx({ mode: 'row', row: row() });
+  await context.addInitScript(() => localStorage.setItem('klimaoffice-cloud', JSON.stringify({ url: 'https://ko-test.supabase.co', key: 'sb_publishable_' + 'x'.repeat(30), email: 'me@example.com', role: 'majitel', ses: { access: 'a', refresh: 'r', exp: Date.now() + 36e5 } })));
+  const calls = [];
+  const users = [{ user_id: 'me', email: 'me@example.com', role: 'majitel' }, { user_id: 'u2', email: 'monter@example.com', role: 'monter' }, { user_id: 'u3', email: 'novy@example.com', role: null }];
+  await context.route(/https:\/\/ko-test\.supabase\.co\/.*/, r => {
+    const req = r.request(), u = new URL(req.url()), body = req.postData() ? JSON.parse(req.postData()) : null;
+    calls.push({ p: u.pathname, body });
+    const ok = b => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+    if (u.pathname.endsWith('/rpc/my_role')) return ok('majitel');
+    if (u.pathname.endsWith('/rpc/list_users')) return ok(users);
+    if (u.pathname.endsWith('/rpc/set_role') || u.pathname.endsWith('/rpc/zmaz_ucet')) return ok(null);
+    return ok([]);
+  });
+  await page.goto(url('klima-office.html') + '#zaloha');
+  await expect(page.locator('[data-role-user="u2"]')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('[data-act="ro-off"][data-u="me"]')).toHaveCount(0);   /* vlastný účet */
+  await expect(page.locator('[data-act="ro-del"][data-u="me"]')).toHaveCount(0);
+  await expect(page.locator('[data-act="ro-off"][data-u="u3"]')).toHaveCount(0);   /* už bez roly */
+  await page.locator('[data-act="ro-off"][data-u="u2"]').click();
+  await expect.poll(() => calls.some(c => /set_role$/.test(c.p) && c.body.p_user === 'u2' && c.body.p_role === '')).toBe(true);
+  await page.locator('[data-act="ro-del"][data-u="u3"]').click();
+  await expect(page.locator('#kdlg')).toBeVisible();
+  await expect(page.locator('#kdok')).toBeDisabled();
+  await page.fill('#kdin', 'iny@example.com');
+  await expect(page.locator('#kdok')).toBeDisabled();
+  await page.fill('#kdin', 'novy@example.com');
+  await expect(page.locator('#kdok')).toBeEnabled();
+  await page.click('#kdok');
+  await expect.poll(() => calls.some(c => /zmaz_ucet$/.test(c.p) && c.body.p_user === 'u3')).toBe(true);
+  await context.close();
+});

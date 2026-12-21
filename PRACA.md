@@ -1,3 +1,10 @@
+# Verzia 6.2.8 – Klima Office: registrácia, odobratie prístupu, zmazanie účtu (22. 12. 2026)
+
+- **Registrácia:** na karte Spoločná databáza (Záloha a nastavenia) je tlačidlo **Zaregistrovať sa**. Vytvorí účet bez prihlásenia. V Supabase projekte Klima Office musí byť zapnuté Authentication → Sign In / Providers → *Allow new users to sign up*.
+- **Odobrať prístup:** v karte Používatelia a role (len majiteľ). Zavolá `set_role(user, '')`, ktorá zruší rolu a stráži posledného majiteľa. Žiadne nové SQL.
+- **Zmazať účet:** dialóg, v ktorom treba napísať e-mail. Volá `zmaz_ucet(p_user)`. **Spusti `sql/zmaz-ucet-klima.sql` v projekte Klima Office**, inak skončí chybou. Funkciu smie volať len majiteľ, nezmaže seba ani iného majiteľa.
+- Testy: `tests/pristup.spec.js` (registrácia, odobratie, zmazanie s vymyslenými účtami).
+
 # Verzia 6.2.5 – Zmazanie účtu zo Správy používateľov (21. 12. 2026)
 
 - V Správe používateľov pribudlo tlačidlo **Zmazať účet** (nie pri vlastnom účte ani pri správcovi). Otvorí potvrdenie, v ktorom musíš napísať e-mail používateľa. Zmazanie sa nedá vrátiť.
