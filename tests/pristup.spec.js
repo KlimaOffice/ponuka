@@ -97,3 +97,19 @@ test('admin je rozpoznany, bezny pouzivatel nie', async () => {
   expect(await b.page.evaluate(() => TMSAuth.isAdmin())).toBe(false);
   await b.context.close();
 });
+
+test('hub a paleta ukazu len povolene moduly; admin ma Spravu pouzivatelov', async () => {
+  const a = await ctx({ mode: 'row', row: row({ moduly: ['elsys'] }) });
+  await a.page.goto(url('hub.html'));
+  await a.page.waitForTimeout(1000);
+  const names = await a.page.evaluate(() => [...document.querySelectorAll('#mgrid .gc')].map(b => b.getAttribute('aria-label')));
+  expect(names).toEqual(['Práca ElsysPro']);
+  await a.context.close();
+  const b = await ctx({ mode: 'row', row: row({ admin: true }) });
+  await b.page.goto(url('elsys.html'));
+  await b.page.waitForTimeout(1000);
+  await b.page.keyboard.press('Control+k');
+  await b.page.fill('#gsin', 'pouzivatel');
+  await expect(b.page.locator('#gsres')).toContainText('Správa používateľov');
+  await b.context.close();
+});
