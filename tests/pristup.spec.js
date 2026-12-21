@@ -161,9 +161,20 @@ test('sync docs: kluc user_id,col,id; stary projekt (col,id) sa pouzije ako zalo
     await a.page.reload();
     await a.page.waitForTimeout(800);
     await a.page.evaluate(async () => { const D = window.__mod.D; D.put('settings', { id: 'main', x: 1 }); await D.sync(); });
-    await a.page.waitForTimeout(500);
+    await expect.poll(() => seen.length > 0 && (!oldDb || seen.includes('col,id')), { timeout: 8000 }).toBe(true);
     expect(seen[0]).toBe('user_id,col,id');
     if (oldDb) expect(seen).toContain('col,id');
     await a.context.close();
   }
+});
+
+test('cakacia obrazovka sa po schvaleni sama odomkne', async () => {
+  const a = await ctx({ mode: 'row', row: row({ schvaleny: false, moduly: [] }) });
+  await a.page.goto(url('elsys.html'));
+  await a.page.waitForURL(/login\.html\?cakam=1/);
+  await expect(a.page.locator('#vWait')).toBeVisible();
+  await a.context.route(/\/rest\/v1\/pristup/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([row()]) }));
+  await a.page.evaluate(() => dispatchEvent(new Event('focus')));
+  await a.page.waitForURL(/\/hub\.html/);
+  await a.context.close();
 });
