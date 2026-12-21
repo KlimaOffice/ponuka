@@ -87,7 +87,7 @@ $('#list').onchange=function(e){
   var m=[].map.call(box.querySelectorAll('[data-m]:checked'),function(x){return x.dataset.m});
   save(id,{moduly:m},'Moduly uložené.');
 };
-if(A&&A.ok()&&A.isAdmin())load();
+if(A&&A.ok())Promise.resolve(A.access()?0:A.loadAccess()).then(function(){if(A.isAdmin())load()});
 })();
 </script>
 </body>
