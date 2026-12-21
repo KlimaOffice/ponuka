@@ -12,7 +12,7 @@
   const isLogin = page === 'login.html';
   /* kľúče, ktoré sú nastavením vzhľadu a patria zariadeniu, nie používateľovi */
   const KEEP = /^(tms\.(theme|accent|fx|nav|density|scale|lastBackup|nudged|last|arrive|dismiss|auth\.|stash\.|hubview)|test\.)/;
-  const DATA = /^(tms\.|stavba\.|sukromny\.|elsys\.|rozpocet\.)/;
+  const DATA = /^(tms\.|stavba\.|sukromny\.|elsys\.|rozpocet\.|klimaoffice[:\-])/;   /* aj Klima Office: dáta a prihlásenie do spoločnej databázy (klimaoffice:*, klimaoffice-cloud) */
   const A = { isLogin };
 
   /* ---------- pripojenie ---------- */
