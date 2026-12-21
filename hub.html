@@ -470,7 +470,7 @@ tick();setInterval(tick,15000);
 applyView();renderToday();
 if(isEl)klimaTMS.onOpenPlan(()=>{leaveMod();openPlan()});
 let arr=null;try{arr=sessionStorage.getItem('tms.arrive');sessionStorage.removeItem('tms.arrive')}catch(e){}
-if(arr){const m=MODS[+arr-1];if(m){cur=+arr-1;rot=-cur*STEP;paint()}document.documentElement.style.setProperty('--fx','50% 50%');document.body.classList.add('arrive');setTimeout(()=>document.body.classList.remove('arrive'),FAST?650:1200)}
+if(arr){const ai=MODS.findIndex(x=>x.n===+arr),m=MODS[ai];if(m){cur=ai;rot=-cur*STEP;paint()}document.documentElement.style.setProperty('--fx','50% 50%');document.body.classList.add('arrive');setTimeout(()=>document.body.classList.remove('arrive'),FAST?650:1200)}
 (async()=>{
   const wantPlan=location.hash==='#plan';
   let st=null;if(isEl){try{st=await klimaTMS.state()}catch(e){}}
