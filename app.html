@@ -4301,14 +4301,16 @@ async function phDel(m,pid){
   renderView(); toast('Fotka odstránená.');
 }
 
-const CHK_ITEMS=[['tlak','Tlaková skúška dusíkom'],['vakuum','Vákuovanie okruhu'],['unik','Kontrola tesnosti spojov'],['kond','Odvod kondenzu overený'],['test','Skúšobná prevádzka – chladenie aj kúrenie'],['skolenie','Zákazník zaškolený, návod odovzdaný']];
-const CHK_VALS=[['tlakBar','Skúšobný tlak (bar)'],['tlakMin','Doba tlakovej skúšky (min)'],['vakPa','Dosiahnuté vákuum (Pa)'],['vakMin','Doba vákuovania (min)'],['dlzka','Dĺžka potrubia (m)'],['tVyfuk','Teplota výfuku vnút. jednotky (°C)']];
+const CHK_ITEMS=[['vakuum','Vákuovanie okruhu'],['unik','Kontrola tesnosti spojov'],['kond','Odvod kondenzu overený'],['testCh','Skúšobná prevádzka – chladenie'],['testKu','Skúšobná prevádzka – kúrenie'],['skolenie','Zákazník zaškolený, návod odovzdaný']];
+const CHK_VALS=[['vakPa','Dosiahnuté vákuum (Pa)'],['vakMin','Doba vákuovania (min)'],['dlzka','Dĺžka potrubia (m)'],['tVyfuk','Chladenie – výfuk vnút. jednotky (°C)'],['tVonkCh','Chladenie – výfuk vonk. jednotky (°C)'],['tVyfukK','Kúrenie – výfuk vnút. jednotky (°C)'],['tVonkK','Kúrenie – výfuk vonk. jednotky (°C)']];
+// staršie záznamy mali jednu spoločnú skúšobnú prevádzku
+function chkMig(m){ const o=m.chk&&m.chk.ok; if(o&&'test' in o){ if(o.test) o.testCh=o.testKu=true; delete o.test; } }
 const chkHas=m=>!!m.chk&&(Object.values(m.chk.ok||{}).some(Boolean)||CHK_VALS.some(v=>m.chk[v[0]]));
 function chkCard(m){
-  m.chk=m.chk||{}; const ok=m.chk.ok||{}, n=CHK_ITEMS.filter(x=>ok[x[0]]).length;
+  m.chk=m.chk||{}; chkMig(m); const ok=m.chk.ok||{}, n=CHK_ITEMS.filter(x=>ok[x[0]]).length;
   return `<section class="card"><div class="card-head"><h3>Kontrolný zoznam montáže</h3><span class="badge ${n===CHK_ITEMS.length?'ok':'wait'}">${n} / ${CHK_ITEMS.length}</span></div>
     <div class="chk-grid">${CHK_ITEMS.map(x=>`<label class="chk-it"><input type="checkbox" data-mchk="${x[0]}" ${ok[x[0]]?'checked':''}><span>${x[1]}</span></label>`).join('')}</div>
-    <div class="proto-grid" style="margin-top:12px">${CHK_VALS.map(v=>`<label class="f">${v[1]}<input type="text" inputmode="decimal" data-mo="chk.${v[0]}" value="${esc(m.chk[v[0]]||'')}"></label>`).join('')}</div>
+    <div class="proto-grid" style="margin-top:12px">${CHK_VALS.map(v=>`<label class="f${v[0]==='dlzka'?' s2':''}">${v[1]}<input type="text" inputmode="decimal" data-mo="chk.${v[0]}" value="${esc(m.chk[v[0]]||'')}"></label>`).join('')}</div>
     <div class="gas-calc"><b>Doplnenie chladiva podľa dĺžky potrubia</b>
       <div class="gas-row"><label class="f">Predplnené na (m)<input type="text" inputmode="decimal" data-mo="chk.preLen" value="${esc(m.chk.preLen||'5')}"></label>
       <label class="f">Doplniť g na 1 m<input type="text" inputmode="decimal" data-mo="chk.gpm" value="${esc(m.chk.gpm||'20')}"></label>
@@ -4391,6 +4393,7 @@ async function moReopen(m){
   await persist('montaze/'+m.id,m); renderView(); toast('Montáž znovu otvorená'+(had?', sklad vrátený.':'.'));
 }
 function protocolHtml(m){
+  chkMig(m);
   const e=esc, s=S.settings;
   const lab=(t,x='')=>`<td class="g" ${x}>${e(t)}</td>`;
   const svc=m.service.map((r,i)=>`<tr><td class="g l">${i+1}. servisná prehliadka</td><td class="c">${r.date?dfmt(r.date):''}</td><td class="c">${e(r.tech)}</td><td>${e(r.state)}</td><td></td></tr>`).join('');
@@ -4414,7 +4417,7 @@ ${(m.extraUnits||[]).map((u,i)=>`<tr>${lab('Jednotka '+(i+2)+' – vnútorná, m
 <table style="margin-top:-10px"><tr>${lab('Chladivo / Predplnené - štítok')}${lab('CH')}${lab('množstvo v kg:')}${lab('Chladivo / Dodatočné plnenie')}${lab('druh chladiva:')}${lab('množstvo v kg:')}</tr>
 <tr><td class="g"></td><td class="c">${e(m.preGas)}</td><td class="c">${e(m.preKg)}</td><td class="g"></td><td class="c">${e(m.addGas)}</td><td class="c">${e(m.addKg)}</td></tr></table>
 ${chkHas(m)?`<table><tr><td class="g l" colspan="4">Kontrolný zoznam montáže</td></tr>${CHK_ITEMS.map((x,i)=>i%2?'':`<tr><td style="width:6%" class="c">${(m.chk.ok||{})[x[0]]?'✔':'–'}</td><td style="width:44%">${e(x[1])}</td><td style="width:6%" class="c">${CHK_ITEMS[i+1]&&(m.chk.ok||{})[CHK_ITEMS[i+1][0]]?'✔':'–'}</td><td>${CHK_ITEMS[i+1]?e(CHK_ITEMS[i+1][1]):''}</td></tr>`).join('')}</table>
-<table style="margin-top:-10px"><tr>${CHK_VALS.map(v=>lab(v[1])).join('')}</tr><tr>${CHK_VALS.map(v=>`<td class="c">${e(m.chk[v[0]]||'')}</td>`).join('')}</tr></table>`:''}
+${[CHK_VALS.slice(0,3),CHK_VALS.slice(3)].map(r=>`<table style="margin-top:-10px"><tr>${r.map(v=>lab(v[1])).join('')}</tr><tr>${r.map(v=>`<td class="c">${e(m.chk[v[0]]||'')}</td>`).join('')}</tr></table>`).join('')}`:''}
 <table class="tall"><tr>${lab('Iné / poznámky :','style="width:20%"')}<td style="white-space:pre-wrap">${e(m.notes)}</td></tr></table>
 <table class="sig"><tr>${lab('Meno, pečiatka a podpis dodávateľa :','style="width:20%"')}<td style="width:30%">${e(m.supplier)}${m.signSup?`<br><img src="${m.signSup}" style="max-height:54px;max-width:100%;margin-top:4px">`:''}</td>${lab('Meno, pečiatka a podpis zákazníka :','style="width:20%"')}<td>${e(m.customer&&m.customer.name||'')}${m.signCust?`<br><img src="${m.signCust}" style="max-height:54px;max-width:100%;margin-top:4px">`:''}</td></tr></table>
 <table><tr>${lab('Montážny pracovník:','style="width:20%"')}<td>${e(m.worker)}</td></tr></table></div>
