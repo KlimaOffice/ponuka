@@ -94,7 +94,7 @@ function recent(){
 }
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  const v=$('#view'),keep=v.scrollTop;let p=null;
+  const v=$('#view'),keep=v.dataset.tab===tab?v.scrollTop:0;v.dataset.tab=tab;let p=null;
   if(tab==='home'){const r=M.home(H);v.innerHTML=onboard()+r.h+recent();p=r.p}else v.innerHTML=listView(tab);
   if(M.after)M.after(tab,H,D);
   if(M.counts){const c=M.counts(H);document.querySelectorAll('#tabs button').forEach(b=>{const n=c[b.dataset.t];let e=b.querySelector('.cnt');if(n){if(!e){e=document.createElement('em');e.className='cnt';b.appendChild(e)}e.textContent=n}else if(e)e.remove()})}

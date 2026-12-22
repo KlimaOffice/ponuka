@@ -346,7 +346,7 @@ TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(SEC[p[0]]){tab=p[0
 async function wxCard(){const el=$('#wxc');if(!el)return;try{const w=await fetchWx(today()),c=$('#wxc');if(!c)return;const day=(w.hours||[]).filter(x=>x.h>=7&&x.h<=17),rain=day.reduce((a,x)=>a+x.r,0);c.innerHTML='<h3>Počasie na stavbe dnes</h3><div class="big">'+wxIco(w.wcode)+' '+Math.round(w.wmax)+'°</div><div class="small">'+esc(w.wtext)+' · min '+Math.round(w.wmin)+'° · zrážky '+(w.wrain||0)+' mm · vietor '+Math.round(w.wwind||0)+' km/h</div><div class="small" style="margin-top:6px">'+(rain>=0.5?'Cez deň (7–17 h) bude pršať, betonáž a omietky radšej nie.':'Cez deň (7–17 h) bez zrážok.')+'</div>'}catch(e){const c=$('#wxc');if(c)c.innerHTML='<h3>Počasie na stavbe dnes</h3><div class="small">Počasie sa nepodarilo načítať (offline).</div>'}}
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  const v=$('#view'),keep=v.scrollTop;let p=null;
+  const v=$('#view'),keep=v.dataset.tab===tab?v.scrollTop:0;v.dataset.tab=tab;let p=null;
   if(tab==='home'){const r=home();v.innerHTML=r.h;p=r.p;wxCard()}else if(tab==='gantt')v.innerHTML=ganttHtml();else if(tab==='suppliers')v.innerHTML=suppliersHtml();else if(tab==='gallery'){v.innerHTML=galleryHtml();cmpInit()}else if(tab==='checklists')v.innerHTML=checklistsHtml();else v.innerHTML=listView(tab);
   TMSShell.applyFind();
   v.scrollTop=keep;if(p!=null){const r=$('#ring');if(r)requestAnimationFrame(()=>requestAnimationFrame(()=>r.style.setProperty('--p',p)))}

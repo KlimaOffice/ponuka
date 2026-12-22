@@ -199,30 +199,42 @@ input[type=range]{width:100%;accent-color:var(--a)}
   html[data-nav=min] #side .sbtn span,html[data-nav=min] #tabs button span,html[data-nav=min] .brand .bt,html[data-nav=min] .brand .chev,html[data-nav=min] #synct{display:revert}
   html[data-nav=min] #side .sbtn,html[data-nav=min] #tabs button{justify-content:flex-start;padding:7px 10px}
   #side .sbtn,#tabs button,#msw button{min-height:44px}
-  #top{padding:0 10px;height:52px;padding-top:env(safe-area-inset-top,0px)}
+  #top{height:calc(52px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px))}
   #tnav{display:grid}#top .tic{width:44px;height:44px}
   #top .crumb span,#top .crumb i{display:none}
   #top .tsrch{flex:none;margin-left:auto;min-width:0;width:44px;height:44px;justify-content:center;padding:0}#top .tsrch span,#top .tsrch kbd{display:none}
   #top #tadd{height:44px;padding:0 14px}#top #tkh,#top #tth{display:none}
   #top h1{flex:1}
-  #view{padding:14px 14px 32px}
+  #view{padding:14px max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 32px) max(14px,env(safe-area-inset-left,0px));overscroll-behavior:contain}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:11px 12px}.kpi b{font-size:19px}
   .card.wide{grid-column:auto}.card.wide .tbl th,.card.wide .tbl td{padding:6px 3px;font-size:12px;white-space:normal}
-  .btn{min-height:44px}.btn.sm{min-height:40px}input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],input[type=time],select{min-height:44px;font-size:16px}
-  .seg2 button{min-height:40px}.toolbar select.flt{min-height:44px;flex:1 1 140px;max-width:none}.toolbar .tfind,.ctb .tfind{width:100%;margin-left:0}
-  .quick input.n{width:90px}.board{grid-template-columns:repeat(4,240px)}.gr{grid-template-columns:96px 1fr}.fr{flex-direction:column;gap:0}
-  .bars .br{grid-template-columns:92px 1fr 80px}.ring{width:140px;height:140px}.ring>div{width:106px;height:106px}.hero{padding:16px}.hero h1{font-size:21px}
+  .btn{min-height:44px}.btn.sm{min-height:40px}input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],input[type=time],select{min-height:44px;font-size:16px}textarea{font-size:16px}.btn.sm{min-width:40px}
+  .seg2 button{min-height:40px}.toolbar select.flt{min-height:44px;flex:1 1 130px;min-width:0;max-width:none;font-size:16px}.toolbar .tfind,.ctb .tfind{width:100%;margin-left:0}
+  .quick input.n{width:90px}.quick select,.quick input[type=date]{flex:1 1 130px;min-width:0}.board{grid-template-columns:repeat(4,240px)}.gr{grid-template-columns:96px 1fr}.fr{flex-direction:column;gap:0}
+  .bars .br{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}.bars .br>.pb{grid-row:2;grid-column:1/-1}.bars .br span:first-child{white-space:normal;overflow-wrap:anywhere}
+  .ring{width:140px;height:140px}.ring>div{width:106px;height:106px}.hero{padding:16px}.hero h1{font-size:21px}
   .dt{font-size:12.5px}.dt th,.dt td{padding:10px 8px}
   .pix i{width:9px;height:9px;border-radius:2px}.pix .pr span{width:24px;font-size:9px}.pix{gap:2px}.pix .pr{gap:2px}
   .dlg{padding:18px;border-radius:var(--r-l)}
   #toasts{right:10px;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);align-items:stretch}
   .mood button{width:44px;height:44px}.chkl{min-height:44px}
+  /* zbalené menu z počítača nemá v zásuvke skrývať nadpisy a počty; samotné zbalenie tu nemá zmysel */
+  #side #bcol{display:none}html[data-nav=min] #tabs .cnt{display:revert}html[data-nav=min] #tabs .grp{font-size:10.5px;padding:14px 10px 4px;border:0;margin:0}html[data-nav=min] .brand{justify-content:flex-start;padding:6px 8px}
+  #side{padding-left:calc(env(safe-area-inset-left,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+  /* dlhé slová sa zalomia, nepárna posledná karta KPI vyplní riadok */
+  .item .t,.item .s,.chkl span,.kc b,.kc .s,.tip,.tle span,.steps li b{overflow-wrap:anywhere;min-width:0}
+  .kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}.kpi b{font-size:clamp(15px,4.7vw,19px)}
+  .chart text{font-size:20px}
+  /* tabuľky širšie ako displej: prvý stĺpec ostáva pri posúvaní na mieste */
+  .tbl{font-size:12px}.tbl th{letter-spacing:0}.tbl th,.tbl td{padding:7px 5px}.tbl .cbin{width:84px!important;min-height:40px!important}
+  .dt{overflow:clip}.tw .tbl :is(th,td):first-child,.tw .dt td:first-child{position:sticky;left:0;z-index:1;background:var(--surf)}.tw .dt :is(th,tfoot td):first-child{position:sticky;left:0;z-index:1;background:var(--surf2)}
+  .dt td:first-child{min-width:104px;overflow-wrap:anywhere}
 }
 @media (pointer:coarse){#side .sbtn,#tabs button{min-height:44px}.sw{width:36px;height:36px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 
 .hchk{width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:transparent;transition:background var(--t),border-color var(--t)}.hchk:hover{border-color:var(--a)}.hchk.on{background:var(--a);border-color:var(--a);position:relative}.hchk.on::after{content:'';position:absolute;left:9px;top:4px;width:6px;height:12px;border:solid var(--on-a);border-width:0 2px 2px 0;transform:rotate(45deg)}
-.hgrid td{padding:6px 8px}@media (max-width:860px){.hgrid th,.hgrid td{padding:6px 1px}.hgrid td:first-child,.hgrid th:first-child{min-width:78px;max-width:78px;white-space:normal;padding-left:8px;overflow-wrap:break-word}.hchk{width:30px;height:30px}.hchk.on::after{left:9px;top:4px}#wkt th,#wkt td{padding:8px 0;font-size:11.5px}#wkt td:first-child,#wkt th:first-child{min-width:56px;max-width:56px;white-space:normal;overflow-wrap:break-word;padding-left:8px}#wkt th{white-space:normal;text-align:center;font-size:10px}.cellb{min-width:30px;padding:4px 0;font-size:11.5px}.hgrid{font-size:12px}}
+.hgrid td{padding:6px 8px}@media (max-width:860px){.hgrid th,.hgrid td{padding:6px 1px}.hgrid td:first-child,.hgrid th:first-child{min-width:78px;max-width:78px;white-space:normal;padding-left:8px;overflow-wrap:break-word}.hchk{position:relative}.hchk::before{content:'';position:absolute;inset:-9px -3px}.hgrid :is(th,td):last-child{padding-right:8px}#wkt th,#wkt td{padding:8px 0;font-size:11.5px}#wkt td:first-child,#wkt th:first-child{min-width:84px;max-width:84px;white-space:normal;overflow-wrap:anywhere;padding-left:8px;text-align:left}#wkt th{white-space:normal;text-align:center;font-size:10px;letter-spacing:0;padding-left:3px;padding-right:3px}#wkt :is(th,td):last-child{padding-right:6px}.cellb{min-width:32px;min-height:40px;padding:4px 0;font-size:11.5px}.hgrid{font-size:12px}}
 .cellb{min-width:48px;padding:4px 8px;border-radius:var(--r-s);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}.cellb:hover{background:rgba(var(--w),.1)}.cellb.e{color:var(--muted);font-weight:400;opacity:.5}.cellb.e:hover{opacity:1}
 .steps{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}.steps li{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:var(--r-s);background:var(--surf2)}.steps li span{width:24px;height:24px;border-radius:50%;background:var(--a);color:var(--on-a);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}.steps li b{flex:1;font-weight:600;font-size:13.5px}.onb{border-color:color-mix(in srgb,var(--a) 50%,var(--line))}
 .grid .card:not(.wide) .chart text{font-size:20px}
@@ -231,7 +243,7 @@ input[type=range]{width:100%;accent-color:var(--a)}
 html[data-scale=s]{zoom:.92}html[data-scale=l]{zoom:1.12}
 html[data-density=compact]{--r-m:10px;--r-l:14px}html[data-density=compact] #view{padding:14px 20px 28px}html[data-density=compact] .card{padding:12px}html[data-density=compact] .item{padding:8px 12px}html[data-density=compact] .kpi{padding:10px 14px}html[data-density=compact] .kpi b{font-size:21px}html[data-density=compact] .dt td{padding:7px 12px}html[data-density=compact] .grid{gap:10px}html[data-density=compact] .kpis{gap:10px;margin-bottom:12px}html[data-density=compact] #side .sbtn,html[data-density=compact] #tabs button{min-height:32px;padding:5px 10px}
 /* mobil: okná ako spodný panel */
-@media (max-width:860px){#modal{align-items:flex-end;padding:0}#modal .dlg{width:100%;max-height:92vh;border-radius:20px 20px 0 0;border-bottom:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);animation:sheetIn .2s var(--ease) both}@keyframes sheetIn{from{transform:translateY(30px);opacity:.6}}#gs{padding:8vh 10px}}
+@media (max-width:860px){#modal{align-items:flex-end;padding:0}#modal .dlg{width:100%;max-height:92vh;max-height:92dvh;overscroll-behavior:contain;border-radius:20px 20px 0 0;border-bottom:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);animation:sheetIn .2s var(--ease) both}@keyframes sheetIn{from{transform:translateY(30px);opacity:.6}}#gs{padding:8vh 10px}}
 /* tlač: len obsah */
 @media print{html,body{overflow:visible;height:auto;background:#fff;color:#000}#side,#top,#toasts,#scrim,#msw,.toolbar,.qbar,.skip{display:none!important}#app{position:static;display:block}#main,#stage{display:block;position:static;overflow:visible}#view{position:static;overflow:visible;padding:0;animation:none}.card,.kpi,.item,.dt{box-shadow:none;border-color:#ccc;background:#fff;break-inside:avoid}.kpi b,.big{color:#000}.small,.kpi span,.kpi small,.card h3{color:#444}}
 #top #tsyn{display:none}#tsyn i{width:9px;height:9px;border-radius:50%;background:#64748b}#tsyn.ok i{background:var(--grn)}#tsyn.sync i{background:var(--blu);animation:pulse 1s infinite}#tsyn.err i{background:var(--red)}#tsyn.auth i{background:var(--amb)}@media (max-width:860px){#top #tsyn{display:grid}}
@@ -239,3 +251,11 @@ html[data-density=compact]{--r-m:10px;--r-l:14px}html[data-density=compact] #vie
 /* prihlásený používateľ */
 .usr{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-s);min-height:44px}.usr .av{width:28px;height:28px;border-radius:50%;background:var(--a);color:var(--on-a);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}.usr .un{flex:1;min-width:0;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.usr .ob{width:34px;height:34px;border-radius:var(--r-s);display:grid;place-items:center;color:var(--muted);flex:none}.usr .ob:hover{background:rgba(var(--w),.08);color:var(--ink)}.usr .ob svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html[data-nav=min] .usr{flex-direction:column;padding:6px 0}html[data-nav=min] .usr .un{display:none}@media (max-width:860px){html[data-nav=min] .usr{flex-direction:row;padding:6px 8px}html[data-nav=min] .usr .un{display:block}.usr .ob{width:44px;height:44px}}
+/* nízky displej (telefón naležato, malý telefón): menu sa posúva celé, aby záložky nezmizli pod pätičkou */
+@media (max-width:860px) and (max-height:700px),(pointer:coarse) and (max-height:560px){#side{overflow-y:auto;overscroll-behavior:contain}#side>*{flex:none}#tabs{overflow:visible}}
+@media (min-width:861px) and (pointer:coarse) and (max-height:560px){.kpi b{font-size:18px}#top{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}}
+/* dotyk: hustota „kompaktná“ nezmenší menu, nápoveda ku klávesom sa nezobrazuje */
+@media (max-width:860px){html[data-density=compact] #view.calv{padding:0}html[data-density=compact] .dt:not(.hgrid,#wkt) td{padding:7px 8px}html[data-density=compact] .hgrid td{padding:4px 1px}html[data-density=compact] .hgrid td:first-child{padding-left:8px}html[data-density=compact] #wkt td{padding:4px 0}html[data-density=compact] #wkt td:first-child{padding-left:8px}#wkt .num{text-align:center}html[data-density=compact] #side .sbtn,html[data-density=compact] #tabs button{min-height:44px}html[data-density=compact] #view:not(.calv){padding:12px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(12px,env(safe-area-inset-left,0px))}}
+/* úzke telefóny: „+“ namiesto „+ Pridať“, aby bolo vidieť názov záložky; v návykoch sa zmestí aj dnešok (séria je v zozname pod tabuľkou) */
+@media (max-width:380px){#top #tadd{width:44px;padding:0;font-size:0;gap:0}#top #tadd::before{content:"+";font-size:22px;line-height:1}.hgrid :is(th,td):last-child{display:none}.hgrid td:first-child,.hgrid th:first-child{min-width:66px;max-width:66px}}
+@media (pointer:coarse){#gs .gf{display:none}#gs .r{min-height:44px}}

@@ -72,8 +72,8 @@
 #qt{width:250px}#qf{flex-wrap:nowrap}
 .wsum{display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:0 16px 10px;font-size:12.5px;color:var(--muted);flex:none}.wsum b{color:var(--ink)}.wsum i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px}
 .agenda .toolbar .tfind{margin-left:auto}
-@media (max-width:860px){#qf{order:6;flex-basis:100%}#qt{flex:1;width:auto}#qm{max-width:120px}
-  #view.calv{overflow:auto}#cbody{flex:1 0 320px}.wsum{gap:8px}}
+@media (max-width:860px){#qf{order:6;flex-basis:100%;min-width:0}#qt{flex:1;width:auto}#qm{max-width:120px}
+  #view.calv{overflow:auto}#cbody{flex:1 0 320px}#cbody:has(.mgrid){flex-basis:500px}.wsum{gap:8px}}
 /* 6.0: plochý vzhľad kalendára podľa spoločného systému */
 .cell:hover{background:rgba(var(--w),.04)}.dn{color:var(--ink)}.cell.today .dn{background:var(--a);color:var(--on-a);box-shadow:none}
 .ev{border-radius:6px;transition:background var(--t)}.ev:hover{transform:none}
@@ -90,7 +90,11 @@
 .wxbox{border-radius:var(--r-m);background:var(--surf)}
 #view.go-next{animation:vFade2 .2s var(--ease)}#view.go-prev{animation:vFade2 .2s var(--ease)}#view.go-fade{animation:vFade2 .2s var(--ease)}@keyframes vFade2{from{opacity:0;transform:translateY(4px)}}
 @media (max-width:860px){.hb,.chip{min-height:44px}.cell{min-height:56px}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}.chips::-webkit-scrollbar{display:none}.chip{flex:none}}
-@media (max-width:860px){#range{min-width:0;font-size:16px;flex-basis:100%;order:5}.side{display:none}.cell{padding:3px}.ev{font-size:10.5px;padding:2px 4px}.ev b{display:none}.dn{width:22px;height:22px;font-size:12px}.mhead div{padding:6px 2px;font-size:10px}.ar .t{width:64px;font-size:12.5px}}
+@media (max-width:860px){#range{min-width:0;font-size:16px;flex-basis:100%;order:5}.side{display:none}.cell{padding:3px}.ev{font-size:10.5px;padding:2px 4px}.ev b{display:none}.dn{width:22px;height:22px;font-size:12px}.mhead div{padding:6px 2px;font-size:10px}.ar .t{width:64px;font-size:12.5px}
+  .ctb .hb{min-width:44px}.wh,.allday{padding-right:0}.scroll{scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+  #cbody>div:not(.daywrap) .eb{padding:3px;border-left-width:3px;font-size:10.5px;line-height:1.15;overflow-wrap:anywhere}#cbody>div:not(.daywrap) .eb b{font-size:9.5px;letter-spacing:-.03em;white-space:nowrap;margin-right:-3px}
+  .ovd .ev{min-height:40px;font-size:13px;padding:4px 8px}.ovd .ev b{display:inline}.tk-row{min-height:44px}.ar .n,.tk-row span{overflow-wrap:anywhere;min-width:0}
+  #mini .mg button{height:34px;font-size:13px}#mini .mh button{width:40px;height:40px}}
 #mini{padding:10px 4px 6px;border-top:1px solid var(--line);margin-top:6px}#mini .mh{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;margin-bottom:6px;text-transform:capitalize}
 #mini .mh button{width:28px;height:28px;border-radius:6px;color:var(--muted)}#mini .mh button:hover{background:rgba(var(--w),.08);color:var(--ink)}
 #mini .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}#mini .w{font-size:10px;color:var(--muted);padding:2px 0}
@@ -161,7 +165,7 @@ function month(){
   const max=innerWidth<=860?2:3;
   for(let i=0;i<42;i++){
     const d=addDays(start,i),ev=dayEvents(d),tk=tasksOf(d),dn=tk.filter(t=>t.done).length;
-    h+=`<div class="cell ${d.getMonth()!==cur.getMonth()?'other':''} ${same(d,new Date())?'today':''}" data-d="${TMS.dstr(d)}"><div class="top"><span class="dn">${d.getDate()}</span>${tk.length?`<span class="tk">☑ ${dn}/${tk.length}</span>`:''}</div>${ev.slice(0,max).map(chipHtml).join('')}${ev.length>max?`<div class="more" data-more="${TMS.dstr(d)}">+${ev.length-max} ďalších</div>`:''}</div>`;
+    h+=`<div class="cell ${d.getMonth()!==cur.getMonth()?'other':''} ${same(d,new Date())?'today':''}" data-d="${TMS.dstr(d)}"><div class="top"><span class="dn">${d.getDate()}</span>${tk.length?`<span class="tk">☑ ${dn}/${tk.length}</span>`:''}</div>${ev.slice(0,max).map(chipHtml).join('')}${ev.length>max?`<div class="more" data-more="${TMS.dstr(d)}">+${ev.length-max}${innerWidth<=860?'':' ďalších'}</div>`:''}</div>`;
   }
   return h+'</div>';
 }
@@ -243,7 +247,7 @@ function range(){
 let miniM=null;
 function mini(){
   let box=$('#mini');if(!box){box=document.createElement('div');box.id='mini';const f=$('#side .sidefoot');f.parentNode.insertBefore(box,f);
-    box.onclick=e=>{const b=e.target.closest('[data-m]');if(b){miniM=new Date(miniM.getFullYear(),miniM.getMonth()+(+b.dataset.m),1);mini();return}const d=e.target.closest('[data-d]');if(d){cur=sod(new Date(d.dataset.d+'T12:00'));if(view==='overview'||view==='agenda'||view==='month')view=view==='month'?'month':view;render('go-fade')}}}
+    box.onclick=e=>{const b=e.target.closest('[data-m]');if(b){miniM=new Date(miniM.getFullYear(),miniM.getMonth()+(+b.dataset.m),1);mini();return}const d=e.target.closest('[data-d]');if(d){cur=sod(new Date(d.dataset.d+'T12:00'));if(view==='overview'||view==='agenda'||view==='month')view=view==='month'?'month':view;document.body.classList.remove('navopen');render('go-fade')}}}
   const base=miniM||new Date(cur.getFullYear(),cur.getMonth(),1),y=base.getFullYear(),m=base.getMonth();miniM=new Date(y,m,1);
   const first=monday(new Date(y,m,1)),evs=evsBetween(first,addDays(first,42)),has={};evs.forEach(e=>{has[TMS.dstr(sod(e.starts_at))]=1});
   let h='<div class="mh"><button data-m="-1" aria-label="Predchádzajúci mesiac">‹</button><b>'+MN[m]+' '+y+'</b><button data-m="1" aria-label="Nasledujúci mesiac">›</button></div><div class="mg">'+DN.map(d=>'<span class="w">'+d[0]+'</span>').join('');

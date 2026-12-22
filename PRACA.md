@@ -1,3 +1,17 @@
+# Verzia 6.2.9 – Opravy mobilného zobrazenia (22. 12. 2026)
+
+- **Správa používateľov:** zoznam sa nedal posúvať (ani na počítači) a okno bolo v ľavom hornom rohu. Opravené oboje.
+- **Hub:** na malých telefónoch a naležato boli odhlásenie, „Otvoriť“ alebo bodky mimo obrazovky. V okne „Vzhľad a záloha“ sa prekrývali tlačidlá a farby mali biele bodky.
+- **Menu:** naležato zmizli záložky; po otvorení nastavení alebo výbere dňa ostávalo menu otvorené; v zásuvke bolo zbytočné „Zbaliť menu“.
+- **Moduly 1, 3, 4, 6:** nová záložka začína hore; dlhé názvy neroztiahnu stránku; polia majú 16 px (iPhone stránku nepribližuje); väčšie tlačidlá; v návykoch je hneď vidieť dnešok; vo výkaze sedia súčty pod stĺpcami; prvý stĺpec tabuliek ostáva pri posúvaní na mieste.
+- **Kalendár:** nepreteká na 320 px, čitateľnejšie udalosti v mesiaci a týždni, v kompaktnej hustote bez dvojitého okraja.
+- **Prihlásenie:** tlačidlá vpravo hore pri posúvaní neprekrývajú formulár.
+- Okraje rátajú s výrezom displeja (safe-area). Na skutočnom iPhone to nie je overené.
+- **Klima Office** (`klima-office.html`, výnimka z pravidla NEMENIŤ na žiadosť): stránka sa už nerozťahuje do strany; záložky Skladu, Servisu a Obratu sa dajú posúvať prstom a otvorená je vždy vidieť; tabuľky (sklad, doklady, inventúra, objednávka, servis, výdavky, cenník, protokol, detail zákazníka) sú na telefóne kartičky; väčšie tlačidlá.
+- `app.html` (web a telefón) je znova presná kópia `klima-office.html`, pribudla v nej registrácia, odobratie prístupu a zmazanie účtu. **Po každej zmene `klima-office.html` ju skopíruj do `app.html`**, stráži to test.
+- Verejná ponuka (`index.html` a šablóna `SHARE_SITE`): dlhá pripomienka neroztiahne stránku, pole má 16 px.
+- Testy: `tests/mobil.spec.js`, `tests/klima-mobil.spec.js` (vymyslené údaje v `tests/klima-udaje.js`).
+
 # Verzia 6.2.8 – Klima Office: registrácia, odobratie prístupu, zmazanie účtu (22. 12. 2026)
 
 - **Registrácia:** na karte Spoločná databáza (Záloha a nastavenia) je tlačidlo **Zaregistrovať sa**. Vytvorí účet bez prihlásenia. V Supabase projekte Klima Office musí byť zapnuté Authentication → Sign In / Providers → *Allow new users to sign up*.

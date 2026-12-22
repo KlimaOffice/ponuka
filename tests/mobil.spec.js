@@ -1,4 +1,4 @@
-// Mobilné zobrazenie: malé telefóny (320 px), telefón naležato, dlhé texty, menu, hub, správa používateľov.
+﻿// Mobilné zobrazenie: malé telefóny (320 px), telefón naležato, dlhé texty, menu, hub, správa používateľov.
 const { test, expect } = require('@playwright/test');
 const { open, url, day, goTab } = require('./helpers');
 
@@ -33,7 +33,7 @@ for (const mod of Object.keys(LONGDATA)) {
         const scrolls = e => { for (let p = e.parentElement; p && p !== v; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX)) return true; return false; };
         if (v.scrollWidth > v.clientWidth + 1) out.push('preteká ' + v.scrollWidth + '>' + v.clientWidth);
         for (const e of v.querySelectorAll('input,select,textarea')) if (vis(e) && !/checkbox|radio|range|file|hidden/.test(e.type) && parseFloat(getComputedStyle(e).fontSize) < 16) out.push('malé písmo poľa: ' + (e.className || e.id || e.tagName));
-        for (const e of v.querySelectorAll('.btn,.hb')) { const b = e.getBoundingClientRect(); if (vis(e) && (b.height < 40 || b.width < 40)) out.push('malé tlačidlo ' + e.textContent.trim() + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
+        for (const e of v.querySelectorAll('.btn,.hb')) if (vis(e) && (e.offsetHeight < 40 || e.offsetWidth < 40)) out.push('malé tlačidlo ' + e.textContent.trim() + ' ' + e.offsetWidth + 'x' + e.offsetHeight);
         for (const e of v.querySelectorAll('.item .t,.item .s,.chkl span,.kc b,.bars span')) if (vis(e) && !scrolls(e) && e.scrollWidth > e.clientWidth + 2 && e.clientWidth) out.push('orezaný text: ' + e.textContent.slice(0, 30));
         return out;
       })).map(x => t + ': ' + x));
@@ -91,9 +91,9 @@ for (const mod of ['elsys', 'stavba']) {
     expect(await top()).toBe(300);
     await goTab(r.page, 'expenses');
     expect(await top()).toBe(0);
-    await r.page.evaluate(() => { document.querySelector('#view').scrollTop = 120; });
+    await r.page.evaluate(() => { document.querySelector('#view').scrollTop = 60; });
     await r.page.locator('select.flt').first().evaluate(s => { s.selectedIndex = 0; s.dispatchEvent(new Event('change', { bubbles: true })); });
-    expect(await top()).toBe(120);
+    expect(await top()).toBe(60);
     await r.context.close();
   });
 }
@@ -141,3 +141,89 @@ for (const [name, vp] of [['mobil 320', phone(320, 568)], ['mobil 390', phone(39
     await c.close();
   });
 }
+
+for (const w of [320, 390]) {
+  test('hub ' + w + ' px, vzhľad: tlačidlá sa neprekrývajú a farby sú bez bielych bodiek', async ({ browser }) => {
+    const r = await open(browser, 'hub.html', phone(w, 740));
+    await r.page.click('#bui');
+    const out = await r.page.evaluate(() => {
+      const d = document.querySelector('#modal .dlg'), D = d.getBoundingClientRect(), bs = [...d.querySelectorAll('#dns button,#scl button')], bad = [];
+      const box = bs.map(b => b.getBoundingClientRect());
+      box.forEach((a, i) => {
+        if (a.right > D.right) bad.push('mimo okna: ' + bs[i].textContent);
+        if (bs[i].scrollWidth > bs[i].clientWidth + 1) bad.push('orezané: ' + bs[i].textContent);
+        box.slice(i + 1).forEach((b, j) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push('prekryté: ' + bs[i].textContent + '/' + bs[i + 1 + j].textContent); });
+      });
+      for (const e of d.querySelectorAll('.swatches .sw')) if (getComputedStyle(e, '::after').content !== 'none') { bad.push('biela bodka na farbe'); break; }
+      for (const e of d.querySelectorAll('button:not(.sw)')) if (e.offsetHeight < 44) bad.push('nízke tlačidlo: ' + e.textContent);
+      return bad;
+    });
+    expect(out).toEqual([]);
+    await r.context.close();
+  });
+}
+
+for (const [w, density] of [[320, 'normal'], [360, 'compact'], [390, 'compact']]) {
+  test('návyky ' + w + ' px, hustota ' + density + ': dnešok je vidieť bez posúvania', async ({ browser }) => {
+    const r = await openLong(browser, 'sukromny', phone(w, 740));
+    await r.page.evaluate(d => { localStorage.setItem('tms.density', d); }, density);
+    await r.page.reload(); await r.page.waitForTimeout(400);
+    await goTab(r.page, 'habits');
+    const p = await r.page.evaluate(() => { const b = [...document.querySelector('.hgrid tbody tr').querySelectorAll('.hchk')].pop().getBoundingClientRect(), t = document.querySelector('.hgrid').closest('.tw').getBoundingClientRect(); return { b: b.right, t: t.right }; });
+    expect(p.b).toBeLessThanOrEqual(p.t);
+    await r.context.close();
+  });
+}
+
+test('kalendár na mobile: kompaktná hustota nepridá druhý okraj', async ({ browser }) => {
+  const r = await open(browser, 'calendar.html', phone(390, 844)), left = () => r.page.evaluate(() => Math.round(document.querySelector('.ctb').getBoundingClientRect().left));
+  const a = await left();
+  await r.page.evaluate(() => localStorage.setItem('tms.density', 'compact'));
+  await r.page.reload(); await r.page.waitForTimeout(400);
+  expect(await left()).toBeLessThanOrEqual(a);
+  await r.context.close();
+});
+
+test('výkaz na mobile: súčty sú presne pod stĺpcami dní', async ({ browser }) => {
+  const r = await openLong(browser, 'elsys', phone(390, 844));
+  await goTab(r.page, 'week');
+  const d = await r.page.evaluate(() => {
+    const mid = e => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(); return (b.left + b.right) / 2; };
+    const foot = [...document.querySelectorAll('#wkt tfoot td')], out = [];
+    document.querySelectorAll('#wkt tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { const b = td.querySelector('.cellb:not(.e)'); if (b) out.push(Math.abs(mid(b) - mid(foot[i].querySelector('b')))); }));
+    return out;
+  });
+  expect(d.length).toBeGreaterThan(0);
+  expect(Math.max(...d)).toBeLessThan(3);
+  await r.context.close();
+});
+
+test('registrácia na mobile: plávajúce tlačidlá neprekrývajú text ani po posunutí', async ({ browser }) => {
+  const c = await browser.newContext(phone(320, 568));
+  await c.route(/^https?:/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await c.addInitScript(() => localStorage.setItem('tms.auth.cfg', JSON.stringify({ url: 'https://mock.example.com', key: 'k' })));
+  const page = await c.newPage();
+  await page.goto(url('login.html'));
+  await page.locator('[data-go=vReg]:visible').first().click();
+  await page.waitForTimeout(400);
+  const hit = await page.evaluate(async () => {
+    const t = document.querySelector('.tools'), els = [...document.querySelectorAll('.card h1,.card .sub,.card label,.card input,.card button')], bad = [];
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += 40) {
+      scrollTo(0, y); await new Promise(requestAnimationFrame);
+      const a = t.getBoundingClientRect();
+      for (const e of els) { const b = e.getBoundingClientRect(); if (b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) bad.push(y + ': ' + (e.textContent.trim() || e.id)); }
+    }
+    return bad;
+  });
+  expect(hit).toEqual([]);
+  await c.close();
+});
+
+test('týždeň na 320 px: čas udalosti sa neláme', async ({ browser }) => {
+  const r = await open(browser, 'calendar.html', phone(320, 568));
+  await goTab(r.page, 'week');
+  const n = await r.page.evaluate(() => [...document.querySelectorAll('.eb')].map(e => { const w = document.createTreeWalker(e, 4); let t; while ((t = w.nextNode())) if (/^\d{1,2}:\d\d/.test(t.data.trim())) { const g = document.createRange(); g.setStart(t, 0); g.setEnd(t, t.data.search(/\d:\d\d/) + 4); return new Set([...g.getClientRects()].map(x => Math.round(x.top))).size; } return 0; }));
+  expect(n.length).toBeGreaterThan(0);
+  expect(n.filter(x => x !== 1)).toEqual([]);
+  await r.context.close();
+});

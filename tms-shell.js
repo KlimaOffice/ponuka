@@ -33,7 +33,7 @@ Shell.build=function(o){
   {const sy=$('#sync'),cp=()=>{const ts=$('#tsyn');if(ts){ts.className='tic '+sy.className;const st=$('#synct');ts.title=st?st.textContent:''}};new MutationObserver(cp).observe(sy,{attributes:true,attributeFilter:['class']});cp()}$('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
   if($('#blogout'))$('#blogout').onclick=doLogout;
   $('#bcol').onclick=toggleNav;$('#tnav').onclick=()=>document.body.classList.toggle('navopen');$('#scrim').onclick=()=>document.body.classList.remove('navopen');
-  $('#tabs').addEventListener('click',()=>document.body.classList.remove('navopen'));
+  $('#tabs').addEventListener('click',()=>document.body.classList.remove('navopen'));$('#side .sidefoot').addEventListener('click',e=>{if(e.target.closest('#bset,#bui'))document.body.classList.remove('navopen')});
   $('#mswb').onclick=e=>{e.stopPropagation();modSwitch()};
   document.addEventListener('click',e=>{const m=$('#msw');if(m&&m.classList.contains('show')&&!e.target.closest('#msw'))m.classList.remove('show')});
   document.addEventListener('keydown',shortcuts);

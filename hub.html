@@ -143,9 +143,9 @@ textarea:focus,input:focus{border-color:#3b82f6}
 #gs .r{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;cursor:pointer}
 #gs .r.on,#gs .r:hover{background:rgba(var(--w),.1)}#gs .r i{width:10px;height:10px;border-radius:50%;flex:none}#gs .r b{font-weight:600;font-size:14.5px}#gs .r small{color:var(--muted);margin-left:auto;font-size:12px;white-space:nowrap}
 #gs .none{padding:26px;text-align:center;color:var(--muted)}
-.swatches{display:flex;gap:8px;flex-wrap:wrap}.swatches .sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .2s var(--spring)}.swatches .sw:hover{transform:scale(1.15)}.swatches .sw.on{border-color:var(--ink)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}.swatches .sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .2s var(--spring)}.swatches .sw::after{content:none}.swatches .sw:hover{transform:scale(1.15)}.swatches .sw.on{border-color:var(--ink)}
 .seg2{display:flex;gap:6px}.seg2 button{flex:1;border:1px solid var(--line);background:rgba(var(--w),.06);border-radius:11px;padding:8px;font-weight:600;font-size:13px;color:var(--ink)}.seg2 button.on{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border-color:transparent}
-.f{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}.f label{font-size:12px;color:var(--muted);font-weight:600}.fr{display:flex;gap:10px}.fr>.f{flex:1;min-width:0}
+.f{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}.f label{font-size:12px;color:var(--muted);font-weight:600}.fr{display:flex;gap:10px}.fr>.f{flex:1;min-width:0}@media (max-width:480px){.fr{flex-direction:column;gap:0}}
 input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],select,textarea{width:100%;background:rgba(var(--w),.07);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;font-size:14.5px;outline:none;color-scheme:dark}
 select option{background:var(--opt)}textarea{resize:vertical;min-height:80px}input:focus,select:focus,textarea:focus{border-color:var(--a)}input[type=range]{width:100%;accent-color:var(--a)}
 .chk{display:flex;align-items:center;gap:9px;font-size:14px;margin-bottom:11px}.chk input{width:18px;height:18px;accent-color:var(--a)}
@@ -230,6 +230,17 @@ body.gridview #scene,body.gridview #info{display:none}
 @media (max-width:1250px){body.gridview #mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){body.gridview #mgrid{grid-template-columns:1fr;gap:12px}.gc{min-height:150px}}
 @media (pointer:coarse){.gc kbd{display:none}body.gridview,body.gridview main{touch-action:pan-y;overflow-y:auto!important}body.gridview #stagewrap{justify-content:flex-start}}
+
+/* mobil: horné tlačidlá sa zmestia vedľa seba aj na 320 px, polia bez priblíženia na iPhone */
+@media (max-width:980px){.logo{flex:none}.gc,.mc p,.bub{overflow-wrap:anywhere}#dots button{position:relative}#dots button::after{content:"";position:absolute;inset:-18px -5px}
+.dlg{max-height:88dvh;overflow:auto;overscroll-behavior:contain}.dlg .btn,.seg2 button{min-height:44px}textarea,input[type=password],input[type=text],input[type=date],input[type=number],input[type=email],select{font-size:16px}}
+@media (max-width:480px){header{padding-left:16px;padding-right:16px;gap:6px}header>div:nth-child(2){display:none}.hb{flex:0 1 44px;min-width:0;padding:0;text-align:center}.dlg .hb{flex:none;padding:0 13px}}
+@media (max-width:374px){.logo{display:none}}
+/* nízky displej: menšia karta, naležato je popis vedľa karty */
+@media (pointer:coarse) and (max-width:480px) and (max-height:680px){:root{--ch:250px;--cw:200px}#scene{height:286px}.mc .face{padding:18px}.mc .ico{width:48px;height:48px;margin:10px 0 10px}.mc .ico svg{width:26px;height:26px}#info{min-height:0;margin-top:6px}.go{margin-top:12px}#dots{margin-top:14px}}
+@media (pointer:coarse) and (max-width:980px) and (max-height:480px){:root{--ch:212px;--cw:190px;--R:230px}main{padding:64px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px))}
+body:not(.gridview) #stagewrap{flex-direction:row;height:100%;gap:16px}#scene{flex:1 1 58%;min-width:0;width:auto;height:236px;overflow:hidden}#info{flex:1 1 42%;min-width:0;min-height:0;margin:0}#info .t{font-size:22px}.go{margin-top:12px}
+.mc .face{padding:14px 16px}.mc .ico{width:42px;height:42px;margin:8px 0}.mc .ico svg{width:24px;height:24px}.mc h2{font-size:17px}.mc p{font-size:12px;margin-top:4px}}
 
 #bout .em{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom;font-size:12.5px;color:var(--muted)}@media (max-width:980px){#bout .em{display:none}}
 </style>
