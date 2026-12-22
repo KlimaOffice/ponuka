@@ -20,7 +20,7 @@ function watchErrors(page, errors) {
 
 test('zostaveny balik ma rovnake web subory ako hlavny priecinok', () => {
   const files = fs.readdirSync(root).filter(f => /\.html$|^tms-.*\.(js|css)$/.test(f));
-  expect(files.length).toBe(19);
+  expect(files.length).toBe(20);
   for (const f of files) expect(fs.readFileSync(path.join(appDir, f)).equals(fs.readFileSync(path.join(root, f))), f).toBe(true);
 });
 

@@ -10,6 +10,8 @@
   const jget = (st, k) => { try { const v = st.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
   const page = (g.location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const isLogin = page === 'login.html';
+  /* data-soft (Klima Office): bez prihlásenia do hubu stránku neblokuj, s prihlásením platí zákaz modulu ako všade */
+  const soft = !!(g.document.currentScript && g.document.currentScript.hasAttribute('data-soft'));
   /* kľúče, ktoré sú nastavením vzhľadu a patria zariadeniu, nie používateľovi */
   const KEEP = /^(tms\.(theme|accent|fx|nav|density|scale|lastBackup|nudged|last|arrive|dismiss|auth\.|stash\.|hubview)|test\.)/;
   const DATA = /^(tms\.|stavba\.|sukromny\.|elsys\.|rozpocet\.|klimaoffice[:\-])/;   /* aj Klima Office: dáta a prihlásenie do spoločnej databázy (klimaoffice:*, klimaoffice-cloud) */
@@ -33,8 +35,11 @@
   A.ok = () => !!(A.session() && A.session().access);
   A.email = () => (A.session() || {}).email || '';
   A.uid = () => (A.session() || {}).uid || '';
+  A.meno = () => (A.session() || {}).meno || '';
+  A.priezvisko = () => (A.session() || {}).priezvisko || '';
   const store = (s, remember) => { LS.removeItem(KS); SS.removeItem(KS); (remember ? LS : SS).setItem(KS, JSON.stringify(s)); };
-  const mk = (j, remember, old) => ({ access: j.access_token, refresh: j.refresh_token || (old && old.refresh) || '', exp: Date.now() + (j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || (old && old.email) || '', uid: (j.user && j.user.id) || (old && old.uid) || '', remember: remember !== undefined ? !!remember : !!(old && old.remember) });
+  const names = (u, old) => { const m = (u && u.user_metadata) || old || {}; return { meno: String(m.meno || '').trim(), priezvisko: String(m.priezvisko || '').trim() }; };
+  const mk = (j, remember, old) => Object.assign(names(j.user, old), { access: j.access_token, refresh: j.refresh_token || (old && old.refresh) || '', exp: Date.now() + (j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || (old && old.email) || '', uid: (j.user && j.user.id) || (old && old.uid) || '', remember: remember !== undefined ? !!remember : !!(old && old.remember) });
 
   async function req(method, path, body, tok) {
     const c = A.cfg(); if (!c) throw Object.assign(new Error('Pripojenie k Supabase nie je nastavené.'), { setup: true });
@@ -88,6 +93,13 @@
   };
   A.recover = async email => { const r = A.redirectUrl(); await req('POST', '/auth/v1/recover' + (r ? '?redirect_to=' + encodeURIComponent(r) : ''), { email: String(email).trim() }); };
   A.setPassword = async (pw, token) => { await req('PUT', '/auth/v1/user', { password: pw }, token); };
+  /* ---------- nastavenie účtu (tms-ucet.js) ---------- */
+  const putUser = async (patch, tok, qs) => { const u = await req('PUT', '/auth/v1/user' + (qs || ''), patch, tok), s = A.session(); store(Object.assign({}, s, names(u, s), { email: u.email || s.email }), s.remember); };
+  /* pred citlivou zmenou over súčasné heslo; nová session ostane prihlásená aj po zmene hesla */
+  const relog = async pw => { const s = A.session(), n = mk(await req('POST', '/auth/v1/token?grant_type=password', { email: s.email, password: pw }), undefined, s); store(n, s.remember); return n.access; };
+  A.setName = async (meno, priezvisko) => putUser({ data: { meno: String(meno).trim(), priezvisko: String(priezvisko).trim() } }, await A.token());
+  A.changePassword = async (old, pw) => putUser({ password: pw }, await relog(old));
+  A.changeEmail = async (email, pw) => { const t = await relog(pw), r = A.redirectUrl(); await putUser({ email: String(email).trim() }, t, r ? '?redirect_to=' + encodeURIComponent(r) : ''); };
   A.logout = async (goLogin) => {
     const s = A.session();
     if (s && s.access && A.cfg() && navigator.onLine) { try { await Promise.race([req('POST', '/auth/v1/logout', null, s.access), new Promise(r => setTimeout(r, 1500))]); } catch (e) {} }
@@ -114,6 +126,9 @@
   const MODFILE = { 'sukromny.html': 'sukromny', 'klima-office.html': 'klima', 'app.html': 'klima', 'elsys.html': 'elsys', 'stavba.html': 'stavba', 'calendar.html': 'kalendar', 'rozpocet.html': 'rozpocet' };
   A.MODULES = ['sukromny', 'klima', 'elsys', 'stavba', 'kalendar', 'rozpocet'];
   const KA = () => 'tms.auth.access.' + A.uid();
+  /* zmena oprávnenia oproti tomu, s čím sa stránka načítala (aj keď ju zapísala iná karta) -> udalosť tms-access */
+  let seen = LS.getItem(KA());
+  const notify = () => { const n = LS.getItem(KA()); if (n !== seen) { seen = n; g.dispatchEvent(new Event('tms-access')); } };
   A.access = () => A.uid() ? jget(LS, KA()) : null;
   A.canUse = key => { const a = A.access(); if (!a || a.open) return true; return !!(a.schvaleny && (a.admin || (a.moduly || []).includes(key))); };
   A.isAdmin = () => { const a = A.access(); return !!(a && a.admin && a.schvaleny); };
@@ -125,9 +140,9 @@
       if (!Array.isArray(r)) return A.access();      /* neočakávaná odpoveď: nič nemeň */
       const row = r[0];
       const a = row ? { schvaleny: !!row.schvaleny, admin: !!row.admin, moduly: Array.isArray(row.moduly) ? row.moduly : [] } : { schvaleny: false, admin: false, moduly: [] };
-      LS.setItem('tms.auth.access.' + s.uid, JSON.stringify(a)); return a;
+      LS.setItem('tms.auth.access.' + s.uid, JSON.stringify(a)); notify(); return a;
     } catch (e) {
-      if (e.status === 404 || /PGRST205|PGRST200|42P01/.test(e.code || '') || /pristup/.test(e.message || '') && e.status === 404) { LS.setItem('tms.auth.access.' + s.uid, JSON.stringify({ open: true })); return { open: true }; }
+      if (e.status === 404 || /PGRST205|PGRST200|42P01/.test(e.code || '') || /pristup/.test(e.message || '') && e.status === 404) { LS.setItem('tms.auth.access.' + s.uid, JSON.stringify({ open: true })); notify(); return { open: true }; }
       return A.access();   /* sieť padla, 401, 5xx: ostáva posledné známe oprávnenie */
     }
   };
@@ -141,7 +156,7 @@
   /* ---------- ochrana stránky ---------- */
   const safeNext =n => /^[\w.-]+\.html(\?[\w=&%.\-]*)?(#[\w\-=&.%]*)?$/i.test(n || '') && !/^login\.html/i.test(n) ? n : 'hub.html';
   A.safeNext = safeNext;
-  if (!isLogin && !A.ok()) {
+  if (!isLogin && !soft && !A.ok()) {
     try { g.document.documentElement.style.visibility = 'hidden'; } catch (e) {}
     g.location.replace('login.html?next=' + encodeURIComponent((g.location.pathname.split('/').pop() || 'hub.html') + g.location.search));
     A.blocked = true;
@@ -154,8 +169,11 @@
     else if (navigator.onLine) recheck();
     setTimeout(() => { if (navigator.onLine) A.refresh(); }, 4000);
     g.addEventListener('online', () => { A.refresh(); recheck(); });
-    setInterval(() => { if (navigator.onLine) { A.refresh(); recheck(); } }, 600000);
-    g.addEventListener('storage', e => { if (e.key === KS && !A.ok()) g.location.replace('login.html'); });
+    setInterval(() => { if (navigator.onLine) A.refresh(); }, 600000);
+    /* zmena prístupu od správcu sa prejaví do 15 sekúnd, na skrytej stránke hneď po návrate */
+    const live = () => { if (navigator.onLine && g.document.visibilityState === 'visible') recheck(); };
+    setInterval(live, 15000); g.document.addEventListener('visibilitychange', live);
+    g.addEventListener('storage', e => { if (e.key === KS && !A.ok()) g.location.replace('login.html'); else if (e.key === KA()) { notify(); A.guardAccess(); } });
   }
   g.TMSAuth = A;
 })(window);

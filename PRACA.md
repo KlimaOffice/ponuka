@@ -1,3 +1,12 @@
+# Verzia 6.3.0 – nastavenie účtu, okamžitý prístup k modulom, ponuka s jednou klímou (22. 12. 2026)
+
+- **Prístup k modulom naživo:** zmena v Správe používateľov sa prejaví do 15 sekúnd. Zakázaný modul zmizne z hubu a kto ho má otvorený, presunie sa do hubu. Platí to aj pre Klima Office (`tms-auth.js data-soft`: bez prihlásenia do hubu funguje ako doteraz).
+- **Nastavenie účtu** (`tms-ucet.js`): meno, priezvisko, e-mail, heslo. V hube tlačidlo Účet, v Klima Office karta Môj účet v Zálohe, kde sa dá zmeniť aj heslo do spoločnej databázy. Meno je v `user_metadata` a ide do pozdravov.
+- **Klima Office, Záloha a nastavenia:** dva stĺpce bez dier, zálohovanie v jednej karte, čitateľné roly.
+- **Klima Office, ponuka:** na spoločné položky a varianty sa delí až od dvoch zariadení. Staršia ponuka s jedným zariadením a percentuálnou zľavou si nechá pôvodnú cenu (`oldDisc`).
+- **SQL:** `sql/ucet-supabase.sql` (nepovinné, zmenený e-mail sa ukáže aj v Správe používateľov).
+- Test: `tests/ucet.spec.js`.
+
 # Verzia 6.2.10 – Klima Office: zoznam používateľov (22. 12. 2026)
 
 - **Používatelia a role:** zoznam sa načítal len raz po otvorení Klima Office, preto v ňom nový účet chýbal. Teraz sa načíta pri každom otvorení karty Záloha a nastavenia. Pri výpadku siete ostane posledný načítaný zoznam.

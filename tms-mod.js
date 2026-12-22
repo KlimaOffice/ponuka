@@ -21,7 +21,7 @@ const H={esc,eur,pad,today,fdate,num,addDays,mondayOf,diffDays,ds,
   nextYearly(date){if(!date)return'';const t=today(),y=+t.slice(0,4),md=date.slice(5);let c=y+'-'+md;if(c<t)c=(y+1)+'-'+md;return c},
   bars(rows,fmt){const mx=Math.max(1,...rows.map(r=>r[1]));return '<div class="bars">'+rows.map(r=>'<div class="br"><span>'+esc(r[0])+'</span><div class="pb" style="margin:0"><i style="width:'+(r[1]/mx*100)+'%"></i></div><span>'+(fmt?fmt(r[1]):r[1])+'</span></div>').join('')+'</div>'},
   hero:(small,h1,p)=>'<div class="hero"><small>'+small+'</small><h1>'+h1+'</h1><p>'+(p||'')+'</p></div>',
-  greet(){const h=new Date().getHours();return h<10?'Dobré ráno':h<18?'Dobrý deň':'Dobrý večer'},
+  greet(){const h=new Date().getHours(),m=window.TMSAuth?TMSAuth.meno():'';return(h<10?'Dobré ráno':h<18?'Dobrý deň':'Dobrý večer')+(m?', '+esc(m):'')},
   dnow(){const d=new Date(),dn=['nedeľa','pondelok','utorok','streda','štvrtok','piatok','sobota'],mn=['januára','februára','marca','apríla','mája','júna','júla','augusta','septembra','októbra','novembra','decembra'];return dn[d.getDay()]+' '+d.getDate()+'. '+mn[d.getMonth()]+' '+d.getFullYear()},
   line(vals,labels,o){o=o||{};const W=600,Hh=o.h||170,m={l:8,r:8,t:26,b:26},pts=vals.map((v,i)=>v==null?null:[i,v]).filter(Boolean);if(pts.length<2)return'<div class="small">Zatiaľ málo údajov na graf.</div>';
     const lo=o.min!=null?o.min:Math.min(...pts.map(p=>p[1])),hi=o.max!=null?o.max:Math.max(...pts.map(p=>p[1])),sp=(hi-lo)||1,x=i=>m.l+(W-m.l-m.r)*i/Math.max(1,vals.length-1),y=v=>m.t+(Hh-m.t-m.b)*(1-(v-lo)/sp);

@@ -1,7 +1,7 @@
 {
   "name": "klima-office",
   "productName": "Klima Office",
-  "version": "6.2.10",
+  "version": "6.3.0",
   "main": "main.js",
   "description": "Klima Office - osobny system",
   "dependencies": {
