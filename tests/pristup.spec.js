@@ -307,3 +307,28 @@ test('klima office: majitel odoberie pristup a zmaze ucet (dialog s e-mailom)', 
   await expect.poll(() => calls.some(c => /zmaz_ucet$/.test(c.p) && c.body.p_user === 'u3')).toBe(true);
   await context.close();
 });
+
+test('klima office: ucet zaregistrovany pocas behu pribudne po otvoreni karty; pri vypadku zoznam ostane', async () => {
+  const { context, page } = await ctx({ mode: 'row', row: row() });
+  await context.addInitScript(() => localStorage.setItem('klimaoffice-cloud', JSON.stringify({ url: 'https://ko-test.supabase.co', key: 'sb_publishable_' + 'x'.repeat(30), email: 'me@example.com', role: 'majitel', ses: { access: 'a', refresh: 'r', exp: Date.now() + 36e5 } })));
+  const users = [{ user_id: 'me', email: 'me@example.com', role: 'majitel' }];
+  let fail = false, lists = 0;
+  await context.route(/https:\/\/ko-test\.supabase\.co\/.*/, r => {
+    const p = new URL(r.request().url()).pathname, ok = (b, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+    if (p.endsWith('/rpc/my_role')) return ok('majitel');
+    if (p.endsWith('/rpc/list_users')) { lists++; return fail ? ok({ message: 'vypadok' }, 500) : ok(users); }
+    return ok([]);
+  });
+  const reopen = async () => { const n = lists; await page.locator('#nav a').first().click(); await page.locator('#nav a[href="#zaloha"]').click(); await expect.poll(() => lists).toBe(n + 1); };
+  await page.goto(url('klima-office.html') + '#zaloha');
+  await expect(page.locator('[data-role-user="me"]')).toBeVisible({ timeout: 15000 });
+  users.push({ user_id: 'brat', email: 'brat@example.com', role: null });
+  await reopen();
+  await expect(page.locator('[data-role-user="brat"]')).toBeVisible();
+  fail = true;
+  await reopen();
+  await page.waitForTimeout(300);
+  await expect(page.locator('[data-role-user="brat"]')).toBeVisible();
+  expect(lists).toBeLessThanOrEqual(4);                              /* žiadne opakované načítavanie dokola */
+  await context.close();
+});

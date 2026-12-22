@@ -1399,7 +1399,7 @@ const Cloud = {
   },
   async loadUsers(){
     if(this.usersLoading||this.role!=='majitel') return; this.usersLoading=true;
-    try{ this.users=await this.http('POST','/rest/v1/rpc/list_users',{body:{}}); }catch(e){ this.users=[]; this.usersErr=e.message||String(e); }
+    try{ this.users=await this.http('POST','/rest/v1/rpc/list_users',{body:{}}); }catch(e){ this.users=this.users||[]; this.usersErr=e.message||String(e); }
     this.usersLoading=false; if(!this.typing()) renderView();
   },
   adapter(){ const me=this; return {
@@ -1683,7 +1683,7 @@ function renderView(){
   else if(S.module==='moje') v.innerHTML = viewMoje();
   else if(S.module==='prehlad'){ v.innerHTML = viewPrehlad(); setTimeout(wxLoad,50); }
   else v.innerHTML = viewSoon(S.module);
-  if(S._lastMod!==S.module){ S._lastMod=S.module; v.classList.remove('vin'); void v.offsetWidth; v.classList.add('vin'); clearTimeout(renderView._t); renderView._t=setTimeout(()=>v.classList.remove('vin'),400); }
+  if(S._lastMod!==S.module){ S._lastMod=S.module; if(S.module==='zaloha'&&Cloud.on) Cloud.loadUsers(); /* kto sa zaregistroval medzitým */ v.classList.remove('vin'); void v.offsetWidth; v.classList.add('vin'); clearTimeout(renderView._t); renderView._t=setTimeout(()=>v.classList.remove('vin'),400); }
   v.querySelectorAll('.seg>.on').forEach(b=>{ const s=b.parentElement; if(s.scrollWidth>s.clientWidth+1) s.scrollLeft+=b.getBoundingClientRect().left-s.getBoundingClientRect().left-(s.clientWidth-b.offsetWidth)/2; });
   sigInit(); fabSync(); navBadgeSync();
 }

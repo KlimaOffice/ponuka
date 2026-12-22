@@ -1,3 +1,10 @@
+# Verzia 6.2.10 – Klima Office: zoznam používateľov (22. 12. 2026)
+
+- **Používatelia a role:** zoznam sa načítal len raz po otvorení Klima Office, preto v ňom nový účet chýbal. Teraz sa načíta pri každom otvorení karty Záloha a nastavenia. Pri výpadku siete ostane posledný načítaný zoznam.
+- Registrácia v Supabase projekte Klima Office má byť zapnutá len na čas, keď sa niekto registruje.
+- Web (GitHub Pages) sa zostavuje z vetvy `redizajn`, nie z `main`. Nová verzia treba poslať do oboch.
+- Test: `tests/pristup.spec.js`.
+
 # Verzia 6.2.9 – Opravy mobilného zobrazenia (22. 12. 2026)
 
 - **Správa používateľov:** zoznam sa nedal posúvať (ani na počítači) a okno bolo v ľavom hornom rohu. Opravené oboje.
