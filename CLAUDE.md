@@ -26,3 +26,10 @@ Web súbory (HTML, tms-*) sa upravujú LEN v hlavnom priečinku. V electron/ je 
 ## Prístup a používatelia (6.2)
 - Registrácia na login.html, schvaľuje admin v sprava.html (len admin). Tabuľka pristup + RLS v sql/pristup-supabase.sql; admin sa určuje v databáze, nie v kóde.
 - Hub, menu a paleta filtrujú moduly cez TMSAuth.canUse(kľúč); kľúče: sukromny, klima, elsys, stavba, kalendar, rozpocet. Bez tabuľky pristup je všetko otvorené.
+
+## Verzia 7.0
+- Synchronizácia: tms-sync.js (spoločné pravidlá, zlučovanie, zálohy, stav), tms-docs.js (moduly 1, 3, 4, 6), tms-core.js (kalendár), tms-klima.js (Klima Office). Moduly bez vlastného nastavenia idú cez prihlasovací projekt, SQL je sql/tms-projekt-supabase.sql. Klima Office má vlastnú databázu a prihlásenie.
+- Nové stránky a časti: prehlad.html + tms-prehlad.js (modul 7, zhrnutie a ciele), tms-dnes.js (Dnes v hube), tms-rychlo.js (rýchle pridanie), tms-ucet.js (nastavenie účtu), sw.js (web bez internetu; nový webový súbor doplň do FILES).
+- app.html je presná kópia klima-office.html, index.html je šablóna SHARE_SITE. Oboje stráži test.
+- Android: android-app/ (Capacitor), `node build-android.js debug|release`, výstup E:\TMS\dist. Kľúč je v E:\TMS\android-app\keystore, do repozitára nepatrí.
+- Web sa zostavuje z vetvy redizajn, kód je v main. Novú verziu pushni do oboch.

@@ -51,7 +51,7 @@ Na každom zariadení sa prihlás tým istým účtom. Pred prvou synchronizáci
 | `E:\TMS\dist\TMS-android-release.apk` | **túto nainštaluj**, je podpísaná tvojím kľúčom |
 | `E:\TMS\dist\TMS-android.apk` | skúšobná (debug) verzia |
 
-Do jedného zariadenia patrí len jedna z nich. Majú rovnaké id (`sk.tms.app`), ale iný podpis, preto sa jedna cez druhú nenainštaluje.
+Obe majú rovnaké id (`sk.tms.app`) aj podpis, takže jedna nahradí druhú bez straty údajov.
 
 **Inštalácia do tabletu alebo telefónu**
 1. Skopíruj APK do zariadenia (USB kábel do priečinka Stiahnuté, alebo Google Drive).

@@ -33,3 +33,14 @@ test('kazdy subor zo zoznamu kopie v projekte existuje a nechyba ziadna stranka 
   const web = fs.readdirSync(dir).filter(f => /\.html$|^tms-.*\.(js|css)$/.test(f) && !['index.html', 'klima-office.html'].includes(f));
   expect(web.filter(f => !list.includes(f))).toEqual([]);
 });
+
+test('kazda stranka appky ma ikonu, prehliadac si nepyta chybajuce subory', async ({ browser }) => {
+  const c = await browser.newContext({ serviceWorkers: 'block' }), zle = [];
+  await c.addInitScript(() => { localStorage.setItem('tms.auth.cfg', '{}'); localStorage.setItem('tms.fx', 'off'); localStorage.setItem('tms.auth.sess', JSON.stringify({ access: 'x', refresh: 'x', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'user-test-1', remember: true })); });
+  const p = await c.newPage(); p.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400) zle.push(r.url()); });
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.html') && f !== 'index.html')) {   // index.html je ponuka pre zakaznika
+    await p.goto(base + f); const h = await p.evaluate(() => { const l = document.querySelector('link[rel="icon"]'); return l && l.getAttribute('href'); });
+    if (!h || !fs.existsSync(path.join(dir, h))) zle.push(f + ' bez ikony');
+  }
+  expect(zle).toEqual([]); await c.close();
+});
