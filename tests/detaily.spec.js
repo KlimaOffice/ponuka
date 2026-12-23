@@ -84,3 +84,22 @@ test('rychle pridanie sa da otvorit znova hned po zatvoreni', async ({ browser }
   await p.evaluate(async () => { await TMSRychlo.open('poznamka'); document.querySelector('#rychlo').close(); await TMSRychlo.open('udalost'); });
   await p.waitForTimeout(200); await expect(p.locator('#rychlo')).toHaveCount(1); await expect(p.locator('#rychlo [data-kind=udalost]')).toHaveAttribute('aria-pressed', 'true'); await context.close();
 });
+test('prazdny termin ma na telefone popis (Android a iPhone prazdny datum nezobrazia), po vybere zmizne', async ({ browser }) => {
+  const popis = (p, s) => p.evaluate(x => getComputedStyle(document.querySelector(x), '::before').content, s);
+  const a = await open(browser, 'elsys.html', PHONE); await a.page.goto(url('elsys.html') + '?hub=1&open=tasks');
+  const due = '#view .quick input[name=due]'; await a.page.locator(due).waitFor(); expect(await popis(a.page, due)).toBe('"Termín"');
+  await a.page.fill(due, '2030-01-05'); expect(await popis(a.page, due)).toBe('none'); await a.context.close();
+  const b = await open(browser, 'app.html', PHONE); await b.page.locator('#ul-due').waitFor(); expect(await popis(b.page, '#ul-due')).toBe('"Termín"');
+  await b.page.fill('#ul-text', 'Objednať potrubie'); await b.page.fill('#ul-due', '2030-01-05'); expect(await popis(b.page, '#ul-due')).toBe('none');
+  await b.page.click('#ul-form button[type=submit]'); await expect(b.page.locator('.ul-item')).toHaveCount(1); expect(await popis(b.page, '#ul-due')).toBe('"Termín"'); await b.context.close();
+  const c = await open(browser, 'elsys.html'); await c.page.goto(url('elsys.html') + '?hub=1&open=tasks'); await c.page.locator(due).waitFor(); expect(await popis(c.page, due)).toBe('none'); await c.context.close();
+});
+
+test('nazvy tlacidiel nepouzivaju znak, ktory Android nema; PDF a CSV su na telefone vedla seba', async ({ browser }) => {
+  const fs = require('fs'), path = require('path'), d = path.join(__dirname, '..');
+  const zle = fs.readdirSync(d).filter(f => /\.html$|^tms-.*\.js$/.test(f) && fs.readFileSync(path.join(d, f), 'utf8').includes('\u{1f5ce}')); expect(zle).toEqual([]);
+  for (const width of [360, 412]) {
+    const { page: p, context } = await open(browser, 'prehlad.html', Object.assign({}, PHONE, { viewport: { width, height: 844 } }));
+    const a = await p.locator('[data-do=spdf]').boundingBox(), b = await p.locator('[data-do=scsv]').boundingBox(); expect(Math.abs(a.y - b.y), width + ' px').toBeLessThan(2); await context.close();
+  }
+});

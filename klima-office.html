@@ -436,7 +436,7 @@ a.stat-link:hover{transform:translateY(-2px);border-color:#b9d4ee;box-shadow:0 8
 }
 
 .ul-add{display:flex;gap:8px;margin-bottom:6px}.ul-add #ul-text{flex:1;min-width:0}.ul-add #ul-due{width:150px}
-@media (max-width:600px){.ul-add{flex-wrap:wrap}.ul-add #ul-text{flex:1 1 100%}.ul-add #ul-due{flex:1}}
+@media (max-width:600px){.ul-add{flex-wrap:wrap}.ul-add #ul-text{flex:1 1 100%}.ul-add #ul-due{flex:1}}@media (pointer:coarse){#ul-due:not([data-v])::before{content:attr(data-ph);color:var(--muted);margin-right:8px}}
 .ul-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .ul-item:last-child{border-bottom:0}
 .ul-chk{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
@@ -3523,7 +3523,7 @@ function ulRows(){
 }
 function ulCard(){
   return `<section class="card db-card db-wide"><div class="card-head"><h3>Úlohy a pripomienky <span class="db-n" id="ul-n" ${S.ulohy.some(u=>!u.done)?'':'hidden'}>${S.ulohy.filter(u=>!u.done).length}</span></h3></div>
-    <form class="ul-add" id="ul-form"><input type="text" id="ul-text" placeholder="Napr. objednať freón R32, zavolať Novákovi…" maxlength="200" autocomplete="off"><input type="date" id="ul-due" title="Termín (nepovinné)"><button class="btn primary" type="submit">${ICON.plus} Pridať</button></form>
+    <form class="ul-add" id="ul-form"><input type="text" id="ul-text" placeholder="Napr. objednať freón R32, zavolať Novákovi…" maxlength="200" autocomplete="off"><input type="date" id="ul-due" title="Termín (nepovinné)" aria-label="Termín (nepovinné)" data-ph="Termín" oninput="this.toggleAttribute('data-v',!!this.value)"><button class="btn primary" type="submit">${ICON.plus} Pridať</button></form>
     <div id="ul-list">${ulRows()}</div></section>`;
 }
 function ulRefresh(){ navBadgeSync(); const l=$('#ul-list'); if(l) l.innerHTML=ulRows(); const n=$('#ul-n'), k=S.ulohy.filter(u=>!u.done).length; if(n){ n.textContent=k; n.hidden=!k; } }
@@ -3536,7 +3536,7 @@ const remindBtn=(text)=>`<button class="btn small ghost icon-btn" data-act="ul-q
 async function ulAdd(){
   const t=$('#ul-text'), text=t.value.trim(); if(!text){ t.focus(); return; }
   const u={id:'u-'+uid(),text,due:$('#ul-due').value||'',done:false,createdAt:new Date().toISOString(),by:(Cloud.on&&Cloud.cfg&&Cloud.cfg.email)||''};
-  S.ulohy.push(u); t.value=''; $('#ul-due').value=''; ulRefresh(); t.focus(); await persist('ulohy/'+u.id,u);
+  S.ulohy.push(u); t.value=''; $('#ul-due').value=''; $('#ul-due').removeAttribute('data-v'); ulRefresh(); t.focus(); await persist('ulohy/'+u.id,u);
 }
 async function ulAct(act,id){
   const i=S.ulohy.findIndex(u=>u.id===id); if(i<0) return; const u=S.ulohy[i];
