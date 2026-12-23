@@ -45,6 +45,11 @@
   /* volá sa PRED zmenou: zapamätá poslednú zosynchronizovanú verziu, aby sa dala zlúčiť po poliach */
   function touch(r) { if (!r._dirty && r.updated_at) r._b = clean(r); r.updated_at = now(); r._dirty = ++ver; return r; }
 
+  /* po zmene: uložiť, prekresliť, pripomienky, synchronizácia. many() spojí viac zmien do jedného zápisu */
+  let hold = 0, dirtyHold = false;
+  const changed = () => { if (hold) { dirtyHold = true; return; } save(); emit('change'); TMS.pushReminders(); schedule(); };
+  const many = f => { hold++; try { return f(); } finally { if (!--hold && dirtyHold) { dirtyHold = false; changed(); } } };
+
   TMS.events = {
     get: id => rows.find(r => r.id === id && !r.deleted) || null,
     add(ev) {
@@ -52,29 +57,29 @@
       if (!r.title || !r.starts_at) throw new Error('Udalosť potrebuje názov a začiatok.');
       if (!r.ends_at) r.ends_at = r.all_day ? r.starts_at : new Date(new Date(r.starts_at).getTime() + 3600000).toISOString();
       r.starts_at = new Date(r.starts_at).toISOString(); r.ends_at = new Date(r.ends_at).toISOString();
-      touch(r); rows.push(r); save(); emit('change'); TMS.pushReminders(); schedule(); return r;
+      touch(r); rows.push(r); changed(); return r;
     },
     update(id, patch) {
       const r = rows.find(x => x.id === id); if (!r) return null;
       Object.assign(touch(r), patch);
       if (patch.starts_at) r.starts_at = new Date(patch.starts_at).toISOString();
       if (patch.ends_at) r.ends_at = new Date(patch.ends_at).toISOString();
-      save(); emit('change'); TMS.pushReminders(); schedule(); return r;
+      changed(); return r;
     },
     /* odložená verzia z konfliktu späť do kalendára */
-    restore(d) { let r = rows.find(x => x.id === d.id); if (r) touch(r); else { r = { id: d.id }; touch(r); rows.push(r); } FIELDS.forEach(f => { if (f !== 'updated_at' && d[f] !== undefined) r[f] = d[f]; }); r.deleted = false; save(); emit('change'); schedule(); },
-    restoreAll(l) { let n = 0; l.forEach(d => { if (!d || !d.id || d.deleted || !d.starts_at) return; const r = rows.find(x => x.id === d.id); if (r && !r.deleted && Y.eq(content(r), content(d))) return; TMS.events.restore(d); n++; }); return n; },
-    remove(id) { const r = rows.find(x => x.id === id); if (!r) return; touch(r).deleted = true; save(); emit('change'); TMS.pushReminders(); schedule(); },
+    restore(d) { let r = rows.find(x => x.id === d.id); if (r) touch(r); else { r = { id: d.id }; touch(r); rows.push(r); } FIELDS.forEach(f => { if (f !== 'updated_at' && d[f] !== undefined) r[f] = d[f]; }); r.deleted = false; changed(); },
+    restoreAll(l) { let n = 0; many(() => l.forEach(d => { if (!d || !d.id || d.deleted || !d.starts_at) return; const r = rows.find(x => x.id === d.id); if (r && !r.deleted && Y.eq(content(r), content(d))) return; TMS.events.restore(d); n++; })); return n; },
+    remove(id) { const r = rows.find(x => x.id === id); if (!r) return; touch(r).deleted = true; changed(); },
     bySource: src => rows.filter(r => !r.deleted && r.source === src),
     /* modul zapíše svoje termíny: want = Map(source_id -> {title, starts_at, ends_at, all_day, remind_min}) */
-    fromModule(D, module, want) {
+    fromModule(D, module, want) { many(() => {
       const ex = new Map(TMS.events.bySource(D.ns).map(r => [r.source_id, r]));
       want.forEach((o, sid) => { const r = ex.get(sid);
         if (!r) TMS.events.add(Object.assign({ module, source: D.ns, source_id: sid }, o));
         else if (['title', 'starts_at', 'ends_at', 'all_day'].some(k => r[k] !== o[k])) TMS.events.update(r.id, { title: o.title, starts_at: o.starts_at, ends_at: o.ends_at, all_day: o.all_day }); });
       /* udalosť z iného zariadenia, ku ktorej sem ešte neprišiel jej dokument, sa nemaže */
       ex.forEach((r, sid) => { if (!want.has(sid) && (!D.cfg() || sid.split(':').some(D.known) || Date.parse(r.updated_at) < D.pulled - 120000)) TMS.events.remove(r.id); });
-    },
+    }); },
     /* všetky udalosti prekrývajúce interval [from,to) vrátane Klima Office; zoradené podľa začiatku */
     list(from, to, opt) {
       opt = opt || {}; const f = +new Date(from), t = +new Date(to), s = TMS.settings();

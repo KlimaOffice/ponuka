@@ -71,3 +71,16 @@ test('kalendar: plne ulozisko upozorni a stiahnute udalosti sa neoznacia za uloz
   await a.page.reload(); await expect.poll(() => a.page.evaluate(() => TMS.sync().then(() => TMS.status.state))).toBe('ok');
   expect(await a.page.evaluate(() => JSON.parse(localStorage.getItem('tms.events')).length)).toBe(1200); await a.close();
 });
+
+test('stovky terminov z modulu sa do kalendara zapisu naraz, nie po jednom', async () => {
+  const S = server(), a = await device(browser, S, 'a', { off: true, ls: { 'elsys.docs': Array.from({ length: 300 }, (_, i) => ({ col: 'tasks', id: 't' + i, updated_at: '2026-12-01T00:00:00Z', deleted: false, data: { id: 't' + i, title: 'Úloha ' + i, progress: 0, due: '2027-01-' + String(i % 28 + 1).padStart(2, '0') } })) } });
+  await a.page.addInitScript(() => { const s = Storage.prototype.setItem; window.__zapisy = 0; Storage.prototype.setItem = function (k, v) { if (k === 'tms.events') window.__zapisy++; return s.call(this, k, v); }; });
+  await a.open('elsys.html');
+  await expect.poll(() => a.page.evaluate(() => TMS.events.bySource('elsys').length)).toBe(300);
+  expect(await a.page.evaluate(() => window.__zapisy)).toBeLessThan(4);
+  expect(await a.page.evaluate(() => JSON.parse(localStorage.getItem('tms.events')).length)).toBe(300);
+  // zmazane ulohy z kalendara zmiznu a zmena nazvu sa prenesie
+  await a.page.evaluate(() => { const D = window.__mod.D; D.del('tasks', 't0'); D.put('tasks', Object.assign({}, D.get('tasks', 't1'), { title: 'Premenovaná' })); });
+  await expect.poll(() => a.page.evaluate(() => TMS.events.bySource('elsys').filter(e => /Premenovaná/.test(e.title)).length + '/' + TMS.events.bySource('elsys').length)).toBe('1/299');
+  expect(a.errors).toEqual([]); await a.close();
+});
