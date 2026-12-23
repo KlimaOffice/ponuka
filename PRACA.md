@@ -1,3 +1,19 @@
+# Fázy 1 až 5 (verzia 7.0) – práve prebieha
+
+**ŠTART: 2026-12-23 14:13:50** (koniec najskôr 18:13:50)
+
+- Záloha pred prácou: `E:\TMS-zaloha7` (3 347 súborov). Pracujem vo vetve `faza7` v oddelenej kópii `E:\TMS\TMS-praca`, do `main` ide až otestovaná vec.
+- **Upozornenie, veľké sťahovanie:** na zostavenie Android aplikácie sťahujem do `E:\Android` JDK 21, Android SDK a Gradle (spolu asi 1,5 až 2 GB). Nič sa neinštaluje do systému, priečinok môžeš neskôr zmazať.
+
+## Čo sa synchronizovalo pred touto prácou
+| Údaje | Kde boli | Problém |
+|---|---|---|
+| Moduly 1, 3, 4, 6 (`<modul>.docs`) | localStorage, Supabase len po ručnom pripojení v ⚙ každého modulu | v spoločnom projekte by sa údaje modulov pomiešali (tabuľka `docs` nerozlišuje modul), staršia zmena mohla prepísať novšiu |
+| Kalendár (`tms.events`) | localStorage, Supabase po ručnom pripojení | pri konflikte sa jedna verzia stratila, na dvoch zariadeniach vznikali duplicitné udalosti z modulov |
+| Ranný plán (`tms.plan.*`), bežiaci časovač (`elsys.timer`) | len localStorage | nesynchronizovalo sa vôbec |
+| Klima Office (`klimaoffice:quotes, montaze, customers, events, expenses, cases, doklady, cenyzmeny, ulohy, app/*`) | spoločná databáza Klima Office | bez internetu len na čítanie, zmeny sa neuložili |
+
+---
 # Verzia 6.3.0 – nastavenie účtu, okamžitý prístup k modulom, ponuka s jednou klímou (22. 12. 2026)
 
 - **Prístup k modulom naživo:** zmena v Správe používateľov sa prejaví do 15 sekúnd. Zakázaný modul zmizne z hubu a kto ho má otvorený, presunie sa do hubu. Platí to aj pre Klima Office (`tms-auth.js data-soft`: bez prihlásenia do hubu funguje ako doteraz).
