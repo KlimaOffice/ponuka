@@ -1070,6 +1070,8 @@ html[data-fx=off] .btn.primary{box-shadow:0 10px 24px -10px rgba(37,99,235,.7),i
 #hub-back:hover{background:rgba(255,255,255,.16);transform:translateX(-2px)}
 #hub-back svg{stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #hub-back-m{display:none}
+#ko-user{margin-top:8px;overflow-wrap:anywhere}#ko-user button{display:block;margin-top:4px;padding:6px 0;border:0;background:none;color:#dbe7f7;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:860px),(pointer:coarse){#ko-user button{min-height:44px}}
 @media (max-width:860px){
   #hub-back{display:none}
   #hub-back-m{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:13px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
@@ -5761,6 +5763,14 @@ boot();
   },{passive:true});
   document.addEventListener('pointerleave',()=>{ reset(cur); cur=null; },true);
   document.addEventListener('click',()=>{ reset(cur); cur=null; },true);
+})();
+
+/* ===== prihlásený používateľ TMS v menu ===== */
+(function(){
+  const A=window.TMSAuth, f=document.querySelector('.side-foot>div'); if(!A||!A.ok()||!f) return;
+  const d=document.createElement('div'), b=document.createElement('button'); d.id='ko-user'; d.textContent=A.email(); b.type='button'; b.textContent='Odhlásiť sa';
+  b.addEventListener('click',()=>{ if(confirm('Odhlásiť sa z '+(A.email()||'účtu')+'? Dáta ostanú uložené v tomto zariadení.')) A.logout(); });
+  d.append(b); f.append(d);
 })();
 
 /* ===== návrat do hlavného menu (Time Management System) ===== */

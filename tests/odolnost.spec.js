@@ -66,7 +66,7 @@ test('kalendar: plne ulozisko upozorni a stiahnute udalosti sa neoznacia za uloz
   for (let i = 0; i < 1200; i++) S.events.push({ user_id: 'user-a', id: 'e' + i, module: 5, title: 'U' + i, starts_at: '2026-12-28T08:00:00.000Z', ends_at: '2026-12-28T09:00:00.000Z', all_day: false, source: 'manual', deleted: false, updated_at: S.stamp() });
   await a.page.evaluate(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'tms.events') throw new DOMException('plne', 'QuotaExceededError'); return s.call(this, k, v); };
     const f = window.fetch; window.fetch = async (u, o) => { if (/rest\/v1\/events\?select/.test(u) && !/offset=0(&|$)/.test(u)) window.dispatchEvent(new StorageEvent('storage', { key: 'tms.events' })); return f(u, o); }; });
-  await a.page.evaluate(() => TMS.sync()); expect(await a.page.evaluate(() => TMS.status.text)).toContain('plné');
+  await a.page.evaluate(() => TMS.sync()); await expect.poll(() => a.page.evaluate(() => TMS.status.text)).toContain('plné');
   await a.page.evaluate(() => TMS.sync()); expect(hlasky).toBe(1);
   await a.page.reload(); await expect.poll(() => a.page.evaluate(() => TMS.sync().then(() => TMS.status.state))).toBe('ok');
   expect(await a.page.evaluate(() => JSON.parse(localStorage.getItem('tms.events')).length)).toBe(1200); await a.close();
@@ -101,4 +101,18 @@ test('dve karty: obnovenie prihlasenia v jednej neodhlasi druhu', async () => {
   await a.page.evaluate(async () => { const s = JSON.parse(localStorage.getItem('tms.auth.sess')); s.exp = Date.now() - 1000; localStorage.setItem('tms.auth.sess', JSON.stringify(s)); await TMSAuth.token(); });
   await expect.poll(() => druha.evaluate(() => window.__udalosti)).toBeGreaterThan(1);
   expect(await druha.evaluate(() => window.__prazdne)).toBe(0); expect(druha.url()).toContain('rozpocet.html'); await a.close();
+});
+
+test('klima office: menu ukazuje pouzivatela a Odhlasit sa, na pocitaci aj telefone; hub na telefone cez Ucet', async () => {
+  for (const w of [1280, 390]) {
+    const view = { viewport: { width: w, height: 850 }, hasTouch: w < 500, isMobile: w < 500 };
+    const a = await device(browser, server(), 'a', { klima: true, view }), p = a.page; let otazka = ''; p.on('dialog', d => { otazka = d.message(); });
+    await a.open('klima-office.html'); await p.waitForFunction(() => { try { return (0, eval)('S').loaded; } catch (e) { return false; } });
+    if (w < 500) await p.locator('#tabbar').getByText('Viac').click();
+    await expect(p.locator('.side-foot')).toContainText('test@example.com');
+    const b = p.locator('.side-foot').getByRole('button', { name: 'Odhlásiť sa' }); await b.scrollIntoViewIfNeeded(); await expect(b).toBeVisible();
+    if (w < 500) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await b.click(); await expect(p).toHaveURL(/login\.html/); expect(otazka).toContain('ostanú uložené'); expect(a.errors).toEqual([]); await a.close();
+    if (w < 500) { const h = await device(browser, server(), 'a', { view }); await h.open('hub.html'); await h.page.locator('#bacc, #bucet, [aria-label="Nastavenie účtu"], [aria-label="Účet"]').first().click(); await expect(h.page.getByRole('button', { name: 'Odhlásiť sa' }).last()).toBeVisible(); await h.close(); }
+  }
 });
