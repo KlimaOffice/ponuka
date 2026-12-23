@@ -190,6 +190,22 @@ ipcMain.handle('backup:chooseDir', async e => {
 });
 ipcMain.handle('backup:openDir', () => { const d = bkCfg().dir; fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); });
 
+/* ---- zálohy všetkých modulov: Dokumenty/TMS zálohy (denné 30, ostatné 10) ---- */
+const tmsBkDir = () => readDirs().tmsDir || path.join(app.getPath('documents'), 'TMS zálohy');
+ipcMain.handle('tms:saveBackup', (e, { name, json }) => {
+  try {
+    const dir = tmsBkDir(), f = path.basename(String(name || ''));
+    if (!/^tms-[\w-]+\.json$/.test(f)) return { ok: false, error: 'Neplatný názov zálohy.' };
+    fs.mkdirSync(dir, { recursive: true });
+    const tmp = path.join(dir, f + '.tmp'); fs.writeFileSync(tmp, String(json), 'utf8'); fs.renameSync(tmp, path.join(dir, f));
+    const all = fs.readdirSync(dir).filter(x => /^tms-[\w-]+\.json$/.test(x)), when = x => fs.statSync(path.join(dir, x)).mtimeMs;
+    const den = all.filter(x => x.startsWith('tms-denna-')).sort().reverse().slice(30), ine = all.filter(x => !x.startsWith('tms-denna-')).sort((a, b) => when(b) - when(a)).slice(10);
+    for (const x of [...den, ...ine]) fs.rmSync(path.join(dir, x), { force: true });
+    return { ok: true, file: path.join(dir, f) };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle('tms:openBackups', () => { const d = tmsBkDir(); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); });
+
 /* ---- fotky z montáží: <priečinok fotiek>/<zákazka>/<id>.jpg ---- */
 function phCfg() {
   const dir = readDirs().photoDir || path.join(app.getPath('documents'), 'Klima Office fotky');

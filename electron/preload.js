@@ -43,5 +43,7 @@ contextBridge.exposeInMainWorld('klimaTMS', {
   setKey: k => ipcRenderer.invoke('tms:setKey', k),
   ask: req => ipcRenderer.invoke('tms:ask', req),
   setReminders: l => ipcRenderer.invoke('tms:setReminders', l),
+  saveBackup: o => ipcRenderer.invoke('tms:saveBackup', o),
+  openBackups: () => ipcRenderer.invoke('tms:openBackups'),
   onOpenPlan: cb => ipcRenderer.on('tms:openPlan', () => cb())
 });
