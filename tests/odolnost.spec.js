@@ -84,3 +84,12 @@ test('stovky terminov z modulu sa do kalendara zapisu naraz, nie po jednom', asy
   await expect.poll(() => a.page.evaluate(() => TMS.events.bySource('elsys').filter(e => /Premenovaná/.test(e.title)).length + '/' + TMS.events.bySource('elsys').length)).toBe('1/299');
   expect(a.errors).toEqual([]); await a.close();
 });
+
+test('mapa: ked sa kniznica bez internetu nenacita, po navrate siete ju dalsie otvorenie skusi znova', async () => {
+  const S = server(), a = await device(browser, S, 'a', { klima: true }); let pokusy = 0, ide = false;
+  await a.context.route(/leaflet(\.min)?\.js/, r => { pokusy++; return ide ? r.fulfill({ contentType: 'text/javascript', body: 'window.L={map:()=>{window.__mapa=1;throw new Error("skuska")}}' }) : r.abort(); });
+  await a.open('klima-office.html'); await a.page.waitForFunction(() => { try { return (0, eval)('S').loaded; } catch (e) { return false; } });
+  const mapa = () => a.page.evaluate(() => { const b = [...document.querySelectorAll('#nav button,#nav a')]; b.find(x => /Kalendár/.test(x.textContent)).click(); b.find(x => /Mapa/.test(x.textContent)).click(); });
+  await mapa(); await expect(a.page.locator('#map')).toContainText('nepodarilo');
+  ide = true; await mapa(); await expect.poll(() => a.page.evaluate(() => window.__mapa)).toBe(1); expect(pokusy).toBe(2); await a.close();
+});

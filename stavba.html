@@ -302,7 +302,7 @@ const CK_TPL={
 };
 function checklistsHtml(){
   const L=D.list('checklists').sort((a,b)=>(a.created||'')<(b.created||'')?-1:1);
-  let h='<div class="toolbar"><select id="cktpl" style="max-width:260px">'+Object.keys(CK_TPL).map(k=>'<option>'+k+'</option>').join('')+'</select><button class="btn" data-ck="tpl">+ Zo šablóny</button><button class="btn ghost" data-ck="new">+ Prázdny zoznam</button></div>';
+  let h='<div class="toolbar"><select id="cktpl" aria-label="Šablóna zoznamu" style="max-width:260px">'+Object.keys(CK_TPL).map(k=>'<option>'+k+'</option>').join('')+'</select><button class="btn" data-ck="tpl">+ Zo šablóny</button><button class="btn ghost" data-ck="new">+ Prázdny zoznam</button></div>';
   if(!L.length)return h+'<div class="empty">Vyber šablónu (napr. Pred zaliatím základov) a odškrtávaj, čo je hotové.</div>';
   return h+'<div class="grid">'+L.map(l=>{const it=l.items||[],dn=it.filter(x=>x.done).length;
     return '<div class="card" data-cl="'+esc(l.id)+'"><h3>'+esc(l.name)+'</h3><div class="small">'+dn+' z '+it.length+'</div><div class="pb"><i style="width:'+(it.length?dn/it.length*100:0)+'%"></i></div>'
