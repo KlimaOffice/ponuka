@@ -149,7 +149,7 @@ function listView(col){
   if(col==='stages'&&every.length)h+=stageBars();
   if(col==='expenses'&&all.length)h+='<div class="sumline">'+(active?'Vybrané':'Spolu')+': '+all.length+' · '+expSum(all)+'</div>';
   if(sbm&&all.length)return h+stagesBoard(all)+'<div class="tnone">Hľadaniu nič nezodpovedá.</div>';
-  h+=all.length?'<div class="list">'+all.map(d=>itemHtml(col,d)).join('')+'</div><div class="tnone">Hľadaniu nič nezodpovedá.</div>':'<div class="empty">'+(every.length?'Vybranému filtru nič nezodpovedá.':'Zatiaľ tu nič nie je.<br>Použi tlačidlo Pridať hore.'+(S.hint?'<br><small>'+S.hint+'</small>':''))+'</div>';
+  h+=all.length?'<div class="list">'+all.map(d=>itemHtml(col,d)).join('')+'</div><div class="tnone">Hľadaniu nič nezodpovedá.</div>':'<div class="empty">'+(every.length?'Vybranému filtru nič nezodpovedá.':'Zatiaľ tu nič nie je.'+(S.hint?'<br><small>'+S.hint+'</small>':'')+'<br><button class="btn" data-new>+ Pridať '+S.one+'</button>')+'</div>';
   return h;
 }
 /* etapy ako tabuľa (Plánované / Prebieha / Hotové), karty sa dajú ťahať medzi stĺpcami */
@@ -356,7 +356,7 @@ $('#view').addEventListener('click',e=>{
   const kc=e.target.closest('.kc');if(kc){const d=D.get('stages',kc.dataset.id);if(d)edit('stages',d);return}
   const th=e.target.closest('[data-f]');if(th){const it=th.closest('.item'),d=D.get(tab,it.dataset.id);if(d&&d.files)openFile(d.files[+th.dataset.f]);return}
   const act=e.target.closest('[data-act]');if(act){const it=act.closest('.item'),d=D.get(tab,it.dataset.id);if(d&&tab==='tasks')TMSPrehlad.taskToggle(D,d);else if(d){D.put('tasks',{title:(d.text||'').split('\n')[0].slice(0,80),due:'',progress:0,note:'Z návštevy '+fdate(d.date)});act.textContent='✓ pridané'}return}
-  if(e.target.id==='addb')return edit(tab);
+  if(e.target.id==='addb'||e.target.matches('[data-new]'))return edit(tab);
   if(e.target.id==='seed'){['Pozemok a povolenia','Základy','Hrubá stavba','Strecha','Okná a dvere','Inštalácie (elektro, voda, kúrenie, klíma)','Omietky a stierky','Podlahy','Dokončovacie práce','Kolaudácia'].forEach(n=>D.put('stages',{name:n,status:'Plánované',progress:0,budget:0}));return}
   const it=e.target.closest('.item');if(it){const col=it.dataset.col||(it.closest('.list')&&tab==='home'?'stages':tab);edit(col,D.get(col,it.dataset.id))}
 });

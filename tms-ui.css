@@ -118,6 +118,7 @@ html[data-theme=light] .badge.g{color:#15803d}html[data-theme=light] .badge.o{co
 .dt td{padding:11px 14px;border-bottom:1px solid var(--line)}.dt tr:last-child td{border-bottom:0}.dt tfoot td{background:var(--surf2);border-top:1px solid var(--line)}
 .dt tbody tr{cursor:pointer;transition:background var(--t)}.dt tbody tr:hover td{background:rgba(var(--w),.04)}
 .empty{color:var(--muted);text-align:center;padding:48px 20px;font-size:14px;line-height:1.6;border:1px dashed var(--line2);border-radius:var(--r-l)}
+.empty .btn{margin-top:14px}
 .empty .ei{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:var(--surf2);font-size:24px}
 .tip{border-left:3px solid var(--a);background:var(--surf2);border-radius:var(--r-s);padding:10px 14px;margin-top:8px;font-size:13.5px;line-height:1.5}.tip.w{border-color:var(--amb)}.tip.r{border-color:var(--red)}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.thumbs img,.thumbs .fi{width:60px;height:60px;object-fit:cover;border-radius:var(--r-s);border:1px solid var(--line);cursor:pointer;background:var(--surf2)}.fi{display:grid;place-items:center;font-size:10.5px;color:var(--muted);text-align:center;padding:4px;overflow:hidden}

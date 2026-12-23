@@ -64,7 +64,7 @@ function listView(col){
   if(S.sum&&all.length)h+='<div class="sumline">'+(active?'Vybrané':'Spolu')+': '+all.length+' · '+S.sum(all,H)+'</div>';
   if(bm)return h+boardView(col,S,all)+'<div class="tnone">Hľadaniu nič nezodpovedá.</div>';
   if(tm&&all.length)return h+tableHtml(col,all)+'<div class="tnone">Hľadaniu nič nezodpovedá.</div>';
-  h+=all.length?'<div class="list">'+all.map(d=>itemHtml(col,d)).join('')+'</div><div class="tnone">Hľadaniu nič nezodpovedá.</div>':'<div class="empty"><span class="ei">'+(every.length?'🔍':'✨')+'</span>'+(every.length?'Vybranému filtru nič nezodpovedá.':'Zatiaľ tu nič nie je.<br>Použi tlačidlo Pridať hore.'+(S.hint?'<br><small>'+S.hint+'</small>':''))+'</div>';
+  h+=all.length?'<div class="list">'+all.map(d=>itemHtml(col,d)).join('')+'</div><div class="tnone">Hľadaniu nič nezodpovedá.</div>':'<div class="empty"><span class="ei">'+(every.length?'🔍':'✨')+'</span>'+(every.length?'Vybranému filtru nič nezodpovedá.':'Zatiaľ tu nič nie je.'+(S.hint?'<br><small>'+S.hint+'</small>':'')+'<br><button class="btn" data-new>+ Pridať '+S.one+'</button>')+'</div>';
   return h;
 }
 /* prázdny modul: karta „Začíname“ s tromi krokmi (M.onboard=[[text,záložka],…]) */
@@ -184,7 +184,7 @@ function start(){
     const th=e.target.closest('[data-f]');if(th){const it=th.closest('.item'),d=D.get(it.dataset.col,it.dataset.id);if(d&&d.files)openFile(d.files[+th.dataset.f]);return}
     const chk=e.target.closest('[data-chk]');if(chk){const it=chk.closest('.item'),col=it.dataset.col,d=D.get(col,it.dataset.id);if(d){const a=(d[M.sec[col].lines]||[]).map(x=>Object.assign({},x));a[+chk.dataset.chk].done=!a[+chk.dataset.chk].done;D.put(col,Object.assign({},d,{[M.sec[col].lines]:a}))}return}
     const act=e.target.closest('[data-act]');if(act){const it=act.closest('.item'),col=it.dataset.col,d=D.get(col,it.dataset.id);if(d&&M.sec[col].onAct)M.sec[col].onAct(d,H,D);return}
-    if(e.target.id==='addb')return edit(tab);
+    if(e.target.id==='addb'||e.target.matches('[data-new]'))return edit(tab);
     const tmo=e.target.closest('[data-do="tmode"]');if(tmo){const k=M.ns+'.tmode.'+tmo.dataset.col;localStorage.setItem(k,localStorage.getItem(k)==='table'?'list':'table');render();return}
     const tr=e.target.closest('tr[data-id]');if(tr&&tr.dataset.col)return edit(tr.dataset.col,D.get(tr.dataset.col,tr.dataset.id));
     const mo=e.target.closest('[data-do="mode"]');if(mo){const k=M.ns+'.mode.'+mo.dataset.col;localStorage.setItem(k,(localStorage.getItem(k)||M.sec[mo.dataset.col].board.def||'board')==='list'?'board':'list');render();return}

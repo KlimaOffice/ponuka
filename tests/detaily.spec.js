@@ -39,3 +39,12 @@ test('nadpis obrazovky Dnes nema po otvoreni ram', async ({ browser }) => {
   expect(await p.evaluate(() => { const e = document.activeElement; return /^H\d$/.test(e.tagName) ? getComputedStyle(e).outlineStyle : 'none'; })).toBe('none');
   await context.close();
 });
+
+test('prazdna zalozka ma tlacidlo, ktore rovno otvori novy zaznam', async ({ browser }) => {
+  for (const [f, tab] of [['elsys.html', 'contacts'], ['sukromny.html', 'trips'], ['stavba.html', 'contractors']]) {
+    const { page: p, context } = await open(browser, f, PHONE);
+    const t = await p.evaluate(k => { const b = document.querySelector('#tabs button[data-t="' + k + '"]') || [...document.querySelectorAll('#tabs button[data-t]')].find(x => /Remeseln/.test(x.textContent)); b.click(); return b.dataset.t; }, tab);
+    const b = p.locator('.empty button'); await expect(b, f + ' ' + t).toHaveText(/^\+ Pridať /); expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await b.click(); await expect(p.locator('#msave')).toBeVisible(); await context.close();
+  }
+});
