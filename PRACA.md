@@ -1,6 +1,6 @@
 # TMS – aktuálny stav práce
 
-**Verzia 7.0.0** · štart 23. 12. 2026 14:13:50 · koniec @@KONIEC@@
+**Verzia 7.0.0** · štart 23. 12. 2026 14:13:50 · koniec prebieha posledná kontrola
 
 Záloha pred prácou: `E:\TMS-zaloha7` (3 347 súborov). História starších verzií je v gite (`git log`).
 
@@ -97,7 +97,7 @@ Indikátor v menu ukazuje Uložené / Synchronizuje sa / Čaká na sieť / Chyba
 
 Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná lišta hubu sa na menších obrazovkách neláme.
 
-**Fáza 4, Android:** @@ANDROID@@
+**Fáza 4, Android:** priečinok `android-app` (Capacitor, `sk.tms.app`), zostavené sú obe APK, podpísaná aj ladiaca. Appka funguje bez internetu, má systémové upozornenia, ukladanie súborov a záloh do Stiahnuté / TMS, tlač do PDF, tlačidlo Späť, ikonu a úvodnú obrazovku.
 
 **Fáza 5:** inštalátor, screenshoty v `screenshots\`, web.
 
@@ -105,7 +105,10 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 
 ## 4. Kontrola
 
-@@KONTROLA@@
+- **Automatické testy:** všetkých 242 prešlo na konečnom kóde v jednom behu. Patria k nim dve simulované zariadenia, konflikty, výpadok siete, zabalená appka pre Windows a šírky 320 až 1280 px. Neúspešný test sa raz zopakuje (`retries: 1`), lebo testovací prehliadač pri súboroch z disku občas prečíta starú hodnotu.
+- **Android:** emulátor s Androidom 16, telefón aj tablet na výšku a na šírku. Všetky stránky sa otvorili bez chýb a nič nepresahovalo. Podrobne sa skúšala ladiaca verzia. Podpísaná sa nainštalovala cez ňu a spustila bez pádu.
+- **Prechod z 6.3.0 na 7.0.0:** údaje v tom istom profile zostali rovnaké.
+- **Tajné údaje:** v repozitári nie je service_role, heslo, token ani podpisový kľúč.
 
 **Neoverené (nemám k tomu prístup):** skutočná databáza Supabase a e-maily, skutočný telefón alebo tablet, iPhone. Synchronizácia je skúšaná proti napodobenine servera s vymyslenými údajmi. Po spustení SQL preto skús: zmeň jednu úlohu na počítači a pozri, či sa objaví na telefóne.
 
@@ -121,21 +124,25 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 - **Séria opakovanej úlohy** sa preruší, keď vynecháš celý termín.
 - **JDK 21 namiesto 17:** vyžaduje ho aktuálny Capacitor.
 - **Pracoval som v oddelenej kópii** (vetva `faza7`), do `main` išlo až otestované.
+- **Do `CLAUDE.md` pribudla časť „Verzia 7.0“** s opisom nových súborov, pôvodné pravidlá sa nezmenili.
 
 ---
 
 ## 6. Čo ostáva
 
-@@OSTAVA@@
+- Spustiť SQL a nastaviť Supabase (časť 1) a potom vyskúšať synchronizáciu naostro.
+- **Pustiť 7.0.0 na web** (časť 7). Kód je v `main`, verejná stránka má zatiaľ 6.3.0. Najprv spusti SQL z časti 1, potom sa hub a moduly zmenia všetkým používateľom webu. Stránka ponúk pre zákazníkov (`index.html`) ostáva rovnaká.
+- Nainštalovať 7.0.0 na počítač a APK do tabletu.
+- Odložiť si kópiu podpisového kľúča.
+- Vyskúšať na skutočnom telefóne, najmä na iPhone.
 
 ---
 
 ## 7. Web (GitHub Pages)
 
-Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Nová verzia musí ísť do oboch:
+Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.0.0 je v `main`, na web ju pustíš v priečinku `E:\TMS\TMS` príkazom:
 
 ```
-git push origin main
 git push origin main:redizajn
 ```
 
