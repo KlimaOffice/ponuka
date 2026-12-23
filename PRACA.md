@@ -1,6 +1,6 @@
 # TMS – aktuálny stav práce
 
-**Verzia 7.0.0** · štart 23. 12. 2026 14:13:50 · koniec prebieha posledná kontrola
+**Verzia 7.0.0** · štart 23. 12. 2026 14:13:50 · koniec 18:14:19
 
 Záloha pred prácou: `E:\TMS-zaloha7` (3 347 súborov). História starších verzií je v gite (`git log`).
 
@@ -30,7 +30,7 @@ Všetky skripty sú bezpečné na opakované spustenie a nemažú údaje. Ak prv
 Synchronizácia Klima Office nové SQL nepotrebuje.
 
 ### C. Windows
-Zatvor appku aj na ikone pri hodinách a spusti `E:\TMS\TMS\dist\TMS-Setup-7.0.0.exe`. Inštalátor som nespustil.
+Na tvojom počítači je 7.0.0 nainštalovaná. Pre ďalší počítač použi `E:\TMS\TMS\dist\TMS-Setup-7.0.0.exe`, appka tam musí byť zatvorená aj na ikone pri hodinách.
 
 ### D. Prvé prihlásenie po aktualizácii
 Na každom zariadení sa prihlás tým istým účtom. Pred prvou synchronizáciou sa sama uloží záloha (na počítači `Dokumenty\TMS zálohy`, v Androide `Stiahnuté/TMS`, na webe v okne Synchronizácia). Údaje zo zariadenia a zo servera sa zlúčia, nič sa neprepíše.
@@ -131,8 +131,9 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 ## 6. Čo ostáva
 
 - Spustiť SQL a nastaviť Supabase (časť 1) a potom vyskúšať synchronizáciu naostro.
-- **Pustiť 7.0.0 na web** (časť 7). Kód je v `main`, verejná stránka má zatiaľ 6.3.0. Najprv spusti SQL z časti 1, potom sa hub a moduly zmenia všetkým používateľom webu. Stránka ponúk pre zákazníkov (`index.html`) ostáva rovnaká.
-- Nainštalovať 7.0.0 na počítač a APK do tabletu.
+- Po spustení SQL obnoviť web na telefóne. Verzia 7.0.0 je na webe od 23. 12. 2026, dovtedy sa moduly 1, 3, 4, 5, 6 ukladajú len v zariadení.
+- Nainštalovať APK do tabletu (časť 2). Na počítači je 7.0.0 nainštalovaná.
+- Keď bude 7.0.0 v poriadku, môžeš zmazať zálohy `E:\TMS-zaloha7` a `E:\TMS-zaloha7-udaje-appky`. Druhá obsahuje údaje appky spred inštalácie aj prihlásenie, nikomu ju neposielaj.
 - Odložiť si kópiu podpisového kľúča.
 - Vyskúšať na skutočnom telefóne, najmä na iPhone.
 
@@ -140,7 +141,7 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 
 ## 7. Web (GitHub Pages)
 
-Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.0.0 je v `main`, na web ju pustíš v priečinku `E:\TMS\TMS` príkazom:
+Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.0.0 je v oboch. Ďalšiu verziu pustíš na web v priečinku `E:\TMS\TMS` príkazom:
 
 ```
 git push origin main:redizajn
