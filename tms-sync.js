@@ -51,9 +51,21 @@
   /* ---------- zálohy v zariadení (IndexedDB) a do súboru ---------- */
   const PREF = /^(tms\.|stavba\.|sukromny\.|elsys\.|rozpocet\.|klimaoffice)/, SKIP = /\.sess$|^tms\.(dismiss|auth\.|stash\.)|^klimaoffice-cloud$/;
   S.dump = () => { const o = { app: 'tms', v: 1, at: new Date().toISOString(), data: {} }; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (PREF.test(k) && !SKIP.test(k)) o.data[k] = LS.getItem(k); } return o; };
-  const idb = () => new Promise((ok, no) => { const r = g.indexedDB.open('tms-zalohy', 1); r.onupgradeneeded = () => r.result.createObjectStore('z', { keyPath: 'at' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-  const tx = async (mode, f) => { const db = await idb(); try { return await new Promise((ok, no) => { const t = db.transaction('z', mode), q = f(t.objectStore('z')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); } finally { db.close(); } };
+  const idb = (name, key) => new Promise((ok, no) => { const r = g.indexedDB.open(name, 1); r.onupgradeneeded = () => r.result.createObjectStore('z', { keyPath: key }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const store = (name, key) => async (mode, f) => { const db = await idb(name, key); try { return await new Promise((ok, no) => { const t = db.transaction('z', mode), q = f(t.objectStore('z')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); } finally { db.close(); } };
+  const tx = store('tms-zalohy', 'at'), fx = store('tms-subory', 'id');
   const uid = () => g.TMSAuth && g.TMSAuth.uid ? g.TMSAuth.uid() : '';
+  /* celé súbory (fotky, doklady) v zariadení: {id, ns, name, blob, wait}. wait = ešte nie je na serveri, taký sa nikdy sám nezmaže; stiahnutých ostáva posledných 150 */
+  S.files = {
+    get: async id => { try { return await fx('readonly', s => s.get(id)); } catch (e) { return null; } },
+    put: async f => { try { await fx('readwrite', s => s.put(Object.assign({ uid: uid(), t: Date.now() }, f))); } catch (e) { return false; }
+      const old = (await S.files.all()).filter(x => !x.wait).sort((a, b) => b.t - a.t).slice(150); if (old.length) await fx('readwrite', s => { old.forEach(x => s.delete(x.id)); }).catch(() => {}); return true; },
+    del: async id => { try { await fx('readwrite', s => s.delete(id)); } catch (e) {} },
+    all: async () => { try { return (await fx('readonly', s => s.getAll())).filter(x => (x.uid || '') === uid()); } catch (e) { return []; } }
+  };
+  S.dataUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+  /* údaje aj so súbormi v jednom objekte; onlyWaiting = len súbory, ktoré ešte nie sú na serveri */
+  S.dumpAll = async onlyWaiting => { const o = S.dump(), l = (await S.files.all()).filter(f => f.wait || !onlyWaiting); if (l.length) { o.files = {}; for (const f of l) try { o.files[f.id] = { ns: f.ns, name: f.name, wait: !!f.wait, url: await S.dataUrl(f.blob) }; } catch (e) {} } return o; };
   S.backups = async () => { try { return (await tx('readonly', s => s.getAll())).filter(b => (b.uid || '') === uid()).sort((a, b) => a.at < b.at ? 1 : -1); } catch (e) { return []; } };
   /* why: 'denna' | 'pred-synchronizaciou' | 'pred-obnovou'. Drží posledných 14 denných a 6 ostatných. */
   S.backup = async why => {
@@ -61,7 +73,7 @@
     try { await tx('readwrite', s => s.put({ at, why, uid: uid(), json })); } catch (e) { return false; }
     const l = await S.backups(), old = l.filter(b => b.why === 'denna').slice(14).concat(l.filter(b => b.why !== 'denna').slice(6));
     if (old.length) await tx('readwrite', s => { old.forEach(b => s.delete(b.at)); }).catch(() => {});
-    S.toFile('tms-' + (why === 'denna' ? 'denna' : why) + '-' + at.slice(0, 10) + (why === 'denna' ? '' : '-' + at.slice(11, 19).replace(/:/g, '')) + '.json', json);
+    S.toFile('tms-' + (why === 'denna' ? 'denna' : why) + '-' + at.slice(0, 10) + (why === 'denna' ? '' : '-' + at.slice(11, 19).replace(/:/g, '')) + '.json', JSON.stringify(await S.dumpAll(true)));
     return true;
   };
   /* Windows: priečinok záloh v Dokumentoch, Android: súbory aplikácie; na webe súbor stiahne používateľ sám */
@@ -92,6 +104,7 @@
       else if (/^klimaoffice:/.test(k)) { if (S.klimaRestore) n += S.klimaRestore(k.slice(12), parse(v)); else if (!LS.getItem('klimaoffice-cloud')) { LS.setItem(k, v); n++; } }
       else if (PREF.test(k) && !SKIP.test(k) && !/\.(cfg|last|target)$|^tms\.(konflikty|autobk|lastBackup)$|^klimaoffice-/.test(k)) LS.setItem(k, v);
     });
+    for (const id in obj(o.files) ? o.files : {}) try { const f = o.files[id]; if (/^data:/.test(f.url) && !await S.files.get(id)) await S.files.put({ id, ns: f.ns, name: f.name, wait: !!f.wait, blob: await (await fetch(f.url)).blob() }); } catch (e) {}
     return n;
   };
   S.syncAll = () => Promise.all(S.stores.map(s => s.sync()));

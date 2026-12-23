@@ -31,7 +31,7 @@
   TMS.on = f => listeners.push(f);
 
   /* ---------- nastavenia ---------- */
-  TMS.settings = () => { const s = Object.assign({ remindDefault: 15, klimaRemind: 60, klima: true, tasks: true, mods: {} }, jget(K.set, {}), P.get('settings', 'cal')); delete s.id; return s; };
+  TMS.settings = () => { const s = Object.assign({ remindDefault: 15, klimaRemind: 60, klima: true, tasks: true, pays: true, envs: true, sum: true, mods: {} }, jget(K.set, {}), P.get('settings', 'cal')); delete s.id; return s; };
   TMS.saveSettings = s => { P.put('settings', Object.assign({}, s, { id: 'cal' })); emit('change'); TMS.pushReminders(); };
 
   /* ---------- lokálna cache ---------- */
@@ -156,21 +156,53 @@
     drop() { E().del('timer', 'run'); }
   };
 
-  /* ---------- pripomienky pre Windows ---------- */
-  TMS.pushReminders = function () {
-    if (!g.klimaTMS || !g.klimaTMS.setReminders) return;
-    const s = TMS.settings(), t0 = Date.now(), list = [];
-    const a = new Date(t0 - 86400000), b = new Date(t0 + 36 * 3600000);
-    TMS.events.list(a, b).concat(TMS.expand(a, b)).forEach(e => {
-      if (e.done || e.all_day) return;
+  /* ---------- upozornenia: udalosti, platby, prekročené obálky a zhrnutia ---------- */
+  const KN = 'tms.notif';   /* { seen: { id: čas prvého zistenia }, done: { id: čas ukázania na webe } } */
+  TMS.reminders = function (hours) {
+    const s = TMS.settings(), t0 = Date.now(), end = t0 + hours * 36e5, list = [], V = g.TMSPrehlad, N = jget(KN, {}), seen = N.seen || {}; let ch = false;
+    TMS.events.list(new Date(t0 - 86400000), new Date(end)).concat(TMS.expand(new Date(t0 - 86400000), new Date(end))).forEach(e => {
+      if (e.done || (e.all_day && e.source !== 'manual')) return;
       let rm = e.remind_min; if (rm === null || rm === undefined) rm = e.source === 'klima' ? s.klimaRemind : s.remindDefault;
       if (rm === null || rm < 0) return;
-      const at = +new Date(e.starts_at) - rm * 60000; if (at < t0 - 120000 || +new Date(e.starts_at) < t0) return;
-      const st = new Date(e.starts_at);
-      list.push({ id: e.id + '@' + at, at, title: e.title, body: (rm ? 'Začína o ' + rm + ' min' : 'Začína teraz') + ' (' + pad(st.getHours()) + ':' + pad(st.getMinutes()) + ')' + (e.place ? ' · ' + e.place : '') });
+      const st = new Date(e.starts_at), miesto = e.place ? ' · ' + e.place : '';
+      if (e.all_day) { const at = new Date(st).setHours(8, 0, 0, 0); if (at >= t0) list.push({ id: e.id + '@' + at, at, title: e.title, body: 'Dnes, celý deň' + miesto }); return; }
+      const at = +st - rm * 60000; if (at < t0 - 120000 || +st < t0) return;
+      list.push({ id: e.id + '@' + at, at, title: e.title, body: (rm ? 'Začína o ' + rm + ' min' : 'Začína teraz') + ' (' + pad(st.getHours()) + ':' + pad(st.getMinutes()) + ')' + miesto });
     });
-    try { g.klimaTMS.setReminders(list); } catch (e) {}
+    /* čo malo prísť, keď aplikácia nebežala, sa ohlási raz pri prvom zistení */
+    const add = (id, at, title, body) => { if (at <= t0) { if (!seen[id]) { seen[id] = t0; ch = true; } at = seen[id]; if (t0 - at > 10 * 60000) return; } else if (at > end) return; list.push({ id, at, title, body }); };
+    if (V) {
+      const U = V.u, now = U.today(), o8 = d => +new Date(d + 'T08:00:00'), dni = Math.ceil(hours / 24);
+      if (s.pays) V.fin.payments(dni).forEach(p => {
+        if (p.days >= 0) add('pay:' + p.id, o8(p.date), 'Dnes sa platí: ' + p.name, U.eur(p.amount) + ' · ' + V.modName(p.n));
+        if (p.id.slice(0, 2) === 'e:') add('late:' + p.id, o8(U.addDays(p.date, 1)), 'Po splatnosti: ' + p.name, U.eur(p.amount) + ' · splatné ' + U.fdate(p.date));
+      });
+      if (s.envs && V.can('rozpocet')) V.fin.envelopes().forEach(e => { if (e.p > 100) add('env:' + now.slice(0, 7) + ':' + e.id, 0, 'Prekročená obálka ' + e.c, 'Minuté ' + U.eur(e.spent) + ' z ' + U.eur(e.limit)); });
+      if (s.sum) for (let i = 0; i <= dni; i++) { const d = U.addDays(now, i); if (U.mondayOf(d) === d) add('sum:w:' + d, o8(d), 'Zhrnutie minulého týždňa', 'Hodiny, výdavky a splnené ciele nájdeš v časti Dnes.'); if (d.slice(8) === '01') add('sum:m:' + d, o8(d), 'Zhrnutie minulého mesiaca', 'Hodiny, výdavky a splnené ciele nájdeš v časti Dnes.'); }
+    }
+    if (ch) { for (const k in seen) if (t0 - seen[k] > 70 * 864e5) delete seen[k]; jset(KN, Object.assign(jget(KN, {}), { seen })); }
+    return list.sort((a, b) => a.at - b.at);
   };
+  const isWin = () => !!(g.klimaTMS && g.klimaTMS.setReminders), isNat = () => !!(g.TMSNative && g.TMSNative.setReminders), webOk = () => 'Notification' in g && Notification.permission === 'granted';
+  let web = [];
+  async function show(r) {
+    try { const sw = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (sw && sw.active) return await sw.showNotification(r.title, { body: r.body, tag: r.id }); } catch (e) {}
+    try { const n = new Notification(r.title, { body: r.body, tag: r.id }); n.onclick = () => { g.focus(); n.close(); g.location.href = /^(pay|late|env|sum):/.test(r.id) ? 'hub.html#dnes' : 'calendar.html?hub=1'; }; } catch (e) {}
+  }
+  /* web: ukáže sa len pri otvorenej stránke, každé upozornenie raz aj pri viacerých kartách */
+  function webTick() { const t = Date.now(); web.forEach(r => { if (r.at > t || t - r.at > 10 * 60000) return; const N = jget(KN, {}), done = N.done || (N.done = {}); if (done[r.id]) return; for (const k in done) if (t - done[k] > 40 * 864e5) delete done[k]; done[r.id] = t; jset(KN, N); show(r); }); }
+  TMS.pushReminders = function () {
+    try { if (isWin()) g.klimaTMS.setReminders(TMS.reminders(36)); else if (isNat()) g.TMSNative.setReminders(TMS.reminders(14 * 24)); else if (webOk()) { web = TMS.reminders(24); webTick(); } } catch (e) { console.warn('Upozornenia:', e); }
+  };
+  TMS.notify = {
+    state: () => isWin() ? 'win' : isNat() ? 'native' : !('Notification' in g) ? 'none' : Notification.permission,
+    async enable() { await Notification.requestPermission(); TMS.pushReminders(); },
+    test() { const r = { id: 'test:' + Date.now(), at: Date.now(), title: 'Upozornenia fungujú', body: 'Takto ti dá TMS vedieť o udalostiach a platbách.' }; if (isWin()) g.klimaTMS.setReminders([r].concat(TMS.reminders(36))); else if (isNat()) g.TMSNative.setReminders([r].concat(TMS.reminders(14 * 24))); else show(r); }
+  };
+  /* nová platba alebo výdavok sa prejaví hneď, časový výhľad sa obnovuje aj v appke otvorenej celé dni */
+  let pt = null; const pushSoon = () => { clearTimeout(pt); pt = setTimeout(TMS.pushReminders, 1000); };
+  setTimeout(() => ['rozpocet', 'stavba'].forEach(ns => { const D = g.TMSDocs.made[ns]; if (D) D.on(t => { if (t !== 'status') pushSoon(); }); }), 800);
+  setInterval(TMS.pushReminders, 5 * 60000); setInterval(webTick, 30000);
 
   /* ---------- Supabase ---------- */
   const auth = () => { const a = g.TMSAuth, c = a && a.cfg && a.cfg(); return c && a.ok() ? { a, c } : null; };

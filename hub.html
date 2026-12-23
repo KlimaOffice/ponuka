@@ -234,7 +234,7 @@ body.gridview #scene,body.gridview #info{display:none}
 /* mobil: horné tlačidlá sa zmestia vedľa seba aj na 320 px, polia bez priblíženia na iPhone */
 @media (max-width:980px){.logo{flex:none}.gc,.mc p,.bub{overflow-wrap:anywhere}#dots button{position:relative}#dots button::after{content:"";position:absolute;inset:-18px -5px}
 .dlg{max-height:88dvh;overflow:auto;overscroll-behavior:contain}.dlg .btn,.seg2 button{min-height:44px}textarea,input[type=password],input[type=text],input[type=date],input[type=number],input[type=email],select{font-size:16px}}
-@media (max-width:480px){header{padding-left:16px;padding-right:16px;gap:6px}header>div:nth-child(2){display:none}.hb{flex:0 1 44px;min-width:0;padding:0;text-align:center}.dlg .hb{flex:none;padding:0 13px}}
+@media (max-width:480px){header{padding-left:16px;padding-right:16px;gap:6px}header>div:nth-child(2){display:none}header .hb{flex:0 1 44px;min-width:0;padding:0;text-align:center}.dlg .hb{flex:none;padding:0 13px}}
 @media (max-width:374px){.logo{display:none}}
 /* okno synchronizácie */
 .syl{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
@@ -252,6 +252,15 @@ body.gridview #scene,body.gridview #info{display:none}
 body:not(.gridview) #stagewrap{flex-direction:row;height:100%;gap:16px}#scene{flex:1 1 58%;min-width:0;width:auto;height:236px;overflow:hidden}#info{flex:1 1 42%;min-width:0;min-height:0;margin:0}#info .t{font-size:22px}.go{margin-top:12px}
 .mc .face{padding:14px 16px}.mc .ico{width:42px;height:42px;margin:8px 0}.mc .ico svg{width:24px;height:24px}.mc h2{font-size:17px}.mc p{font-size:12px;margin-top:4px}}
 
+.hb{white-space:nowrap}header .hb{display:inline-flex;align-items:center;justify-content:center;gap:7px}@media (min-width:481px){header{gap:10px}header .hb{flex:none}}.hb svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}header h1,header small{white-space:nowrap}
+@media (min-width:981px) and (max-width:1560px){#bview span,#bsearch span,#bui span,#bset span,#bacc span{display:none}#bview,#bsearch,#bui,#bset,#bacc{width:38px;padding:0}#bout .em{max-width:130px}}
+@media (min-width:981px){body.gridview #stagewrap{overflow-y:auto;justify-content:safe center}body.gridview #mgrid{align-content:start;padding:3px}}
+#bdnes[aria-pressed=true]{background:var(--a);color:var(--on-a);border-color:transparent}
+#badd{background:var(--a);color:var(--on-a);border-color:transparent}#badd:hover{background:var(--a);filter:brightness(1.07)}
+#toasts{position:fixed;right:18px;bottom:18px;z-index:100;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;display:flex;gap:12px;align-items:center;max-width:min(420px,calc(100vw - 36px));padding:10px 14px;background:var(--surf3);border:1px solid var(--line2);border-radius:var(--r-m);box-shadow:var(--sh2);font-size:13.5px}.toast button{border:0;background:none;font-weight:650;min-height:36px;text-decoration:underline;text-underline-offset:3px}
+/* mobil: plávajúce tlačidlo + (hlavička bez rozmazania, inak by sa poloha počítala od nej) */
+@media (max-width:980px){.hb svg{width:19px;height:19px}header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}#badd{position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:56px;height:56px;min-width:56px;padding:0;border-radius:18px;font-size:30px;font-weight:400;line-height:1;box-shadow:var(--sh2)}#badd b{font-weight:500}#badd span{display:none}body.gridview main{padding-bottom:88px}#toasts{left:14px;right:84px;align-items:stretch;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}}
 #bout .em{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom;font-size:12.5px;color:var(--muted)}@media (max-width:980px){#bout .em{display:none}}
 </style>
 </head>
@@ -262,15 +271,17 @@ body:not(.gridview) #stagewrap{flex-direction:row;height:100%;gap:16px}#scene{fl
   <div><h1>Time Management System</h1><small id="date"></small></div>
   <div class="sp"></div>
   <div id="clock">--:--</div>
-  <button class="hb" id="bview" aria-label="Prepnúť zobrazenie modulov">▦ <span>Mriežka</span></button>
-  <button class="hb" id="bsearch" aria-label="Hľadať">🔎 <span>Hľadať</span></button>
-  <button class="hb" id="bui" aria-label="Vzhľad a záloha">🎨 <span>Vzhľad</span></button>
-  <button class="hb" id="bplan" aria-label="Ranný plán">☀ <span>Ranný plán</span></button>
+  <button class="hb" id="bview" aria-label="Prepnúť zobrazenie modulov" title="Mriežka alebo karusel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Mriežka</span></button>
+  <button class="hb" id="bsearch" aria-label="Hľadať" title="Hľadať (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Hľadať</span></button>
+  <button class="hb" id="bui" aria-label="Vzhľad a záloha" title="Vzhľad a záloha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.4 0 2-1 2-2 0-1.5-1-1.6-1-2.7 0-.9.7-1.3 1.6-1.3H17a4 4 0 004-4c0-4.5-4-8-9-8z"/><path d="M7.5 12.5h.01M9.5 8h.01M14.5 7.5h.01"/></svg><span>Vzhľad</span></button>
+  <button class="hb" id="bdnes" aria-label="Dnes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span>Dnes</span></button>
   <button class="hb" id="bsync" aria-label="Synchronizácia"><i></i> <span></span></button>
-<button class="hb" id="bset" aria-label="Nastavenia">⚙ <span>Nastavenia</span></button>
-  <button class="hb" id="bacc" aria-label="Nastavenie účtu">👤 <span>Účet</span></button>
-  <button class="hb" id="bout" aria-label="Odhlásiť sa" title="Odhlásiť sa"><span class="em"></span> ⎋</button>
+<button class="hb" id="bset" aria-label="Nastavenia" title="Nastavenia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Nastavenia</span></button>
+  <button class="hb" id="bacc" aria-label="Nastavenie účtu" title="Nastavenie účtu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg><span>Účet</span></button>
+  <button class="hb" id="bout" aria-label="Odhlásiť sa" title="Odhlásiť sa"><span class="em"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M16 8l4 4-4 4M20 12H9"/></svg></button>
+  <button class="hb" id="badd" aria-label="Rýchle pridanie" title="Rýchle pridanie (Ctrl medzerník)"><b aria-hidden="true">+</b> <span>Pridať</span></button>
 </header>
+<div id="dnes" hidden></div>
 <main>
   <div id="stagewrap">
     <div id="scene">
@@ -290,13 +301,17 @@ body:not(.gridview) #stagewrap{flex-direction:row;height:100%;gap:16px}#scene{fl
 <div id="mod"></div>
 <div id="modal"><div class="dlg" id="dlg"></div></div>
 <div id="fx"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
 <div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v úlohách, výdavkoch, kontaktoch, udalostiach…" autocomplete="off"><div class="res" id="gsres"></div></div></div>
 <script src="tms-sync.js"></script>
 <script src="tms-docs.js"></script>
 <script src="tms-core.js"></script>
+<script src="tms-prehlad.js"></script>
 <script src="tms-klima.js"></script>
 <script src="tms-shell.js"></script>
 <script src="tms-ucet.js"></script>
+<script src="tms-rychlo.js"></script>
+<script src="tms-dnes.js"></script>
 <script>
 (async function(){
 if(window.TMSAuth&&TMSAuth.cfg()&&!TMSAuth.access())try{await Promise.race([TMSAuth.loadAccess(),new Promise(r=>setTimeout(r,3000))])}catch(e){}
@@ -328,7 +343,7 @@ $('#dots').innerHTML=MODS.map((m,i)=>`<button data-i="${i}" aria-label="${esc(m.
 /* ---------- mriežka modulov ---------- */
 const GV=()=>localStorage.getItem('tms.hubview')||(matchMedia('(min-width:981px) and (hover:hover)').matches?'grid':'carousel');
 $('#mgrid').innerHTML=MODS.map((m,i)=>`<button class="gc" data-i="${i}" style="--a:${m.a}" aria-label="${esc(m.name)}"><span class="gico"><svg viewBox="0 0 24 24">${m.ico}</svg></span><span class="gn">0${m.n}</span><b>${esc(m.name)}</b><span class="gd">${esc(m.desc)}</span><span class="pill ok" data-badge="${m.n}"></span><kbd>Alt ${m.n}</kbd></button>`).join('');
-function applyView(){const g=GV()==='grid';document.body.classList.toggle('gridview',g);const b=$('#bview');b.innerHTML=(g?'◉ ':'▦ ')+'<span>'+(g?'Karusel':'Mriežka')+'</span>';paint()}
+function applyView(){const g=GV()==='grid';document.body.classList.toggle('gridview',g);const b=$('#bview');b.innerHTML=(g?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="5" width="8" height="14" rx="2"/><path d="M4 8v8M20 8v8"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>')+'<span>'+(g?'Karusel':'Mriežka')+'</span>';paint()}
 $('#bview').onclick=()=>{localStorage.setItem('tms.hubview',GV()==='grid'?'carousel':'grid');applyView()};
 document.querySelectorAll('.gc').forEach(c=>c.addEventListener('click',()=>{cur=+c.dataset.i;localStorage.setItem('tms.last',MODS[cur].n);window.__gc=c;paint();enter()}));
 
@@ -354,11 +369,12 @@ addEventListener('keydown',e=>{
   if($('#gs').classList.contains('show'))return;
   if($('#modal').classList.contains('show')){if(e.key==='Escape')closeModal();return}
   if($('#mod').classList.contains('show')){if(e.key==='Escape')leaveMod();return}
-  if(e.target.matches('input,textarea'))return;
+  if(DNES.shown()){if(e.key==='Escape')DNES.close();return}
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select')||((e.key==='Enter'||e.key===' ')&&e.target.closest('header,#today')))return;
   if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Enter'||e.key===' '){e.preventDefault();enter()}
-  else if(/^[1-6]$/.test(e.key))goTo(+e.key-1);
+  else{const i=MODS.findIndex(m=>String(m.n)===e.key);if(i>=0)goTo(i)}
 });
-let wl=0;addEventListener('wheel',e=>{if($('#mod').classList.contains('show')||$('#modal').classList.contains('show'))return;if(e.target.closest('#today'))return;const t=Date.now();if(t-wl<650||Math.abs(e.deltaY+e.deltaX)<12)return;wl=t;step((e.deltaY+e.deltaX)>0?1:-1)},{passive:true});
+let wl=0;addEventListener('wheel',e=>{if($('#mod').classList.contains('show')||$('#modal').classList.contains('show'))return;if(DNES.shown()||e.target.closest('#today'))return;const t=Date.now();if(t-wl<650||Math.abs(e.deltaY+e.deltaX)<12)return;wl=t;step((e.deltaY+e.deltaX)>0?1:-1)},{passive:true});
 let sx=null;const sc=$('#scene');
 {let tx=null,ty=null;const tw=$('#scene');
 tw.addEventListener('touchstart',e=>{if(e.target.closest('.arrow,button.go,#dots'))return;const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
@@ -407,8 +423,8 @@ function renderToday(){
     const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
     if(ev.length)extra+='<div class="ov2">Z kalendára dnes</div>'+ev.slice(0,12).map(e=>'<div class="ev2" style="--m:'+modColor(e.module)+'"><b>'+(e.all_day?'celý deň':hm(new Date(e.starts_at)))+'</b><span>'+esc(e.title)+'</span></div>').join('');
     let late=0;['sukromny','elsys','stavba'].forEach(ns=>docsOf(ns,'tasks').forEach(d=>{if((d.progress||0)<100&&(d.due||'9')<dstr())late++}));
-    if(late)extra+='<div class="warn">⚠ '+late+' úloh po termíne v moduloch</div>'}catch(e){}
-  $('#items').insertAdjacentHTML('beforeend',extra);
+    if(late)extra+='<div class="warn">⚠ '+TMSPrehlad.u.pl(late,'úloha','úlohy','úloh')+' po termíne v moduloch</div>'}catch(e){}
+  $('#items').insertAdjacentHTML('beforeend',extra);DNES.render();
   let evToday=0;try{const a=new Date();a.setHours(0,0,0,0);evToday=TMS.events.list(a,new Date(+a+86400000)).length+TMS.expand(a,new Date(+a+86400000)).length}catch(e){}
   MODS.forEach(m=>{const b=document.querySelector('[data-badge="'+m.n+'"]');if(!b)return;if(m.n===5){b.textContent=evToday?evToday+' udalost'+(evToday===1?'':evToday<5?'i':'í')+' dnes':'Pripravené';return}const open=it.filter(t=>t.module===m.n&&!t.done).length,all=it.filter(t=>t.module===m.n).length;b.textContent=all?(open?open+' úloh'+(open===1?'a':open<5?'y':'')+' dnes':'Dnes hotovo'):(stat(m.n)||(m.ready?'Pripravené':'Čoskoro'))});
   document.querySelectorAll('#mgrid [data-badge]').forEach(g=>{const f=document.querySelector('#ring [data-badge="'+g.dataset.badge+'"]');if(f)g.textContent=f.textContent});
@@ -482,6 +498,7 @@ async function ask(text,hidden){
   if(!t.textContent)t.remove();$('#cin').focus();
 }
 function send(){const v=$('#cin').value.trim();if(!v)return;$('#cin').value='';ask(v)}
+const UPT={win:['Upozornenia Windows','Ukážu sa, aj keď je okno zatvorené (aplikácia beží pri hodinách).','Vyskúšať'],native:['Upozornenia v telefóne','Ukážu sa, aj keď je aplikácia zatvorená.','Vyskúšať'],granted:['Upozornenia v prehliadači','Ukážu sa, kým je stránka otvorená.','Vyskúšať'],default:['Upozornenia v prehliadači','Sú vypnuté. Prehliadač sa ťa opýta na povolenie.','Povoliť'],denied:['Upozornenia v prehliadači','Sú zakázané. Povoľ ich v nastaveniach tejto stránky v prehliadači.',''],none:['Upozornenia v prehliadači','Tento prehliadač ich nepodporuje.','']};
 async function openSettings(){
   let st={hasKey:false,autostart:false,version:''};if(isEl){try{st=await klimaTMS.state()}catch(e){}}
   openModal(`<h3>Nastavenia</h3><div class="sub">Time Management System ${esc(st.version||'')}</div>
@@ -489,21 +506,29 @@ async function openSettings(){
    <div class="set" style="display:block"><div>Claude API kľúč <small>${st.hasKey?'Kľúč je uložený (šifrovane vo Windows).':'Bez kľúča funguje len ručné zadanie plánu. Kľúč získaš na console.anthropic.com.'}</small></div>
    <div class="row"><input type="password" id="key" placeholder="${st.hasKey?'••••••••  (zadaj nový pre zmenu)':'sk-ant-…'}"><button class="btn" id="ksave">Uložiť</button>${st.hasKey?'<button class="btn ghost" id="kdel">Vymazať</button>':''}</div></div>`
    :'<div class="empty">Autoštart a Claude agenti fungujú v aplikácii pre Windows.</div>'}
+   <h4 style="margin:18px 0 2px;font-size:15px">Upozornenia</h4>
+   ${[['pays','Platby','V deň platby o 8:00, faktúry stavby aj deň po splatnosti.'],['envs','Prekročená obálka','Raz za mesiac pre každú kategóriu.'],['sum','Zhrnutie','V pondelok a prvý deň v mesiaci o 8:00.']].filter(x=>x[0]==='sum'||TMSPrehlad.can('rozpocet')||(x[0]==='pays'&&TMSPrehlad.can('stavba'))).map(x=>`<div class="set"><div>${x[1]}<small>${x[2]}</small></div><button class="sw ${TMS.settings()[x[0]]?'on':''}" data-up="${x[0]}" role="switch" aria-checked="${!!TMS.settings()[x[0]]}" aria-label="${x[1]}"></button></div>`).join('')}
+   <div class="set"><div>${UPT[TMS.notify.state()][0]}<small>${UPT[TMS.notify.state()][1]}</small></div>${UPT[TMS.notify.state()][2]?`<button class="btn ghost" id="upt" style="flex:none">${UPT[TMS.notify.state()][2]}</button>`:''}</div>
    <div class="row"><button class="btn ghost" id="sclose">Zavrieť</button></div>`);
   $('#sclose').onclick=closeModal;
+  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const s=TMS.settings();s[b.dataset.up]=!s[b.dataset.up];TMS.saveSettings(s);b.classList.toggle('on',s[b.dataset.up]);b.setAttribute('aria-checked',s[b.dataset.up])});
+  if($('#upt'))$('#upt').onclick=async()=>{const s=TMS.notify.state();if(s==='default'){await TMS.notify.enable();openSettings()}else TMS.notify.test()};
   if(isEl){$('#sw').onclick=async()=>{const on=!$('#sw').classList.contains('on');const r=await klimaTMS.setAutostart(on);$('#sw').classList.toggle('on',!!r)};
     $('#ksave').onclick=async()=>{const k=$('#key').value.trim();if(!k)return;const r=await klimaTMS.setKey(k);if(r.ok)openSettings();else alert(r.error)};
     if($('#kdel'))$('#kdel').onclick=async()=>{await klimaTMS.setKey('');openSettings()}}
 }
 $('#bsearch').onclick=()=>TMSShell.openSearch();$('#bui').onclick=()=>TMSShell.uiModal();document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();TMSShell.openSearch()}});
 {const A=window.TMSAuth,o=$('#bout');if(A&&A.ok()){o.querySelector('.em').textContent=A.email();o.onclick=()=>TMSShell.logout();$('#bacc').onclick=()=>TMSUcet.open({logout:()=>TMSShell.logout()})}else o.style.display=$('#bacc').style.display='none'}
-$('#bplan').onclick=openPlan;$('#bplan2').onclick=openPlan;$('#bset').onclick=openSettings;
+$('#bplan2').onclick=openPlan;$('#badd').onclick=()=>TMSRychlo.open();
+const DNES=TMSDnes.mount({el:$('#dnes'),btn:$('#bdnes'),color:modColor,plan:openPlan});$('#bset').onclick=openSettings;
 /* ---------- hodiny ---------- */
 function tick(){const n=new Date();$('#clock').textContent=n.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'});const ds=n.toLocaleDateString('sk-SK',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#date').textContent=ds.charAt(0).toUpperCase()+ds.slice(1)}
 tick();setInterval(tick,15000);
 /* ---------- štart ---------- */
 applyView();renderToday();
 if(isEl)klimaTMS.onOpenPlan(()=>{leaveMod();openPlan()});
+if(location.hash==='#dnes'||localStorage.getItem('tms.dnes.start'))DNES.open();
+addEventListener('hashchange',()=>{if(location.hash==='#dnes'){leaveMod();DNES.open()}});
 let arr=null;try{arr=sessionStorage.getItem('tms.arrive');sessionStorage.removeItem('tms.arrive')}catch(e){}
 if(arr){const ai=MODS.findIndex(x=>x.n===+arr),m=MODS[ai];if(m){cur=ai;rot=-cur*STEP;paint()}document.documentElement.style.setProperty('--fx','50% 50%');document.body.classList.add('arrive');setTimeout(()=>document.body.classList.remove('arrive'),FAST?650:1200)}
 (async()=>{

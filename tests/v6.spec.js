@@ -17,7 +17,7 @@ test('6.0: paleta prikazov, zbalenie menu, toast', async () => {
   expect(await page.evaluate(() => document.documentElement.dataset.nav)).toBeUndefined();
   // prepinac modulov
   await page.click('#mswb');
-  await expect(page.locator('#msw button')).toHaveCount(6);
+  await expect(page.locator('#msw button')).toHaveCount(7); // 6 modulov a Prehľad
   await page.keyboard.press('Escape');
   await page.click('#view', { position: { x: 5, y: 5 } });
   // toast po ulozeni

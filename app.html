@@ -15,6 +15,7 @@
 <script src="tms-ucet.js"></script>
 <script src="tms-sync.js"></script>
 <script src="tms-klima.js"></script>
+<script defer src="tms-rychlo.js"></script>
 <script>try{var t=localStorage.getItem('klima.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var z=+localStorage.getItem('klima.zoom');if(z>=0.8&&z<=1.5)document.documentElement.style.zoom=z;var h=document.documentElement,a=localStorage.getItem('klima.accent'),n=localStorage.getItem('klima.anim'),d=localStorage.getItem('klima.dens'),fx=localStorage.getItem('klima.fx');if(fx==='off')h.dataset.fx='off';if(a&&a!=='blue')h.dataset.accent=a;if(n==='off')h.dataset.anim='off';if(d==='compact')h.dataset.dens='compact';}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5536,6 +5537,16 @@ view.addEventListener('click',e=>{
 
 view.addEventListener('click',e=>{ const b=e.target.closest('[data-act="x-cz-seen"]'); if(!b) return; for(const d of S.cenyzmeny) if(!d.seen){ d.seen=true; persist('cenyzmeny/'+d.id,d); } renderView(); });
 
+/* odkaz z kalendára, z obrazovky Dnes alebo z hľadania: ?open=mo/ID, cp/ID, zak/ID */
+function otvorZaznam(spec){
+  const m=/^(mo|cp|zak)\/(.+)$/.exec(spec||''); if(!m) return; const id=m[2];
+  if(m[1]==='mo'){ if(S.montaze.some(x=>x.id===id)) notifGo('mo:'+id); }
+  else if(['monter','brigadnik'].includes(Cloud.curRole())) return;
+  else if(m[1]==='cp'){ const d=S.quotes.find(x=>x.id===id); if(d) gsGo({go:{k:'cp',q:d.number||d.customer?.name||''}}); }
+  else { const c=S.customers.find(x=>x.id===id), z=c&&custList().find(x=>x.name===c.name); if(z) gsGo({go:{k:'zak',id:z.key,q:z.name}}); }
+}
+window.addEventListener('klima-vydavok',e=>{ e.preventDefault(); S.expenses.push(e.detail); persist('expenses/'+e.detail.id,e.detail); if(S.module==='obrat') renderView(); });
+
 /* ============ štart ============ */
 async function boot(){
   routeFromHash(); renderAll();
@@ -5553,7 +5564,7 @@ async function boot(){
     setStatus(Store.db?'cloud':'local'); if(Cloud.offline) setStatus('err');
   }catch(e){ Store.ok=false; setStatus('err'); }
   const unlocked=S.settings.pinHash?lockShow():Promise.resolve();
-  S.loaded=true; renderAll();
+  S.loaded=true; renderAll(); otvorZaznam(new URLSearchParams(location.search).get('open'));
   if(window.klimaPhotos){ try{ S.ph=await window.klimaPhotos.getConfig(); }catch(e){} }
   if(window.klimaBackup){ try{ S.bk=await window.klimaBackup.getConfig(); await autoBackup(); setInterval(()=>autoBackup(),3600e3); }catch(e){} renderView(); }
   await unlocked;

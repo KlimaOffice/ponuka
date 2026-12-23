@@ -29,6 +29,7 @@ function showWin(hash) {
   const cur = win.webContents.getURL();
   if (hash === 'cal') { if (!/calendar\.html/.test(cur)) win.loadFile(path.join(__dirname, 'calendar.html'), { search: 'hub=1' }); }
   else if (hash && !/hub\.html/.test(cur)) win.loadFile(path.join(__dirname, 'hub.html'), { hash });
+  else if (hash === 'dnes') win.webContents.executeJavaScript("location.hash='';location.hash='dnes'").catch(() => {});
   else if (hash) win.webContents.send('tms:openPlan');
   if (win.isMinimized()) win.restore();
   if (!win.isVisible()) { win.maximize(); win.show(); }
@@ -43,7 +44,7 @@ function remCheck() {
     if (r.at <= t && t - r.at < 10 * 60000 && !fired[r.id]) {
       fired[r.id] = t; ch = true;
       const n = new Notification({ title: r.title, body: r.body, icon: path.join(__dirname, 'icon.png') });
-      n.on('click', () => showWin('cal')); n.show();
+      n.on('click', () => showWin(/^(pay|late|env|sum):/.test(r.id) ? 'dnes' : 'cal')); n.show();
     }
   }
   if (ch) { for (const k of Object.keys(fired)) if (t - fired[k] > 3 * 86400000) delete fired[k]; st.fired = fired; tmsWrite(st); }
@@ -137,6 +138,16 @@ async function offerPdf(html) {
     fs.rmSync(tmp, { force: true });
   }
 }
+
+/* zhrnutie a výkaz hodín -> PDF, miesto vyberie používateľ */
+ipcMain.handle('tms:savePdf', async (e, { name, html }) => {
+  try {
+    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Uložiť PDF', defaultPath: path.join(app.getPath('documents'), path.basename(String(name || 'tms.pdf'))), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+    fs.writeFileSync(r.filePath, await offerPdf(String(html))); shell.openPath(r.filePath);
+    return { ok: true, file: r.filePath };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
 
 ipcMain.handle('mail:send', async (e, m) => {
   const c = readCfg();

@@ -17,7 +17,6 @@ const H={esc,eur,pad,today,fdate,num,addDays,mondayOf,diffDays,ds,
   name:(col,id,k)=>{const r=D.get(col,id);return r?r[k||'name']||r.title||'':''},
   cfg:()=>Object.assign({},M.defaults||{},D.get('settings','main')||{}),
   list:c=>D.list(c),
-  streak(log){const set=new Set(log||[]);let d=today();if(!set.has(d))d=addDays(d,-1);let n=0;while(set.has(d)){n++;d=addDays(d,-1)}return n},
   nextYearly(date){if(!date)return'';const t=today(),y=+t.slice(0,4),md=date.slice(5);let c=y+'-'+md;if(c<t)c=(y+1)+'-'+md;return c},
   bars(rows,fmt){const mx=Math.max(1,...rows.map(r=>r[1]));return '<div class="bars">'+rows.map(r=>'<div class="br"><span>'+esc(r[0])+'</span><div class="pb" style="margin:0"><i style="width:'+(r[1]/mx*100)+'%"></i></div><span>'+(fmt?fmt(r[1]):r[1])+'</span></div>').join('')+'</div>'},
   hero:(small,h1,p)=>'<div class="hero"><small>'+small+'</small><h1>'+h1+'</h1><p>'+(p||'')+'</p></div>',
@@ -38,29 +37,17 @@ const H={esc,eur,pad,today,fdate,num,addDays,mondayOf,diffDays,ds,
   kpis:a=>'<div class="kpis">'+a.map(k=>'<div class="kpi '+(k[3]||'')+'"><small>'+k[0]+'</small><b>'+k[1]+'</b><span>'+(k[2]||'&nbsp;')+'</span></div>').join('')+'</div>',
   pb:(p,cls)=>'<div class="pb '+(cls||'')+'"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></div>'
 };
-/* ---------- súbory ---------- */
-const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
-const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
-function scale(img,max,q){const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*r));c.height=Math.max(1,Math.round(img.height*r));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(res=>c.toBlob(b=>res({blob:b,url:c.toDataURL('image/jpeg',q)}),'image/jpeg',q))}
-async function makeEntry(file){
-  const id=D.uuid(),e={id,name:file.name,type:file.type};
-  if(/^image\//.test(file.type)){const img=await loadImg(await readURL(file)),full=await scale(img,1600,.78),th=await scale(img,320,.6);e.thumb=th.url;e.type='image/jpeg';e.name=file.name.replace(/\.\w+$/,'')+'.jpg';
-    if(D.canUpload()){try{await D.upload(id+'.jpg',full.blob);e.path=id+'.jpg';return e}catch(x){}}e.data=full.url;return e}
-  if(D.canUpload()){try{const p=id+'-'+file.name.replace(/[^\w.\-]+/g,'_');await D.upload(p,file);e.path=p;return e}catch(x){}}
-  if(file.size>1000000)throw new Error('Súbor je väčší ako 1 MB. Pripoj Supabase (⚙), aby sa dokumenty ukladali na server.');
-  e.data=await readURL(file);return e;
-}
-async function openFile(f){try{const u=f.data||await D.fileUrl(f.path);if(/^image\//.test(f.type)){$('#lb img').src=u;$('#lb').classList.add('show')}else{const a=document.createElement('a');a.href=u;a.download=f.name;a.target='_blank';a.click()}}catch(e){alert(e.message)}}
 /* ---------- zobrazenie ---------- */
-function thumbs(files){return files&&files.length?'<div class="thumbs">'+files.map((f,i)=>f.thumb?'<img src="'+f.thumb+'" data-f="'+i+'" alt="">':'<div class="fi" data-f="'+i+'">📄 '+esc(f.name).slice(0,22)+'</div>').join('')+'</div>':''}
-function itemHtml(col,d){const r=M.sec[col].row(d,H);return '<div class="item" data-id="'+esc(d.id)+'" data-col="'+col+'"><div style="flex:1;min-width:0"><div class="t">'+esc(r.t)+'</div>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.html||'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+thumbs(r.files)+'</div>'+(r.amt?'<span class="amt">'+r.amt+'</span>':'')+(r.b?'<span class="badge '+(r.bc||'')+'">'+esc(r.b)+'</span>':'')+(r.p!=null?'<span class="amt">'+Math.round(r.p)+' %</span>':'')+(r.act?'<button class="btn sm '+(r.actOn?'':'ghost')+'" data-act="1">'+esc(r.act)+'</button>':'')+'</div>'}
+const thumbs=files=>TMSShell.thumbs(files,'f'),openFile=f=>TMSShell.openFile(D,f);
+const rowOf=(col,d)=>TMSShell.rowTags(M.sec[col].row(d,H),d);
+function itemHtml(col,d){const r=rowOf(col,d);return '<div class="item" data-id="'+esc(d.id)+'" data-col="'+col+'">'+TMSShell.chk(r,d)+'<div style="flex:1;min-width:0"><div class="t">'+esc(r.t)+'</div>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.html||'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+thumbs(r.files)+'</div>'+(r.amt?'<span class="amt">'+r.amt+'</span>':'')+(r.b?'<span class="badge '+(r.bc||'')+'">'+esc(r.b)+'</span>':'')+(r.p!=null?'<span class="amt">'+Math.round(r.p)+' %</span>':'')+(r.act?'<button class="btn sm '+(r.actOn?'':'ghost')+'" data-act="1">'+esc(r.act)+'</button>':'')+'</div>'}
 function tableHtml(col,all){
-  const S=M.sec[col],rs=all.map(d=>({d,r:S.row(d,H)})),amt=rs.some(x=>x.r.amt),st=rs.some(x=>x.r.b),pr=rs.some(x=>x.r.p!=null);
+  const S=M.sec[col],rs=all.map(d=>({d,r:rowOf(col,d)})),amt=rs.some(x=>x.r.amt),st=rs.some(x=>x.r.b),pr=rs.some(x=>x.r.p!=null);
   return '<div class="tw"><table class="dt"><thead><tr><th>Názov</th><th>Detail</th>'+(pr?'<th class="num">Pokrok</th>':'')+(amt?'<th class="num">Suma</th>':'')+(st?'<th>Stav</th>':'')+'</tr></thead><tbody>'+rs.map(x=>'<tr data-id="'+esc(x.d.id)+'" data-col="'+col+'"><td><b>'+esc(x.r.t)+'</b></td><td>'+esc(x.r.s||'')+'</td>'+(pr?'<td class="num">'+(x.r.p!=null?Math.round(x.r.p)+' %':'')+'</td>':'')+(amt?'<td class="num" data-v="'+esc(String(x.r.amt).replace(/[^\d,.\-]/g,''))+'">'+x.r.amt+'</td>':'')+(st?'<td>'+(x.r.b?'<span class="badge '+(x.r.bc||'')+'">'+esc(x.r.b)+'</span>':'')+'</td>':'')+'</tr>').join('')+'</tbody></table></div>';
 }
 function boardView(col,S,all){
   const B=S.board;let h='<div class="board">';
-  B.cols.forEach(c=>{const items=all.filter(d=>(B.get?B.get(d):(d[B.field]||B.cols[0]))===c);h+='<div class="kcol" data-col="'+esc(c)+'"><h4><span>'+esc(c)+'</span><span>'+items.length+'</span></h4>'+items.map(d=>{const r=S.row(d,H);return '<div class="kc" draggable="true" data-id="'+esc(d.id)+'" data-kc="'+col+'"><b>'+esc(d.name||d.title||r.t)+'</b>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+'</div>'}).join('')+'</div>'});
+  B.cols.forEach(c=>{const items=all.filter(d=>(B.get?B.get(d):(d[B.field]||B.cols[0]))===c);h+='<div class="kcol" data-col="'+esc(c)+'"><h4><span>'+esc(c)+'</span><span>'+items.length+'</span></h4>'+items.map(d=>{const r=rowOf(col,d);return '<div class="kc" draggable="true" data-id="'+esc(d.id)+'" data-kc="'+col+'"><b>'+esc(d.name||d.title||r.t)+'</b>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+'</div>'}).join('')+'</div>'});
   return h+'</div>';
 }
 function listView(col){
@@ -116,6 +103,7 @@ function edit(col,d){
       case'email':return '<div class="f">'+L+'<input type="email" id="'+id+'" value="'+esc(v)+'"></div>';
       case'sel':return '<div class="f">'+L+'<select id="'+id+'">'+f.o.map(o=>'<option '+(o===v||(!v&&o===f.o[0])?'selected':'')+'>'+o+'</option>').join('')+'</select></div>';
       case'ref':return '<div class="f">'+L+'<select id="'+id+'"><option value="">—</option>'+D.list(f.c).sort((a,b)=>String(a[f.n]||a.title||'')<String(b[f.n]||b.title||'')?-1:1).map(s=>'<option value="'+esc(s.id)+'" '+(s.id===v?'selected':'')+'>'+esc(s[f.n]||s.title||'')+'</option>').join('')+'</select></div>';
+      case'proj':return '<div class="f">'+L+'<select id="'+id+'"><option value="">Všetky projekty</option>'+TMSPrehlad.list('elsys','projects').map(s=>'<option value="'+esc(s.id)+'" '+(s.id===v?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></div>';
       case'pct':return '<div class="f">'+L.replace('</label>',' <b id="pv_'+f.k+'">'+v+' %</b></label>')+'<input type="range" min="0" max="100" step="5" id="'+id+'" value="'+v+'"></div>';
       case'bool':return '<label class="chk"><input type="checkbox" id="'+id+'" '+(v?'checked':'')+'> '+f.l+'</label>';
       case'stars':return '<div class="f">'+L+'<select id="'+id+'"><option value="0">—</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'" '+(+v===n?'selected':'')+'>'+'★'.repeat(n)+'</option>').join('')+'</select></div>';
@@ -127,11 +115,11 @@ function edit(col,d){
   let h='<h3>'+(isNew?'Nové':'Upraviť')+': '+S.one+'</h3>';S.fields.forEach(a=>{h+=inp(a)});
   h+='<div class="mrow"><button class="btn" id="msave">Uložiť</button><button class="btn ghost" id="mx">Zrušiť</button>'+(isNew?'':'<button class="btn danger" id="mdel">Zmazať</button>')+'</div>';
   modal(h);
-  const drawFiles=()=>{const el=$('#fl');if(!el)return;el.innerHTML=files.length?'<div class="thumbs">'+files.map((f,i)=>f.thumb?'<img src="'+f.thumb+'" data-o="'+i+'" alt="">':'<div class="fi" data-o="'+i+'">📄 '+esc(f.name).slice(0,22)+'</div>').join('')+'</div><div class="note">Klik = otvoriť · pravý klik / dlhé podržanie = odstrániť</div>':''};
+  const drawFiles=()=>{const el=$('#fl');if(!el)return;el.innerHTML=files.length?TMSShell.thumbs(files,'o')+'<div class="note">Klik = otvoriť · pravý klik / dlhé podržanie = odstrániť</div>':''};
   drawFiles();
   if($('#fl')){$('#fl').onclick=e=>{const t=e.target.closest('[data-o]');if(t)openFile(files[+t.dataset.o])};$('#fl').oncontextmenu=e=>{const t=e.target.closest('[data-o]');if(!t)return;e.preventDefault();if(confirm('Odstrániť tento súbor?')){removed.push(files.splice(+t.dataset.o,1)[0]);drawFiles()}};
     $('#fadd').onclick=()=>$('#finp').click();
-    $('#finp').onchange=async e=>{const n=$('#fn');for(const f of e.target.files){n.textContent='Spracúvam '+f.name+'…';try{files.push(await makeEntry(f));drawFiles()}catch(x){n.textContent=x.message;return}}n.textContent=D.canUpload()?'':'Súbory sú zatiaľ len v tomto zariadení, na server sa nahrajú po pripojení Supabase.';e.target.value=''}}
+    $('#finp').onchange=async e=>{const n=$('#fn');for(const f of e.target.files){n.textContent='Spracúvam '+f.name+'…';try{files.push(await D.entry(f));drawFiles()}catch(x){n.textContent=x.message;return}}n.textContent=D.canUpload()?'':'Súbory sú zatiaľ len v tomto zariadení, na server sa nahrajú po prihlásení.';e.target.value=''}}
   document.querySelectorAll('.mood').forEach(el=>el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.dataset.v=b.dataset.m;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
   S.fields.filter(f=>f.t==='pct').forEach(f=>{const el=$('#f_'+f.k);el.oninput=()=>$('#pv_'+f.k).textContent=el.value+' %'});
   $('#mx').onclick=closeM;
@@ -147,9 +135,9 @@ function edit(col,d){
       if(f.req&&(v===''||v==null)){el.focus();return}o[f.k]=v;
     }
     if(S.before)S.before(o);
-    removed.forEach(f=>f.path&&D.removeFile(f.path));D.put(col,o);closeM();TMSShell.toast(isNew?'Pridané':'Uložené');
+    removed.forEach(D.removeFile);D.put(col,o);closeM();TMSShell.toast(isNew?'Pridané':'Uložené');
   };
-  if(!isNew)$('#mdel').onclick=()=>{if(!confirm('Naozaj zmazať?'))return;{const fl=(d.files||[]).slice(),dd=Object.assign({},d);D.del(col,d.id);let undone=false;setTimeout(()=>{if(!undone)fl.forEach(f=>f.path&&D.removeFile(f.path))},8000);window.__undo=()=>{undone=true;D.put(col,dd)};TMSShell.toast('Zmazané',{ms:7000,undo:window.__undo})}closeM()};
+  if(!isNew)$('#mdel').onclick=()=>{if(!confirm('Naozaj zmazať?'))return;{const fl=(d.files||[]).slice(),dd=Object.assign({},d);D.del(col,d.id);let undone=false;setTimeout(()=>{if(!undone)fl.forEach(D.removeFile)},8000);window.__undo=()=>{undone=true;D.put(col,dd)};TMSShell.toast('Zmazané',{ms:7000,undo:window.__undo})}closeM()};
 }
 /* ---------- nastavenia ---------- */
 function settings(){
@@ -163,7 +151,7 @@ function settings(){
 }
 /* ---------- kalendár (modul 5) ---------- */
 function calSync(){
-  if(!window.TMS)return;const want=new Map();
+  if(!window.TMS||!M.cal)return;const want=new Map();
   const iso=(d,t)=>new Date(d+'T'+(t||'00:00')+':00').toISOString();
   const add=(sid,title,date,o)=>{if(!date)return;o=o||{};const st=iso(date,o.time),all=!o.time;let en=all?(o.end?iso(o.end,'23:59'):st):(o.endTime?iso(date,o.endTime):new Date(+new Date(st)+3600000).toISOString());if(+new Date(en)<+new Date(st))en=st;want.set(sid,{title:M.cal.prefix+title,starts_at:st,ends_at:en,all_day:all,remind_min:o.remind_min==null?null:o.remind_min})};
   M.cal.build(add,H);
@@ -176,16 +164,12 @@ function nav(){
   TMSShell.nav(groups);
 }
 function start(){
-  M=window.TMS_MODS[MODN](H);D=TMSDocs.create({ns:M.ns,bucket:M.ns+'-files'});window.__mod={D,render,calSync,H,M};
+  M=window.TMS_MODS[MODN](H);if(M.tagged)TMSShell.withTags(M.sec,M.tagged);D=TMSDocs.create({ns:M.ns,bucket:M.ns+'-files'});window.__mod={D,render,calSync,H,M};
   TMSShell.build({name:M.name,a:M.a,b:M.b,ico:M.ico});
   const tabs=M.nav.reduce((a,g)=>a.concat(g.items),[]);M.tabs=tabs.filter(k=>M.sec[k]);
-  tab=localStorage.getItem(M.ns+'.tab');if(tabs.indexOf(tab)<0)tab='home';
+  tab=localStorage.getItem(M.ns+'.tab');if(tabs.indexOf(tab)<0)tab=tabs[0];
   nav();
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;localStorage.setItem(M.ns+'.tab',tab);render()};
-  D.beforeSync=async()=>{for(const col of M.tabs){if(!M.sec[col].fields.some(f=>f.t==='files'))continue;
-    for(const d of D.list(col)){if(!d.files||!d.files.some(f=>f.data&&!f.path))continue;let ch=false;
-      for(const f of d.files){if(f.data&&!f.path){const b=await (await fetch(f.data)).blob(),p=f.id+(/jpeg/.test(f.type)?'.jpg':'-'+String(f.name).replace(/[^\w.\-]+/g,'_'));await D.upload(p,b);f.path=p;delete f.data;ch=true}}
-      if(ch)D.put(col,d)}}};
   D.on(t=>{if(t!=='status'){if(window.__bulk)return;if(!$('#modal').classList.contains('show')&&!$('#gs').classList.contains('show')){if(sending)render();else TMSShell.keepTyping(render)}calLater()}});
   $('#view').addEventListener('change',e=>{const s=e.target.closest('[data-flt]');if(s){FLT[s.dataset.flt]=s.value;render()}});
   $('#view').addEventListener('submit',e=>{
@@ -217,11 +201,11 @@ function start(){
   V.addEventListener('drop',e=>{const c=e.target.closest('.kcol');if(!c||!dragEl)return;e.preventDefault();const col=dragEl.dataset.kc,d=D.get(col,dragEl.dataset.id);if(d){const B=M.sec[col].board,o=Object.assign({},d,{[B.field]:c.dataset.col});if(B.onMove)B.onMove(o,c.dataset.col);D.put(col,o)}});
   $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeM()});
   $('#lb').onclick=()=>$('#lb').classList.remove('show');
-  addEventListener('klima-change',()=>{if(M.n===6&&!$('#modal').classList.contains('show'))render()});$('#bset').onclick=settings;
+  addEventListener('klima-change',()=>{if(M.n>=6&&!$('#modal').classList.contains('show'))render()});$('#bset').onclick=settings;
   $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive',String(M.n))}catch(e){}location.href='hub.html'};
   addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#gs').classList.contains('show'))return;if($('#lb').classList.contains('show'))$('#lb').classList.remove('show');else if($('#modal').classList.contains('show'))closeM();else $('#back').click()}});
   TMSShell.cmds=Object.keys(M.sec).map(col=>({label:'Pridať: '+M.sec[col].one,sub:M.sec[col].tab,run:()=>edit(col)}));
-  TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(M.sec[p[0]]){tab=p[0];render();const d=D.get(p[0],p[1]);if(d)edit(p[0],d)}};
+  TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(M.open)M.open(p[1]);if(M.sec[p[0]]||(M.views&&M.views[p[0]])){tab=p[0];render();const d=M.sec[tab]&&p[1]&&D.get(tab,p[1]);if(d)edit(tab,d);else if(p[1]==='new'&&M.sec[tab])edit(tab)}};
   render();calLater();setInterval(calLater,1800000);
   const op=new URLSearchParams(location.search).get('open');if(op)setTimeout(()=>TMSShell.onOpen(op),200);
 }

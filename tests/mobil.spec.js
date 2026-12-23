@@ -102,7 +102,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 664], [740, 360], [844, 390]
   test('hub ' + w + 'x' + h + ': horné tlačidlá, Otvoriť aj bodky sú na obrazovke', async ({ browser }) => {
     const errors = [], r = await open(browser, 'hub.html', phone(w, h), errors);
     await r.page.waitForTimeout(500);
-    const out = await r.page.evaluate(() => ['#bview', '#bsearch', '#bui', '#bplan', '#bset', '#bacc', '#go', '#dots'].map(s => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, b]) => b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight || b.width < 34).map(([s, b]) => s + ' ' + [b.left, b.right, b.top, b.bottom].map(Math.round)));
+    const out = await r.page.evaluate(() => ['#bview', '#bsearch', '#bui', '#bdnes', '#badd', '#bset', '#bacc', '#go', '#dots'].map(s => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, b]) => b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight || b.width < 34).map(([s, b]) => s + ' ' + [b.left, b.right, b.top, b.bottom].map(Math.round)));
     expect(out).toEqual([]);
     const logo = await r.page.locator('#logo').evaluate(e => { const b = e.getBoundingClientRect(); return b.width === 0 || Math.abs(b.width - b.height) < 1; });
     expect(logo).toBe(true);

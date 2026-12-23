@@ -11,7 +11,9 @@
 <script defer src="tms-sync.js"></script>
 <script defer src="tms-docs.js"></script>
 <script defer src="tms-core.js"></script>
+<script defer src="tms-prehlad.js"></script>
 <script defer src="tms-shell.js"></script>
+<script defer src="tms-rychlo.js"></script>
 </head>
 <body>
 <script>
@@ -36,8 +38,8 @@ const SEC={
   row:d=>({t:d.name,s:[d.start&&fdate(d.start)+(d.end?' – '+fdate(d.end):''),d.budget?'rozpočet '+eur(d.budget)+' · minuté '+eur(spentBy('stage',d.id)):''].filter(Boolean).join(' · '),b:d.status,bc:d.status==='Hotové'?'g':d.status==='Prebieha'?'b':'',p:d.progress||0})},
  milestones:{tab:'Míľniky',one:'míľnik',sort:d=>d.date||'9',fields:[{k:'title',l:'Míľnik',t:'text',req:1},{k:'date',l:'Termín',t:'date'},{k:'stage',l:'Etapa',t:'stage'},{k:'done',l:'Splnené',t:'bool'}],
   row:d=>({t:(d.done?'✓ ':'')+d.title,s:[d.date&&fdate(d.date),stageName(d.stage)].filter(Boolean).join(' · '),b:d.done?'Splnené':(d.date&&d.date<today()?'Po termíne':''),bc:d.done?'g':'r'})},
- tasks:{tab:'Úlohy',one:'úloha',sort:d=>(d.progress>=100?'z':'a')+(d.due||'9'),fields:[{k:'title',l:'Úloha',t:'text',req:1},{k:'stage',l:'Etapa',t:'stage'},{k:'due',l:'Termín',t:'date'},{k:'progress',l:'Pokrok',t:'pct'},{k:'note',l:'Poznámka',t:'long'}],
-  row:d=>({t:d.title,s:[d.due&&'do '+fdate(d.due),stageName(d.stage)].filter(Boolean).join(' · '),b:d.progress>=100?'Hotové':(d.due&&d.due<today()?'Po termíne':''),bc:d.progress>=100?'g':'r',p:d.progress||0})},
+ tasks:{tab:'Úlohy',one:'úloha',sort:d=>(d.progress>=100?'z':'a')+(d.due||'9'),fields:[{k:'title',l:'Úloha',t:'text',req:1},{k:'stage',l:'Etapa',t:'stage'},{k:'due',l:'Termín',t:'date'},{k:'rep',l:'Opakovanie',t:'sel',o:TMSPrehlad.REP},{k:'progress',l:'Pokrok',t:'pct'},{k:'note',l:'Poznámka',t:'long'}],
+  row:d=>({chk:d.progress>=100,t:d.title,s:[d.due&&'do '+fdate(d.due),TMSPrehlad.taskInfo(d),stageName(d.stage)].filter(Boolean).join(' · '),b:d.progress>=100?'Hotové':(d.due&&d.due<today()?'Po termíne':''),bc:d.progress>=100?'g':'r',p:d.progress||0})},
  expenses:{tab:'Rozpočet',one:'výdavok',sort:d=>'~'+(d.date||'0'),rev:1,fields:[{k:'title',l:'Za čo',t:'text',req:1},{k:'amount',l:'Suma (€)',t:'num',req:1},{k:'date',l:'Dátum',t:'date',def:today},{k:'category',l:'Kategória',t:'sel',o:CATS},{k:'stage',l:'Etapa',t:'stage'},{k:'supplier',l:'Dodávateľ',t:'text'},{k:'paidBy',l:'Zaplatil',t:'paidBy'},{k:'share',l:'Môj podiel na výdavku (%)',t:'share'},{k:'method',l:'Spôsob platby',t:'sel',o:['Hotovosť','Karta / prevod','Úver']},{k:'due',l:'Splatnosť faktúry',t:'date'},{k:'paid',l:'Zaplatené',t:'bool',def:()=>true},{k:'files',l:'Doklady (faktúra, bloček)',t:'files'},{k:'note',l:'Poznámka',t:'long'}],
   row:d=>({t:d.title,s:[fdate(d.date),d.category,stageName(d.stage),(d.paidBy==='partner'?cfg().partner:'Ja')+' · môj podiel '+(d.share==null?cfg().share:d.share)+' %',d.paid?'':(d.due?'splatnosť '+fdate(d.due):'')].filter(Boolean).join(' · '),b:d.paid?'Zaplatené':(d.due&&d.due<today()?'Po splatnosti':'Nezaplatené'),bc:d.paid?'g':(d.due&&d.due<today()?'r':'o'),amt:eur(d.amount),files:d.files})},
  contractors:{tab:'Remeselníci',one:'remeselník',sort:d=>d.name,fields:[{k:'name',l:'Meno / firma',t:'text',req:1},{k:'trade',l:'Profesia',t:'text'},{k:'phone',l:'Telefón',t:'text'},{k:'email',l:'E-mail',t:'email'},{k:'price',l:'Dohodnutá cena (€)',t:'num'},{k:'status',l:'Stav',t:'sel',o:['Oslovený','Ponuka','Objednaný','Hotovo']},{k:'start',l:'Termín nástupu',t:'date'},{k:'rating',l:'Hodnotenie',t:'stars'},{k:'note',l:'Poznámky (čo sa osvedčilo)',t:'long'}],
@@ -70,6 +72,7 @@ SEC.contractors.filters=[selF('status','Všetky stavy'),selF('trade','Všetky pr
 SEC.materials.filters=[selF('status','Všetky stavy',['Treba kúpiť','Objednané','Dodané','Prevzaté'])];
 SEC.docs.filters=[selF('type','Všetky typy'),stageF];
 SEC.decisions.filters=[selF('status','Všetky stavy')];
+TMSShell.withTags(SEC,['tasks','expenses','contractors','materials','diary','docs','visits']);
 SEC.expenses.hint='Suma a popis hore, Enter a je zapísané. Doklad pridáš kliknutím na výdavok.';
 SEC.contractors.hint='Zapíš si aj cenovú ponuku a hodnotenie, pri porovnávaní sa hodia.';
 SEC.materials.hint='Sleduj, čo treba kúpiť a kedy príde. Termín dodávky sa zapíše do kalendára.';
@@ -126,32 +129,10 @@ async function fetchWx(date){
   if(date<today())try{localStorage.setItem(ck,JSON.stringify(o))}catch(e){}return o;
 }
 /* ---------- súbory a fotky ---------- */
-const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
-function loadImg(url){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url})}
-function scale(img,max,q){const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*r));c.height=Math.max(1,Math.round(img.height*r));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(res=>c.toBlob(b=>res({blob:b,url:c.toDataURL('image/jpeg',q)}),'image/jpeg',q))}
-async function makeEntry(file){
-  const id=D.uuid(),e={id,name:file.name,type:file.type};
-  if(/^image\//.test(file.type)){const img=await loadImg(await readURL(file)),full=await scale(img,1600,.78),th=await scale(img,320,.6);e.thumb=th.url;e.type='image/jpeg';e.name=file.name.replace(/\.\w+$/,'')+'.jpg';
-    if(D.canUpload()){try{await D.upload(id+'.jpg',full.blob);e.path=id+'.jpg';return e}catch(x){}}e.data=full.url;return e}
-  if(D.canUpload()){try{const p=id+'-'+file.name.replace(/[^\w.\-]+/g,'_');await D.upload(p,file);e.path=p;return e}catch(x){}}
-  if(file.size>1000000)throw new Error('Súbor je väčší ako 1 MB. Pripoj Supabase (⚙), aby sa dokumenty ukladali na server.');
-  e.data=await readURL(file);return e;
-}
-D.beforeSync=async()=>{
-  for(const col of ['expenses','diary','docs','visits']){
-    for(const d of D.list(col)){if(!d.files||!d.files.some(f=>f.data&&!f.path))continue;let ch=false;
-      for(const f of d.files){if(f.data&&!f.path){const b=await (await fetch(f.data)).blob(),p=f.id+(/jpeg/.test(f.type)?'.jpg':'-'+String(f.name).replace(/[^\w.\-]+/g,'_'));await D.upload(p,b);f.path=p;delete f.data;ch=true}}
-      if(ch)D.put(col,d)}}
-};
-async function openFile(f){
-  try{let u=f.data||await D.fileUrl(f.path);
-    if(/^image\//.test(f.type)){$('#lb img').src=u;$('#lb').classList.add('show')}else{const a=document.createElement('a');a.href=u;a.download=f.name;a.target='_blank';a.click()}
-  }catch(e){alert(e.message)}
-}
+const openFile=f=>TMSShell.openFile(D,f),thumbs=files=>TMSShell.thumbs(files,'f');
 $('#lb').onclick=()=>$('#lb').classList.remove('show');
 /* ---------- vykresľovanie ---------- */
-function thumbs(files){return files&&files.length?'<div class="thumbs">'+files.map((f,i)=>f.thumb?'<img src="'+f.thumb+'" data-f="'+i+'" alt="">':'<div class="fi" data-f="'+i+'">📄 '+esc(f.name).slice(0,22)+'</div>').join('')+'</div>':''}
-function itemHtml(col,d){const r=SEC[col].row(d);return '<div class="item" data-id="'+esc(d.id)+'"><div class="grow" style="flex:1;min-width:0"><div class="t">'+esc(r.t)+'</div>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+thumbs(r.files)+'</div>'+(r.amt?'<span class="amt">'+r.amt+'</span>':'')+(r.b?'<span class="badge '+(r.bc||'')+'">'+esc(r.b)+'</span>':'')+(r.p!=null?'<span class="amt">'+Math.round(r.p)+' %</span>':'')+(r.act?'<button class="btn sm ghost" data-act="'+r.act+'">'+r.act+'</button>':'')+'</div>'}
+function itemHtml(col,d){const r=TMSShell.rowTags(SEC[col].row(d),d);return '<div class="item" data-id="'+esc(d.id)+'">'+TMSShell.chk(r,d)+'<div class="grow" style="flex:1;min-width:0"><div class="t">'+esc(r.t)+'</div>'+(r.s?'<div class="s">'+esc(r.s)+'</div>':'')+(r.p!=null?'<div class="pb"><i style="width:'+Math.min(100,r.p)+'%"></i></div>':'')+thumbs(r.files)+'</div>'+(r.amt?'<span class="amt">'+r.amt+'</span>':'')+(r.b?'<span class="badge '+(r.bc||'')+'">'+esc(r.b)+'</span>':'')+(r.p!=null?'<span class="amt">'+Math.round(r.p)+' %</span>':'')+(r.act?'<button class="btn sm ghost" data-act="'+r.act+'">'+r.act+'</button>':'')+'</div>'}
 function listView(col){
   const S=SEC[col],every=D.list(col).sort((a,b)=>{const x=S.sort(a),y=S.sort(b);return S.rev?(x<y?1:-1):(x<y?-1:1)});
   let all=every,sel='',active=false;
@@ -309,7 +290,7 @@ function galleryHtml(){
 function cmpInit(){
   const A=$('#cmpa');if(!A)return;const ph=photos(),sel=gSel.map(k=>ph.find(p=>p.key===k)).filter(Boolean).sort((a,b)=>a.date<b.date?-1:1);if(sel.length<2)return;
   const B=$('#cmpb'),setW=()=>{B.style.width=$('#cmp').clientWidth+'px'};A.src=sel[1].f.thumb;B.src=sel[0].f.thumb;
-  [[A,sel[1]],[B,sel[0]]].forEach(async([el,p])=>{try{const u=p.f.data||await D.fileUrl(p.f.path);if(u)el.src=u}catch(e){}});
+  [[A,sel[1]],[B,sel[0]]].forEach(async([el,p])=>{try{el.src=await D.fileSrc(p.f)}catch(e){}});
   $('#cmpl').textContent='vľavo: '+fdate(sel[0].date)+' (skôr) · vpravo: '+fdate(sel[1].date)+' (neskôr)';setW();
   $('#cmpr').oninput=e=>{$('#cmpt').style.width=e.target.value+'%';$('#cmph').style.left=e.target.value+'%'};
 }
@@ -343,7 +324,7 @@ $('#view').addEventListener('click',e=>{
 $('#view').addEventListener('dblclick',e=>{const gk=e.target.closest('[data-gk]');if(!gk)return;const p=photos().find(x=>x.key===gk.dataset.gk);if(p)openFile(p.f)});
 $('#view').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('cadd')){const b=e.target.closest('[data-cl]').querySelector('[data-ck=add]');b.click()}});
 TMSShell.cmds=Object.keys(SEC).map(col=>({label:'Pridať: '+SEC[col].one,sub:SEC[col].tab,run:()=>{tab=col;render();edit(col)}}));
-TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(SEC[p[0]]){tab=p[0];render();const d=D.get(p[0],p[1]);if(d)edit(p[0],d)}};
+TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(SEC[p[0]]||EXTRA[p[0]]){tab=p[0];render();const d=SEC[tab]&&p[1]&&D.get(tab,p[1]);if(d)edit(tab,d);else if(p[1]==='new')edit(tab)}};
 async function wxCard(){const el=$('#wxc');if(!el)return;try{const w=await fetchWx(today()),c=$('#wxc');if(!c)return;const day=(w.hours||[]).filter(x=>x.h>=7&&x.h<=17),rain=day.reduce((a,x)=>a+x.r,0);c.innerHTML='<h3>Počasie na stavbe dnes</h3><div class="big">'+wxIco(w.wcode)+' '+Math.round(w.wmax)+'°</div><div class="small">'+esc(w.wtext)+' · min '+Math.round(w.wmin)+'° · zrážky '+(w.wrain||0)+' mm · vietor '+Math.round(w.wwind||0)+' km/h</div><div class="small" style="margin-top:6px">'+(rain>=0.5?'Cez deň (7–17 h) bude pršať, betonáž a omietky radšej nie.':'Cez deň (7–17 h) bez zrážok.')+'</div>'}catch(e){const c=$('#wxc');if(c)c.innerHTML='<h3>Počasie na stavbe dnes</h3><div class="small">Počasie sa nepodarilo načítať (offline).</div>'}}
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
@@ -374,7 +355,7 @@ $('#view').addEventListener('click',e=>{
   if(e.target.id==='stgmode'){localStorage.setItem('stavba.mode.stages',localStorage.getItem('stavba.mode.stages')==='board'?'list':'board');return render()}
   const kc=e.target.closest('.kc');if(kc){const d=D.get('stages',kc.dataset.id);if(d)edit('stages',d);return}
   const th=e.target.closest('[data-f]');if(th){const it=th.closest('.item'),d=D.get(tab,it.dataset.id);if(d&&d.files)openFile(d.files[+th.dataset.f]);return}
-  const act=e.target.closest('[data-act]');if(act){const it=act.closest('.item'),d=D.get(tab,it.dataset.id);if(d){D.put('tasks',{title:(d.text||'').split('\n')[0].slice(0,80),due:'',progress:0,note:'Z návštevy '+fdate(d.date)});act.textContent='✓ pridané'}return}
+  const act=e.target.closest('[data-act]');if(act){const it=act.closest('.item'),d=D.get(tab,it.dataset.id);if(d&&tab==='tasks')TMSPrehlad.taskToggle(D,d);else if(d){D.put('tasks',{title:(d.text||'').split('\n')[0].slice(0,80),due:'',progress:0,note:'Z návštevy '+fdate(d.date)});act.textContent='✓ pridané'}return}
   if(e.target.id==='addb')return edit(tab);
   if(e.target.id==='seed'){['Pozemok a povolenia','Základy','Hrubá stavba','Strecha','Okná a dvere','Inštalácie (elektro, voda, kúrenie, klíma)','Omietky a stierky','Podlahy','Dokončovacie práce','Kolaudácia'].forEach(n=>D.put('stages',{name:n,status:'Plánované',progress:0,budget:0}));return}
   const it=e.target.closest('.item');if(it){const col=it.dataset.col||(it.closest('.list')&&tab==='home'?'stages':tab);edit(col,D.get(col,it.dataset.id))}
@@ -416,7 +397,7 @@ function edit(col,d){
   drawHours();['wfrom','wto'].forEach(k=>{const el=$('#f_'+k);if(el)el.onchange=drawHours});
   if($('#fl')){$('#fl').onclick=e=>{const t=e.target.closest('[data-o]');if(t)openFile(files[+t.dataset.o])};$('#fl').oncontextmenu=e=>{const t=e.target.closest('[data-o]');if(!t)return;e.preventDefault();if(confirm('Odstrániť tento súbor?')){const f=files.splice(+t.dataset.o,1)[0];removed.push(f);drawFiles()}};
     $('#fadd').onclick=()=>$('#finp').click();
-    $('#finp').onchange=async e=>{const n=$('#fn');for(const f of e.target.files){n.textContent='Spracúvam '+f.name+'…';try{files.push(await makeEntry(f));drawFiles()}catch(x){n.textContent=x.message;return}}n.textContent=D.canUpload()?'':'Súbory sú zatiaľ len v tomto zariadení, na server sa nahrajú po pripojení Supabase.';e.target.value=''}}
+    $('#finp').onchange=async e=>{const n=$('#fn');for(const f of e.target.files){n.textContent='Spracúvam '+f.name+'…';try{files.push(await D.entry(f));drawFiles()}catch(x){n.textContent=x.message;return}}n.textContent=D.canUpload()?'':'Súbory sú zatiaľ len v tomto zariadení, na server sa nahrajú po prihlásení.';e.target.value=''}}
   const sh=()=>{const sl=$('#f_share');if(!sl)return;$('#sv').textContent=sl.value+' %';const a=num(($('#f_amount')||{}).value),pb=$('#f_paidBy').value,s=+sl.value/100;$('#shn').textContent=a?(pb==='partner'?'Ty dlžíš '+eur(a*s):esc(c.partner)+' ti dlhuje '+eur(a*(1-s))):''};
   ['share','paidBy','amount'].forEach(k=>{const el=$('#f_'+k);if(el){el.oninput=sh;el.onchange=sh}});sh();
   const pc=$('#f_progress');if(pc)pc.oninput=()=>$('#pv').textContent=pc.value+' %';
@@ -433,10 +414,10 @@ function edit(col,d){
     }
     if(col==='tasks'&&o.progress>=100)o.done=true;else if(col==='tasks')o.done=false;
     if(col==='stages'&&o.progress>=100)o.status='Hotové';
-    removed.forEach(f=>f.path&&D.removeFile(f.path));
+    removed.forEach(D.removeFile);
     D.put(col,o);closeM();TMSShell.toast(isNew?'Pridané':'Uložené');
   };
-  if(!isNew)$('#mdel').onclick=()=>{if(!confirm('Naozaj zmazať?'))return;{const fl=(d.files||[]).slice(),dd=Object.assign({},d);D.del(col,d.id);let undone=false;setTimeout(()=>{if(!undone)fl.forEach(f=>f.path&&D.removeFile(f.path))},8000);window.__undo=()=>{undone=true;D.put(col,dd)};TMSShell.toast('Zmazané',{ms:7000,undo:window.__undo})}closeM()};
+  if(!isNew)$('#mdel').onclick=()=>{if(!confirm('Naozaj zmazať?'))return;{const fl=(d.files||[]).slice(),dd=Object.assign({},d);D.del(col,d.id);let undone=false;setTimeout(()=>{if(!undone)fl.forEach(D.removeFile)},8000);window.__undo=()=>{undone=true;D.put(col,dd)};TMSShell.toast('Zmazané',{ms:7000,undo:window.__undo})}closeM()};
 }
 /* ---------- nastavenia + Supabase ---------- */
 function settings(){

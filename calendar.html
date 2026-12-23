@@ -107,8 +107,10 @@ html[data-nav=min] #mini{display:none}
 <script defer src="tms-sync.js"></script>
 <script defer src="tms-docs.js"></script>
 <script defer src="tms-core.js"></script>
+<script defer src="tms-prehlad.js"></script>
 <script defer src="tms-klima.js"></script>
 <script defer src="tms-shell.js"></script>
+<script defer src="tms-rychlo.js"></script>
 </head>
 <body>
 <script>
@@ -365,8 +367,8 @@ function open(id){
   const s=new Date(e.starts_at),en=new Date(e.ends_at);
   modal(`<h3>${esc(e.title)}</h3><div class="sub">Udalosť z Klima Office. Upravuje sa tam.</div>
    <div class="kv"><span>Kedy</span><div>${s.getDate()}. ${MN[s.getMonth()]} ${s.getFullYear()}${e.all_day?'':', '+hm(s)+' – '+hm(en)}</div>${e.place?`<span>Kde</span><div>${esc(e.place)}</div>`:''}${e.notes?`<span>Poznámka</span><div style="white-space:pre-wrap">${esc(e.notes)}</div>`:''}</div>
-   <div class="row"><button class="btn" id="mko">Otvoriť Klima Office</button><button class="btn ghost" id="mx">Zavrieť</button></div>`);
-  $('#mx').onclick=closeM;$('#mko').onclick=()=>{try{sessionStorage.setItem('tms.arrive','2')}catch(e){}location.href=KO+'?hub=1'};
+   <div class="row"><button class="btn" id="mko">${/^k-mo-/.test(e.id)?'Otvoriť montáž':'Otvoriť Klima Office'}</button><button class="btn ghost" id="mx">Zavrieť</button></div>`);
+  $('#mx').onclick=closeM;$('#mko').onclick=()=>{try{sessionStorage.setItem('tms.arrive','2')}catch(e){}location.href=KO+'?hub=1'+(/^k-mo-/.test(e.id)?'&open=mo/'+encodeURIComponent(e.id.slice(5)):'')};
 }
 const REM=[[-1,'Bez pripomienky'],[0,'V čase začiatku'],[5,'5 minút pred'],[15,'15 minút pred'],[30,'30 minút pred'],[60,'1 hodinu pred'],[120,'2 hodiny pred'],[1440,'1 deň pred']];
 function edit(e,start,endOv){

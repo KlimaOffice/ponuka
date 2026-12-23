@@ -3,8 +3,8 @@
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS=g.localStorage;
-const ACC={1:'sukromny',2:'klima',3:'elsys',4:'stavba',5:'kalendar',6:'rozpocet'};
-const MODS={1:{name:'Súkromný čas',a:'#c084fc',page:'sukromny.html',ns:'sukromny'},2:{name:'Klima Office',a:'#22d3ee',page:'klima-office.html',ns:'klimaoffice'},3:{name:'Práca ElsysPro',a:'#fbbf24',page:'elsys.html',ns:'elsys'},4:{name:'Stavba novodomu',a:'#34d399',page:'stavba.html',ns:'stavba'},5:{name:'Kalendár',a:'#fb7185',page:'calendar.html',ns:'tms'},6:{name:'Rozpočet',a:'#a3e635',page:'rozpocet.html',ns:'rozpocet'}};
+const ACC={1:'sukromny',2:'klima',3:'elsys',4:'stavba',5:'kalendar',6:'rozpocet',7:''};
+const MODS={1:{name:'Súkromný čas',a:'#c084fc',page:'sukromny.html',ns:'sukromny'},2:{name:'Klima Office',a:'#22d3ee',page:'klima-office.html',ns:'klimaoffice'},3:{name:'Práca ElsysPro',a:'#fbbf24',page:'elsys.html',ns:'elsys'},4:{name:'Stavba novodomu',a:'#34d399',page:'stavba.html',ns:'stavba'},5:{name:'Kalendár',a:'#fb7185',page:'calendar.html',ns:'tms'},6:{name:'Rozpočet',a:'#a3e635',page:'rozpocet.html',ns:'rozpocet'},7:{name:'Prehľad',a:'#60a5fa',page:'prehlad.html',ns:'prehlad'}};
 const I={home:'<path d="M3 11l9-8 9 8v10H3zM9 21v-6h6v6"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',flag:'<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',book:'<path d="M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM4 16a4 4 0 014-4h12"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 100-6M21 20c0-2-1.5-4-4-4.6"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',file:'<path d="M6 2h9l5 5v15H6zM14 2v6h6"/>',check:'<path d="M20 6L9 17l-5-5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',heart:'<path d="M20.8 5.6a5 5 0 00-7.1 0L12 7.3l-1.7-1.7a5 5 0 00-7.1 7.1L12 21.5l8.8-8.8a5 5 0 000-7.1z"/>',gift:'<rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9M8 8a2.5 2.5 0 110-5c2 0 4 2 4 5 0-3 2-5 4-5a2.5 2.5 0 110 5"/>',plane:'<path d="M2 14l20-9-9 20-2-9z"/>',smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14a5 5 0 008 0M9 9h.01M15 9h.01"/>',repeat:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/>',kanban:'<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="7" rx="1"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',wallet:'<path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2z"/><circle cx="16.5" cy="14.5" r="1"/>',spark:'<path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/>',piggy:'<path d="M5 11a7 7 0 0114 0c0 2-1 3-2 4v3h-3v-2H10v2H7v-3c-1-1-2-2-2-4zM19 9h2v3M9 8h.01"/>',gantt:'<path d="M3 6h9M7 12h12M5 18h8"/>',img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',tool:'<path d="M14.7 6.3a4 4 0 005 5L21 13l-8 8-4-4 8-8zM3 21l4-4"/>',cloud:'<path d="M17 18H7a4 4 0 010-8 5 5 0 0110 1 3.5 3.5 0 010 7z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 00-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 00-2.2 1.3l-2.3-.9-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-.9a7 7 0 002.2 1.3L10 21h4l.4-2.4a7 7 0 002.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>',palette:'<path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 004-4c0-5-4.5-10-9-10zM7.5 11h.01M10 7h.01M15 7h.01"/>',arrow:'<path d="M19 12H5M11 6l-6 6 6 6"/>'};
 const PAL=[['Farba modulu','',''],['Fialová','#c084fc','#7c3aed'],['Modrá','#38bdf8','#2563eb'],['Zelená','#34d399','#16a34a'],['Žltá','#fbbf24','#f97316'],['Ružová','#fb7185','#e11d48'],['Limetková','#a3e635','#65a30d']];
 const Shell={I,MODS,esc};
@@ -25,12 +25,12 @@ Shell.build=function(o){
    +'<nav id="tabs" aria-label="Záložky modulu"></nav><div class="sidefoot">'+userBlock()+'<div id="sync" title="Synchronizácia" role="button" tabindex="0"><i></i><span id="synct"></span></div><div class="frow"><button class="sbtn" id="bset" title="Nastavenia"><svg viewBox="0 0 24 24">'+I.gear+'</svg><span>Nastavenia</span></button><button class="sbtn" id="bui" title="Vzhľad a záloha"><svg viewBox="0 0 24 24">'+I.palette+'</svg><span>Vzhľad a záloha</span></button><button class="sbtn" id="bcol" title="Zbaliť / rozbaliť menu (Ctrl B)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><span>Zbaliť menu</span></button></div></div></aside><div id="scrim"></div>'
    +'<main id="main"><header id="top"><button class="tic" id="tnav" aria-label="Otvoriť menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="crumb"><span id="cmod">'+esc(o.name)+'</span><i>/</i><h1 id="ttl"></h1></div>'
    +'<button class="tsrch" id="tsrch" aria-label="Hľadať a príkazy (Ctrl K)"><svg viewBox="0 0 24 24">'+I.search+'</svg><span>Hľadať alebo spustiť príkaz…</span><kbd>Ctrl K</kbd></button>'
-   +'<button class="tic" id="tsyn" aria-label="Stav synchronizácie"><i></i></button><button class="tic" id="tth" title="Svetlý / tmavý režim (Shift D)" aria-label="Svetlý alebo tmavý režim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="tic" id="tkh" title="Klávesové skratky (?)" aria-label="Klávesové skratky"><b>?</b></button><button class="btn" id="tadd" title="Pridať (N)">+ Pridať</button></header>'
+   +'<button class="tic" id="tquick" title="Rýchle pridanie (Ctrl medzerník)" aria-label="Rýchle pridanie: výdavok, udalosť, poznámka, časovač"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button><button class="tic" id="tsyn" aria-label="Stav synchronizácie"><i></i></button><button class="tic" id="tth" title="Svetlý / tmavý režim (Shift D)" aria-label="Svetlý alebo tmavý režim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="tic" id="tkh" title="Klávesové skratky (?)" aria-label="Klávesové skratky"><b>?</b></button><button class="btn" id="tadd" title="Pridať (N)">+ Pridať</button></header>'
    +'<div id="stage"><div id="view" tabindex="-1"><div class="skel"><i class="h"></i><i></i><i></i><i></i></div></div></div></main></div><div id="msw" role="menu"></div><div id="toasts" role="status" aria-live="polite"></div><div id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div><div id="lb"><img alt=""></div><div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v dátach alebo napíš príkaz…" autocomplete="off" aria-label="Hľadať a príkazy"><div class="res" id="gsres"></div><div class="gf"><span>↑↓ výber</span><span>Enter spustiť</span><span>Esc zavrieť</span></div></div></div>';
   applyAccent();
   $('#bui').onclick=uiModal;$('#tsrch').onclick=openSearch;$('#sync').onclick=syncModal;
   $('#tsyn').onclick=()=>{const b=$('#sync');if(b)b.click()};
-  paintSync();if(g.TMSSync)g.TMSSync.on(paintSync);$('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
+  paintSync();if(g.TMSSync)g.TMSSync.on(paintSync);$('#tquick').onclick=()=>g.TMSRychlo.open();$('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
   if($('#blogout'))$('#blogout').onclick=doLogout;
   $('#bcol').onclick=toggleNav;$('#tnav').onclick=()=>document.body.classList.toggle('navopen');$('#scrim').onclick=()=>document.body.classList.remove('navopen');
   $('#tabs').addEventListener('click',()=>document.body.classList.remove('navopen'));$('#side .sidefoot').addEventListener('click',e=>{if(e.target.closest('#bset,#bui'))document.body.classList.remove('navopen')});
@@ -38,7 +38,7 @@ Shell.build=function(o){
   document.addEventListener('click',e=>{const m=$('#msw');if(m&&m.classList.contains('show')&&!e.target.closest('#msw'))m.classList.remove('show')});
   document.addEventListener('keydown',shortcuts);
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();toggleNav()}});
-  document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||!/^[1-6]$/.test(e.key))return;const m=MODS[+e.key];if(!m||m.page===location.pathname.split('/').pop())return;e.preventDefault();goMod(+e.key)});
+  document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||!/^[1-7]$/.test(e.key))return;const m=MODS[+e.key];if(!m||m.page===location.pathname.split('/').pop())return;e.preventDefault();goMod(+e.key)});
   /* prístupnosť: fokus do okna, návrat fokusu, Tab zostane v okne */
   const mo=$('#modal');let prev=null;
   new MutationObserver(()=>{if(mo.classList.contains('show')){if(!prev)prev=document.activeElement;if(!mo.contains(document.activeElement)){const f=mo.querySelector('input:not([type=hidden]),select,textarea,button');if(f)f.focus({preventScroll:true})}}else if(prev){try{prev.focus({preventScroll:true})}catch(e){}prev=null}}).observe(mo,{attributes:true,attributeFilter:['class']});
@@ -51,7 +51,7 @@ if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=
 /* raz za 14 dní pripomenie zálohu dát (len ak nejaké dáta existujú) */
 function backupNudge(){try{const last=+LS.getItem('tms.lastBackup')||0,has=['sukromny','elsys','stavba','rozpocet'].some(n=>(LS.getItem(n+'.docs')||'[]').length>20),sn=+LS.getItem('tms.nudged')||0;if(!has||Date.now()-last<14*864e5||Date.now()-sn<3*864e5)return;LS.setItem('tms.nudged',String(Date.now()));Shell.toast(last?'Poslednú zálohu dát si robil pred '+Math.round((Date.now()-last)/864e5)+' dňami.':'Zatiaľ si nerobil zálohu dát.',{ms:9000,action:{label:'Zálohovať',run:Shell.backup}})}catch(e){}}
 /* prihlásený používateľ (TMSAuth): e-mail a odhlásenie */
-const allowed=()=>Object.keys(MODS).filter(k=>!g.TMSAuth||!g.TMSAuth.canUse||g.TMSAuth.canUse(ACC[k]));
+const allowed=()=>Object.keys(MODS).filter(k=>!g.TMSAuth||!g.TMSAuth.canUse||!ACC[k]||g.TMSAuth.canUse(ACC[k]));
 function userBlock(){const A=g.TMSAuth,em=A&&A.email?A.email():'';if(!em)return '';return '<div class="usr" id="usr"><span class="av" aria-hidden="true">'+esc(em.charAt(0).toUpperCase())+'</span><span class="un" title="'+esc(em)+'">'+esc(em)+'</span>'+(A.isAdmin&&A.isAdmin()?'<a class="ob" href="sprava.html" title="Správa používateľov" aria-label="Správa používateľov" style="display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M17 11a3 3 0 100-6M18.5 14.5a6 6 0 013 5.5"/></svg></a>':'')+'<button class="ob" id="blogout" type="button" title="Odhlásiť sa" aria-label="Odhlásiť sa"><svg viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M16 8l4 4-4 4M20 12H9"/></svg></button></div>'}
 function doLogout(){const A=g.TMSAuth;if(!A)return;if(confirm('Odhlásiť sa z '+(A.email()||'účtu')+'? Dáta ostanú uložené v tomto zariadení.'))A.logout()}
 Shell.logout=doLogout;
@@ -84,7 +84,7 @@ function addBtn(){return document.querySelector('#view #addb,#view #add')}
 function toggleTheme(){const cur=document.documentElement.dataset.theme;LS.setItem('tms.theme',cur==='light'?'dark':'light');applyTheme()}
 function keyHelp(){
   let k=$('#kh');if(!k){k=document.createElement('div');k.id='kh';document.body.appendChild(k);k.onclick=e=>{if(e.target===k||e.target.id==='khx')k.classList.remove('show')}}
-  const rows=[['Ctrl K  alebo  /','Hľadať a príkazy (> = len príkazy)'],['Ctrl B','Zbaliť / rozbaliť menu'],['N','Pridať novú položku'],['Shift D','Svetlý / tmavý režim'],['1 – 9','Prepnúť záložku modulu'],['Alt 1 – 6','Prepnúť modul'],['Enter / Ctrl+Enter','Uložiť formulár (Ctrl+Enter aj z poznámky)'],['Tab, Enter','Prechádzať a otvoriť položku klávesnicou'],['Esc','Zavrieť okno / späť'],['?','Táto nápoveda']];
+  const rows=[['Ctrl K  alebo  /','Hľadať a príkazy (> = len príkazy)'],['Ctrl B','Zbaliť / rozbaliť menu'],['N','Pridať novú položku'],['Shift D','Svetlý / tmavý režim'],['1 – 9','Prepnúť záložku modulu'],['Alt 1 – 7','Prepnúť modul'],['Enter / Ctrl+Enter','Uložiť formulár (Ctrl+Enter aj z poznámky)'],['Tab, Enter','Prechádzať a otvoriť položku klávesnicou'],['Esc','Zavrieť okno / späť'],['?','Táto nápoveda']];
   k.innerHTML='<div class="dlg"><h3>Klávesové skratky</h3><table>'+rows.map(r=>'<tr><td><span class="kbd" style="margin:0">'+r[0]+'</span></td><td>'+r[1]+'</td></tr>').join('')+'</table><div class="mrow"><button class="btn ghost" id="khx">Zavrieť</button></div></div>';
   k.classList.add('show');
 }
@@ -148,7 +148,7 @@ function uiModal(){
   $('#bk').onclick=Shell.backup;$('#rs').onclick=()=>$('#rsf').click();$('#rsf').onchange=e=>Shell.restore(e.target.files[0]);
 }
 function download(json,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;a.click()}
-Shell.backup=function(){try{LS.setItem('tms.lastBackup',String(Date.now()))}catch(e){}download(JSON.stringify(g.TMSSync.dump()),'tms-zaloha-'+new Date().toISOString().slice(0,10)+'.json')};
+Shell.backup=async function(){try{LS.setItem('tms.lastBackup',String(Date.now()))}catch(e){}download(JSON.stringify(await g.TMSSync.dumpAll()),'tms-zaloha-'+new Date().toISOString().slice(0,10)+'.json')};
 Shell.restore=async function(f){if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(e){}restoreObj(o)};
 async function restoreObj(o){if(!o||o.app!=='tms'||!o.data)return alert('Súbor nie je platná záloha.');
   if(!confirm('Obnoviť údaje zo zálohy'+(o.at?' z '+when(o.at):'')+'? Položky zo zálohy nahradia súčasné verzie. Čo v zálohe nie je, ostane. Súčasný stav sa pred obnovou odloží.'))return;
@@ -166,9 +166,10 @@ async function syncModal(){
    +'<div class="syl">'+y.stores.map(x=>{const st=x.status(),l=x.last&&x.last();return '<div class="syr '+st.state+'"><i></i><b>'+esc(sname(x.ns))+'</b><span>'+esc(st.text)+(l?' · '+new Date(l).toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'}):'')+'</span></div>'}).join('')+'</div>'
    +'<div class="mrow"><button class="btn" id="syall">Synchronizovať teraz</button><button class="btn ghost" id="mx">Zavrieť</button></div>'
    +(cf.length?'<div class="hr"></div><div class="f"><label>Odložené verzie</label><div class="note" style="margin-top:0">Tá istá vec sa zmenila na dvoch zariadeniach naraz. Platí novšia úprava, staršia je tu. Ak bola správna ona, vráť ju.</div>'+cf.map(c=>'<div class="syr cf" data-k="'+esc(c.k)+'"><b>'+esc(c.title||'(bez názvu)')+'</b><span>'+esc(sname(c.ns))+' · '+when(c.at)+'</span><button class="btn sm" data-sy="use">Vrátiť</button><button class="btn sm ghost" data-sy="drop">Zahodiť</button></div>').join('')+'</div>':'')
-   +(bk.length?'<div class="hr"></div><div class="f"><label>Zálohy v tomto zariadení</label>'+bk.map(b=>'<div class="syr bk" data-at="'+esc(b.at)+'"><b>'+when(b.at)+'</b><span>'+(W[b.why]||esc(b.why))+' · '+Math.max(1,Math.round(b.json.length/1024))+' kB</span><button class="btn sm ghost" data-sy="save">Stiahnuť</button><button class="btn sm ghost" data-sy="back">Obnoviť</button></div>').join('')+'</div>':'');
+   +(bk.length?'<div class="hr"></div><div class="f"><label>Zálohy v tomto zariadení</label>'+(g.klimaTMS&&g.klimaTMS.openBackups?'<div class="note" style="margin:0 0 6px">Denná záloha sa ukladá aj do priečinka Dokumenty / TMS zálohy.</div><button class="btn sm ghost" id="bkdir" style="align-self:flex-start;margin-bottom:6px">Otvoriť priečinok</button>':'')+bk.map(b=>'<div class="syr bk" data-at="'+esc(b.at)+'"><b>'+when(b.at)+'</b><span>'+(W[b.why]||esc(b.why))+' · '+Math.max(1,Math.round(b.json.length/1024))+' kB</span><button class="btn sm ghost" data-sy="save">Stiahnuť</button><button class="btn sm ghost" data-sy="back">Obnoviť</button></div>').join('')+'</div>':'');
   m.classList.add('show');
   $('#mx').onclick=()=>m.classList.remove('show');
+  if($('#bkdir'))$('#bkdir').onclick=()=>g.klimaTMS.openBackups();
   $('#syall').onclick=async e=>{e.target.disabled=true;e.target.textContent='Synchronizuje sa…';await y.syncAll();if($('#syall'))syncModal()};
   d.querySelectorAll('[data-sy]').forEach(b=>b.onclick=()=>{const r=b.closest('.syr'),a=b.dataset.sy,z=bk.find(x=>x.at===r.dataset.at);
     if(a==='use'){if(y.restore(r.dataset.k))Shell.toast('Verzia je vrátená');syncModal()}
@@ -177,6 +178,17 @@ async function syncModal(){
     else restoreObj(JSON.parse(z.json))});
 }
 Shell.syncModal=syncModal;
+/* fotka sa otvorí na celú obrazovku, iný súbor sa stiahne */
+Shell.openFile=async function(D,f){try{const u=await D.fileSrc(f);if(/^image\/(jpeg|png|webp|gif)/.test(f.type)){$('#lb img').src=u;$('#lb').classList.add('show')}else{const a=document.createElement('a');a.href=u;a.download=f.name;a.click()}}catch(e){Shell.toast(e.message,{err:1,ms:6000})}};
+/* štítky: pole tags („auto, faktúra“) v sekciách modulu, filter, riadok zoznamu a hľadanie #štítok */
+const tagsOf=d=>Array.from(new Set(String((d&&d.tags)||'').split(/[,;#]/).map(x=>x.trim().toLowerCase()).filter(Boolean)));
+Shell.tagsOf=tagsOf;
+Shell.withTags=(sec,cols)=>cols.forEach(c=>{const S=sec[c];if(!S.fields.some(f=>f.k==='tags')){let i=S.fields.findIndex(f=>f.t==='files'||f.t==='long');if(i<1)i=S.fields.length;S.fields.splice(i,0,{k:'tags',l:'Štítky (oddelené čiarkou)',t:'text'})}
+  S.filters=(S.filters||[]).concat({k:'tag',l:'Všetky štítky',opts:all=>Array.from(new Set([].concat(...all.map(tagsOf)))).sort().map(v=>[v,'#'+v]),test:(d,v)=>tagsOf(d).indexOf(v)>=0})});
+Shell.rowTags=(r,d)=>{const t=tagsOf(d);if(t.length)r.s=[r.s,t.map(x=>'#'+x).join(' ')].filter(Boolean).join(' · ');return r};
+/* okrúhle tlačidlo „hotové“ na začiatku riadka (r.chk = true / false) */
+Shell.chk=(r,d)=>r.chk==null?'':'<button type="button" class="hchk'+(r.chk?' on':'')+'" data-act="1" aria-pressed="'+!!r.chk+'" aria-label="'+(r.chk?'Znova otvoriť: ':'Hotovo: ')+esc(d.title||'')+'"></button>';
+Shell.thumbs=(files,at)=>files&&files.length?'<div class="thumbs">'+files.map((f,i)=>f.thumb?'<img src="'+f.thumb+'" data-'+at+'="'+i+'" alt="'+esc(f.name)+'">':'<div class="fi" data-'+at+'="'+i+'">📄 '+esc(String(f.name).slice(0,22))+'</div>').join('')+'</div>':'';
 /* časť nastavení modulu: automatické pripojenie cez účet, vlastný projekt len ako pokročilá voľba (D = TMSDocs úložisko alebo TMS kalendár) */
 Shell.syncPanel=function(D,sql){const c=D.own(),ss=D.session(),st=D.status;
   return '<div class="sub">Stav: <b>'+esc(st.text)+'</b></div>'+(!c&&ss?'<div class="note" style="margin:0 0 10px">Údaje sa synchronizujú cez tvoj účet <b>'+esc(ss.email)+'</b>, nič netreba nastavovať.</div>':'')
@@ -195,13 +207,13 @@ Shell.bindSyncPanel=function(D,again){
 /* ---------- globálne hľadanie ---------- */
 function indexAll(){
   const out=[];
-  ['stavba','sukromny','elsys','rozpocet'].forEach(ns=>{let rows=[];try{rows=JSON.parse(LS.getItem(ns+'.docs')||'[]')}catch(e){}
+  ['stavba','sukromny','elsys','rozpocet'].filter(ns=>!g.TMSAuth||!g.TMSAuth.canUse||g.TMSAuth.canUse(ns)).forEach(ns=>{let rows=[];try{rows=JSON.parse(LS.getItem(ns+'.docs')||'[]')}catch(e){}
     const mn=Object.keys(MODS).find(k=>MODS[k].ns===ns),M=MODS[mn];
     rows.forEach(r=>{if(r.deleted||r.col==='settings'||r.col==='timer'||!r.data)return;const d=r.data,label=d.title||d.name||d.topic||d.item||(d.text||d.note||'').slice(0,60)||d.date||'';if(!label)return;
       const hay=Object.keys(d).filter(k=>k!=='files'&&k!=='id'&&k!=='whours'&&k!=='log').map(k=>typeof d[k]==='string'||typeof d[k]==='number'?d[k]:'').join(' ').toLowerCase();
-      out.push({label,sub:r.col,mod:M.name,color:M.a,url:M.page+'?hub=1&open='+encodeURIComponent(r.col+'/'+r.id),hay:(label+' '+hay).toLowerCase()})})});
+      out.push({label,sub:r.col,mod:M.name,color:M.a,url:M.page+'?hub=1&open='+encodeURIComponent(r.col+'/'+r.id),hay:(label+' '+hay+tagsOf(d).map(x=>' #'+x).join('')+(d.files||[]).map(f=>' '+f.name).join('')).toLowerCase()})})});
   try{JSON.parse(LS.getItem('tms.events')||'[]').forEach(e=>{if(e.deleted||e.source!=='manual')return;out.push({label:e.title,sub:(e.starts_at||'').slice(0,10),mod:'Kalendár',color:MODS[5].a,url:'calendar.html?hub=1&date='+(e.starts_at||'').slice(0,10),hay:(e.title+' '+(e.notes||'')+' '+(e.place||'')).toLowerCase()})})}catch(e){}
-  for(let i=0;i<LS.length;i++){const k=LS.key(i);if(!/^klimaoffice:(montaze|customers|quotes)\//.test(k))continue;try{const d=JSON.parse(LS.getItem(k)),nm=(d.customer&&d.customer.name)||d.name||'';if(!nm)continue;out.push({label:nm+(d.number?' · '+d.number:''),sub:k.split(':')[1].split('/')[0],mod:'Klima Office',color:MODS[2].a,url:(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html')+'?hub=1',hay:(nm+' '+(d.number||'')+' '+((d.customer&&d.customer.address)||'')).toLowerCase()})}catch(e){}}
+  for(let i=0;i<LS.length;i++){const k=LS.key(i);if(!/^klimaoffice:(montaze|customers|quotes)\//.test(k))continue;try{const d=JSON.parse(LS.getItem(k)),nm=(d.customer&&d.customer.name)||d.name||'';if(!nm)continue;out.push({label:nm+(d.number?' · '+d.number:''),sub:k.split(':')[1].split('/')[0],mod:'Klima Office',color:MODS[2].a,url:(/Electron/i.test(navigator.userAgent)?'klima-office.html':'app.html')+'?hub=1&open='+({montaze:'mo',quotes:'cp',customers:'zak'})[k.split(':')[1].split('/')[0]]+'/'+encodeURIComponent(d.id||''),hay:(nm+' '+(d.number||'')+' '+((d.customer&&d.customer.address)||'')).toLowerCase()})}catch(e){}}
   return out;
 }
 let gsIdx=[],gsSel=0,gsList=[],gsCmd=[];
@@ -220,6 +232,7 @@ function commands(){
   if($('#bui'))add('Vzhľad, farba a záloha dát','',uiModal,null,'zaloha backup akcent');
   if($('#bset'))add('Nastavenia modulu','',()=>$('#bset').click(),null,'supabase synchronizacia');
   add('Klávesové skratky','?',keyHelp,null,'napoveda');
+  if(g.TMSRychlo)add('Rýchle pridanie: výdavok, udalosť, poznámka, časovač','Ctrl medzerník',()=>g.TMSRychlo.open(),null,'novy pridat quick');
   if($('#back'))add('Hlavné menu (prehľad modulov)','',()=>$('#back').click(),null,'hub domov');
   return c;
 }

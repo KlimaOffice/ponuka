@@ -122,7 +122,7 @@ test.describe('hub v prehliadaci', () => {
 
   test('ranny plan: rucne zadanie rozpozna moduly 1 az 6', async () => {
     const { context, page, errors } = await open({ viewport: { width: 1600, height: 1000 } });
-    await page.click('#bplan');
+    await page.click('#bdnes'); await page.click('#dnes [data-do=plan]');
     await page.fill('#mt', [1, 2, 3, 4, 5, 6].map(n => `${n}: uloha ${n}`).join('\n'));
     await page.click('#msave');
     const items = await page.evaluate(d => JSON.parse(localStorage.getItem('tms.plan.' + d)).items, today());
