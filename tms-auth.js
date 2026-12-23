@@ -176,5 +176,7 @@
     setInterval(live, 15000); g.document.addEventListener('visibilitychange', live);
     g.addEventListener('storage', e => { if (e.key === KS && !A.ok()) g.location.replace('login.html'); else if (e.key === KA()) { notify(); A.guardAccess(); } });
   }
+  /* web: stránky sa otvoria aj bez internetu (sw.js); v aplikácii pre Windows a Android sú súbory priamo v nej */
+  if (g.navigator.serviceWorker && /^https?:$/.test(g.location.protocol) && !g.Capacitor && !/Electron/i.test(g.navigator.userAgent)) g.addEventListener('load', () => g.navigator.serviceWorker.register('sw.js').catch(() => {}));
   g.TMSAuth = A;
 })(window);

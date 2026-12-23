@@ -4,13 +4,13 @@ const FILES = ['hub.html', 'login.html', 'sprava.html', 'sukromny.html', 'elsys.
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.allSettled(FILES.map(f => c.add(new Request(f, { cache: 'no-cache' })))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('tms-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin) return;
+  const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin || !FILES.includes(u.pathname.split('/').pop())) return;   /* stránku s ponukou pre zákazníka (index.html) nechaj na prehliadači */
   const key = u.origin + u.pathname;
   e.respondWith((async () => {
     const c = await caches.open(C);
     try {
       const x = await fetch(r, { signal: AbortSignal.timeout(8000) });
-      if (x.ok && x.type === 'basic' && FILES.includes(u.pathname.split('/').pop())) c.put(key, x.clone());
+      if (x.ok && x.type === 'basic') c.put(key, x.clone());
       return x;
     } catch (err) { const h = await c.match(key); if (h) return h; return fetch(r); }
   })());
