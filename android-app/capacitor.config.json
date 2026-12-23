@@ -1,0 +1,16 @@
+{
+  "appId": "sk.tms.app",
+  "appName": "TMS",
+  "webDir": "www",
+  "backgroundColor": "#0b0c10",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_tms",
+      "iconColor": "#22d3ee"
+    },
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

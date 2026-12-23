@@ -19,7 +19,7 @@
 
   /* ---------- pripojenie ---------- */
   A.cfg = () => { const c = jget(LS, KC) || g.TMS_AUTH_DEFAULT || {}; return c.url && c.key ? c : null; };
-  A.redirectUrl = () => { const c = jget(LS, KC) || g.TMS_AUTH_DEFAULT || {}; if (c.redirect) return c.redirect; return /^https?:/.test(g.location.protocol) ? g.location.origin + g.location.pathname.replace(/[^/]*$/, 'login.html') : ''; };
+  A.redirectUrl = () => { const c = jget(LS, KC) || g.TMS_AUTH_DEFAULT || {}; if (c.redirect) return c.redirect; return /^https?:/.test(g.location.protocol) && !g.Capacitor ? g.location.origin + g.location.pathname.replace(/[^/]*$/, 'login.html') : ''; };
   A.setCfg = c => {
     if (!c) { LS.removeItem(KC); return; }
     const url = String(c.url || '').trim().replace(/\/+$/, ''), key = String(c.key || '').trim();

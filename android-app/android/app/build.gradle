@@ -1,0 +1,76 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+// verzia je len na jednom mieste, v electron/package.json
+def tmsVersion = new groovy.json.JsonSlurper().parse(new File(rootDir, '../../electron/package.json')).version
+def tmsCode = tmsVersion.tokenize('.').collect { it as int }.with { it[0] * 10000 + it[1] * 100 + it[2] }
+// podpisový kľúč je mimo repozitára: E:\TMS\android-app\keystore (kluc.properties), bez neho sa zostaví len debug
+def keyFile = new File(System.getenv('TMS_KEYSTORE') ?: "${rootDir}/../../../android-app/keystore", 'kluc.properties')
+def keyProps = new Properties()
+if (keyFile.exists()) { keyFile.withInputStream { keyProps.load(it) } }
+
+android {
+    namespace = "sk.tms.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "sk.tms.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode tmsCode
+        versionName tmsVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (keyFile.exists()) {
+            tms {
+                storeFile new File(keyFile.parentFile, keyProps['subor'])
+                storePassword keyProps['heslo']
+                keyAlias keyProps['alias']
+                keyPassword keyProps['heslo']
+            }
+        }
+    }
+    buildTypes {
+        // rovnaký podpis, aby sa debug dal nahradiť release verziou bez odinštalovania a straty údajov
+        debug {
+            if (keyFile.exists()) { signingConfig signingConfigs.tms }
+        }
+        release {
+            if (keyFile.exists()) { signingConfig signingConfigs.tms }
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

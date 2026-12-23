@@ -3,7 +3,7 @@
 **ŠTART: 2026-12-23 14:13:50** (koniec najskôr 18:13:50)
 
 - Záloha pred prácou: `E:\TMS-zaloha7` (3 347 súborov). Pracujem vo vetve `faza7` v oddelenej kópii `E:\TMS\TMS-praca`, do `main` ide až otestovaná vec.
-- **Upozornenie, veľké sťahovanie:** na zostavenie Android aplikácie sťahujem do `E:\Android` JDK 21, Android SDK a Gradle (spolu asi 1,5 až 2 GB). Nič sa neinštaluje do systému, priečinok môžeš neskôr zmazať.
+- **Upozornenie, veľké sťahovanie:** na zostavenie Android aplikácie sťahujem do `E:\Android` JDK 21, Android SDK a Gradle a emulátor na vyskúšanie (spolu asi 5 až 7 GB). Nič sa neinštaluje do systému, priečinok môžeš neskôr zmazať.
 
 ## Čo sa synchronizovalo pred touto prácou
 | Údaje | Kde boli | Problém |
