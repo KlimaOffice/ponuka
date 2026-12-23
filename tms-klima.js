@@ -48,7 +48,7 @@
       if (!r.ok) { const t = await r.text().catch(() => ''); throw Object.assign(new Error('HTTP ' + r.status + ' ' + t.slice(0, 200)), { status: r.status }); }
       return r;
     },
-    async all(q) { const out = []; for (let off = 0; ; off += 1000) { const rows = await this.http('GET', '/rest/v1/' + this.tbl() + '?' + q + '&limit=1000&offset=' + off) || []; out.push(...rows); if (rows.length < 1000) return out; } },
+    async all(q) { const out = []; for (let off = 0; ; off += 950) { const rows = await this.http('GET', '/rest/v1/' + this.tbl() + '?' + q + '&limit=1000&offset=' + off) || []; out.push(...rows); if (rows.length < 1000) return off ? [...new Map(out.map(r => [r.col + '/' + r.id, r])).values()] : out; } },   /* stránky sa prekrývajú, aby zmazanie počas sťahovania nič nevynechalo */
     split(p) { const i = p.indexOf('/'); return [p.slice(0, i), p.slice(i + 1)]; },
     q(p) { const [c, i] = this.split(p); return 'col=eq.' + enc(c) + '&id=eq.' + enc(i); }
   };
@@ -169,12 +169,18 @@
       }
     }
     async function sendSk() {
+      if (!read().sk.length) return;
+      if (read().skT) {   /* odpoveď sa predtým nemusela vrátiť: pohyby, ktoré už sú v histórii na serveri, sa neposielajú znova */
+        const r = await rows('app/sklad'), log = (r && r.data && r.data.log) || [];
+        edit(q => { q.sk = q.sk.filter(x => !(x.log && log.some(y => y.ts === x.log.ts && y.sid === x.log.sid && y.delta === x.log.delta))); delete q.skT; });
+      }
       const l = read().sk; if (!l.length) return;
+      edit(q => { q.skT = true; });
       try {
         const res = await C.http('POST', '/rest/v1/rpc/sklad_adjust', { body: { p_changes: l } }) || {};
-        edit(q => { q.sk = q.sk.slice(l.length); });
+        edit(q => { q.sk = q.sk.slice(l.length); delete q.skT; });
         const d = h.get('app/sklad'), more = read().sk; if (d) { const was = clone(d); let ch = false; (d.items || []).forEach(x => { if (x.id in res && !more.some(y => y.id === x.id) && x.stock !== res[x.id]) { x.stock = res[x.id]; ch = true; } }); if (ch) { h.set('app/sklad', d); h.apply('app', 'sklad', clone(d), was); } }
-      } catch (e) { if (e.status !== 404) throw e; C.legacySklad = true; edit(q => { q.sk = q.sk.slice(l.length); }); mark('app/sklad', 'set'); }   /* starý server bez funkcie: ukladá sa celý dokument */
+      } catch (e) { if (e.status !== 404) throw e; C.legacySklad = true; edit(q => { q.sk = q.sk.slice(l.length); delete q.skT; }); mark('app/sklad', 'set'); }   /* starý server bez funkcie: ukladá sa celý dokument */
     }
     const same = (a, b) => a.type === b.type && (a.loc || 'main') === (b.loc || 'main') && ((a.ref && a.ref.montazId) || '') === ((b.ref && b.ref.montazId) || '') && (a.lines || []).length === (b.lines || []).length && a.lines.every((x, i) => x.id === b.lines[i].id && +(x.qty || x.counted) === +(b.lines[i].qty || b.lines[i].counted));
     async function sendDok() {
@@ -203,7 +209,7 @@
       if (!C.on || !K.pending()) return;
       E.sending = true; h.link();
       try {
-        try { await sendSk(); } catch (e) { if (K.soft(e) || e.auth || e.status === 401) throw e; edit(q => { q.sk = []; }); if (C.known['app/sklad']) C.known['app/sklad'] = '?'; E.skErr = e; }
+        try { await sendSk(); } catch (e) { if (K.soft(e) || e.auth || e.status === 401) throw e; edit(q => { q.sk = []; delete q.skT; }); if (C.known['app/sklad']) C.known['app/sklad'] = '?'; E.skErr = e; }
         const l = Object.entries(read().d).sort((a, b) => (b[0] === 'app/sklad') - (a[0] === 'app/sklad') || a[1].n - b[1].n).map(x => x[0]), one = async p => { try { await send(p); } catch (e) { if (K.soft(e) || e.auth || e.status === 401) throw e; reject(p, e); } };
         if (l[0] === 'app/sklad') await one(l.shift());
         await sendDok(); for (const p of l) await one(p);

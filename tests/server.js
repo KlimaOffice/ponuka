@@ -35,7 +35,7 @@ function server(opts = {}) {
     if (S.badRefresh && /refresh_token/.test(u.search)) return json(400, { error_description: 'Invalid Refresh Token' });
     if (u.pathname === '/auth/v1/token') return json(200, { access_token: 'acc-' + dev.uid, refresh_token: 'ref-' + (++seq), expires_in: 3600, user: { id: dev.uid, email: dev.email } });
     if (u.pathname.startsWith('/auth/')) return json(200, {});
-    if (u.pathname.startsWith('/storage/')) { const f = u.pathname.replace(/^.*?\/object\/(authenticated\/)?/, ''); if (m === 'POST') { S.files[f] = req.postDataBuffer().length; return json(200, { Key: f }); } if (m === 'DELETE') { delete S.files[f]; return json(200, {}); } return S.files[f] ? route.fulfill({ status: 200, contentType: 'image/jpeg', body: Buffer.alloc(10) }) : json(404, {}); }
+    if (u.pathname.startsWith('/storage/')) { const f = u.pathname.replace(/^.*?\/object\/(authenticated\/)?/, ''); if (m === 'POST' && S.noBucket) return json(400, { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' }); if (m === 'POST') { S.files[f] = req.postDataBuffer().length; return json(200, { Key: f }); } if (m === 'DELETE') { delete S.files[f]; return json(200, {}); } return S.files[f] ? route.fulfill({ status: 200, contentType: 'image/jpeg', body: Buffer.alloc(10) }) : json(404, {}); }
     const tbl = u.pathname.replace('/rest/v1/', ''), uid = uidOf(req);
     if (u.origin === TMS) {
       if (tbl === 'pristup') return json(200, [{ user_id: uid, email: dev.email, schvaleny: true, admin: false, moduly: ['sukromny', 'klima', 'elsys', 'stavba', 'kalendar', 'rozpocet'] }]);
@@ -60,7 +60,8 @@ function server(opts = {}) {
     if (tbl === 'rpc/delete_doc') { S.klima = S.klima.filter(x => !(x.col === body.p_col && x.id === body.p_id)); return json(200, null); }
     if (tbl === 'rpc/sklad_adjust') {
       const d = S.klima.find(x => x.col === 'app' && x.id === 'sklad'), out = {};
-      if (d) { body.p_changes.forEach(c => { const it = (d.data.items || []).find(x => x.id === c.id); if (it) { it.stock = Math.round(((it.stock || 0) + c.delta) * 1000) / 1000; out[c.id] = it.stock; } }); d.updated_at = stamp(); }
+      if (d) { body.p_changes.forEach(c => { const it = (d.data.items || []).find(x => x.id === c.id); if (it) { it.stock = Math.round(((it.stock || 0) + c.delta) * 1000) / 1000; out[c.id] = it.stock; if (c.log) (d.data.log = d.data.log || []).unshift(c.log); } }); d.updated_at = stamp(); }
+      if (S.lostReply === tbl) { S.lostReply = ''; return route.abort('connectionreset'); }   // server zapisal, odpoved sa stratila
       return json(200, out);
     }
     if (tbl.startsWith('rpc/')) return json(200, null);

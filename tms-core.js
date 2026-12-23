@@ -12,7 +12,7 @@
   const LS = g.localStorage, Y = g.TMSSync, P = g.TMSDocs.create({ ns: 'tms' });
   const K = { rows: 'tms.events', cfg: 'tms.cal.cfg', sess: 'tms.cal.sess', last: 'tms.cal.last', target: 'tms.cal.target', set: 'tms.cal.set' };
   const jget = (k, d) => { try { const v = LS.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-  const jset = (k, v) => { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const jset = (k, v) => { try { LS.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const uuid = () => (g.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
   const MODS = [
     { n: 0, name: 'Iné', a: '#94a3b8', b: '#64748b' },
@@ -36,7 +36,8 @@
 
   /* ---------- lokálna cache ---------- */
   let rows = jget(K.rows, []);
-  const save = () => jset(K.rows, rows);
+  let full = false;        /* posledný zápis sa nezmestil do úložiska; na pozadí sa to hlási len raz */
+  const save = bg => { const was = full; full = !jset(K.rows, rows); if (full && !(bg && was) && g.alert) g.alert('Úložisko zariadenia je plné, zmena v kalendári sa neuložila. Stiahni si zálohu a uvoľni miesto.'); };
   const now = () => new Date().toISOString();
   const FIELDS = ['id', 'module', 'title', 'notes', 'place', 'starts_at', 'ends_at', 'all_day', 'remind_min', 'done', 'source', 'source_id', 'deleted', 'updated_at'];
   function clean(r) { const o = {}; FIELDS.forEach(f => { if (r[f] !== undefined) o[f] = r[f]; }); return o; }
@@ -269,26 +270,27 @@
     try {
       const target = TMS.cfg().url + '|' + (gAuth() ? gAuth().uid() : '');
       if (LS.getItem(K.target) !== target) {
-        if (LS.getItem(K.target) || gAuth() || !LS.getItem(K.last)) { await Y.firstBackup(); LS.removeItem(K.last); rows.forEach(r => { if (!r._dirty) r._dirty = ++ver; delete r._b; }); save(); }
+        if (LS.getItem(K.target) || gAuth() || !LS.getItem(K.last)) { await Y.firstBackup(); LS.removeItem(K.last); rows.forEach(r => { if (!r._dirty) r._dirty = ++ver; delete r._b; }); save(true); }
         LS.setItem(K.target, target);
       }
-      const NUL = '1970-01-01T00:00:00Z', last = LS.getItem(K.last) ? jget(K.last, NUL) : NUL, from = last === NUL ? NUL : new Date(Date.parse(last) - 5000).toISOString(); let max = last, ch = false;
-      for (let off = 0; ; off += 1000) {
+      const NUL = '1970-01-01T00:00:00Z', last = LS.getItem(K.last) ? jget(K.last, NUL) : NUL, from = last === NUL ? NUL : new Date(Date.parse(last) - 5000).toISOString(); const all = []; let max = last, ch = false;
+      for (let off = 0; ; off += 950) {   /* stránky sa prekrývajú a zapíšu sa naraz, dôvod je v tms-docs.js */
         const got = await http('GET', '/rest/v1/events?select=*&updated_at=gte.' + encodeURIComponent(from) + '&order=updated_at.asc,id.asc&limit=1000&offset=' + off) || [];
-        got.forEach(r => { ch = applyRemote(r) || ch; if (r.updated_at > max) max = r.updated_at; });
-        if (got.length < 1000) break;
+        all.push(...got); if (got.length < 1000) break;
       }
-      ch = dedupe() || ch; save(); if (ch) emit('change');
+      all.forEach(r => { ch = applyRemote(r) || ch; if (r.updated_at > max) max = r.updated_at; });
+      ch = dedupe() || ch; save(true); if (ch) emit('change');
       const dirty = rows.filter(r => r._dirty), sent = new Map(dirty.map(r => [r, r._dirty]));
       for (let i = 0; i < dirty.length; i += 100) {
         const b = dirty.slice(i, i + 100);
         await http('POST', '/rest/v1/events?on_conflict=id', b.map(clean), { Prefer: 'resolution=merge-duplicates,return=minimal' });
-        b.forEach(r => { if (r._dirty === sent.get(r)) { delete r._dirty; delete r._b; } }); save();
+        b.forEach(r => { if (r._dirty === sent.get(r)) { delete r._dirty; delete r._b; } }); save(true);
       }
+      if (full) return setStatus('err', 'Úložisko zariadenia je plné, nové udalosti sa v ňom neuložili');
       jset(K.last, max);
       TMS.status = { state: 'ok', text: 'Uložené', last: Date.now() }; emit('status'); TMS.pushReminders();
     } catch (e) {
-      save();
+      save(true);
       if (e.auth) setStatus('auth', e.message); else if (Y.netErr(e)) { setStatus('wait', Y.waitText(TMS.pending())); if (navigator.onLine) { clearTimeout(timer); timer = setTimeout(() => TMS.sync(), 6000); } }
       else if (Y.missing(e)) setStatus('err', 'Server ešte nie je pripravený, údaje sú v zariadení'); else setStatus('err', 'Chyba: ' + (e.message || 'synchronizácia zlyhala'));
     }

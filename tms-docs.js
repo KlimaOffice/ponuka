@@ -7,7 +7,7 @@
 (function (g) {
   'use strict';
   const Y = g.TMSSync, NUL = '1970-01-01T00:00:00Z', BUCKET = { stavba: 'stavba-photos' };
-  const LS = g.localStorage, jget = (k, d) => { try { const v = LS.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, jset = (k, v) => { try { LS.setItem(k, JSON.stringify(v)); } catch (e) { g.alert && g.alert('Úložisko zariadenia je plné. Prihlás sa a pripoj na internet, aby sa fotky presunuli na server.'); } };
+  const LS = g.localStorage, jget = (k, d) => { try { const v = LS.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, jset = (k, v, quiet) => { try { LS.setItem(k, JSON.stringify(v)); return true; } catch (e) { if (!quiet && g.alert) g.alert('Úložisko zariadenia je plné. Prihlás sa a pripoj na internet, aby sa fotky presunuli na server.'); return false; } };
   const uuid = () => (g.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
   const made = {};
   /* ---------- termíny opakovaných úloh ---------- */
@@ -45,7 +45,8 @@
     const emit = t => { ls.forEach(f => { try { f(t || 'change'); } catch (e) {} }); if (t === 'status') Y.changed(); };
     D.on = f => ls.push(f);
     let rows = jget(K.rows, []), ver = rows.reduce((m, r) => Math.max(m, r._dirty || 0), 0);
-    const save = () => jset(K.rows, rows), now = () => new Date().toISOString();
+    let full = false;        /* posledný zápis sa nezmestil do úložiska; na pozadí sa to hlási len raz */
+    const save = bg => { full = !jset(K.rows, rows, bg && full); }, now = () => new Date().toISOString();
     const find = (c, i) => rows.find(r => r.col === c && r.id === i);
     /* pred prvou úpravou si riadok zapamätá poslednú zosynchronizovanú verziu (_b), aby sa dal zlúčiť po poliach */
     const touch = r => { if (!r._dirty) r._b = { d: r.data, x: !!r.deleted, u: r.updated_at }; r.updated_at = now(); r._dirty = ++ver; };
@@ -116,16 +117,20 @@
       return src[f.id] = URL.createObjectURL(b);
     };
     D.removeFile = f => { Y.files.del(f.id); if (f.path && D.canUpload()) raw('DELETE', '/storage/v1/object/' + bucket + '/' + f.path).catch(() => {}); };
+    let upErr = '', upNext = 0;
     async function uploadFiles() {
+      let bad = null;
       for (const r of rows.slice()) {
         const todo = !r.deleted && r.data && Array.isArray(r.data.files) ? r.data.files.filter(f => f && f.id && !f.path) : [], up = {};
         for (const f of todo) {
           const z = f.data ? null : await Y.files.get(f.id), b = f.data ? await (await fetch(f.data)).blob() : z && z.blob; if (!b) continue;
-          await D.upload(pathOf(f), b); up[f.id] = pathOf(f); if (z) await Y.files.put(Object.assign(z, { wait: false }));
+          try { await D.upload(pathOf(f), b); } catch (e) { if (Y.netErr(e) || e.auth || /bucket/i.test(e.message)) throw e; bad = e; continue; }   /* jeden odmietnutý súbor nezdrží ostatné */
+          up[f.id] = pathOf(f); if (z) await Y.files.put(Object.assign(z, { wait: false }));
         }
         const d = Object.keys(up).length && D.get(r.col, r.id);
         if (d) D.put(r.col, Object.assign({}, d, { files: (d.files || []).map(f => { if (!up[f.id]) return f; f = Object.assign({}, f, { path: up[f.id] }); delete f.data; return f; }) }));
       }
+      if (bad) throw bad;
     }
     /* ---------- synchronizácia ---------- */
     let cur = null, next = null, timer = null, ocKey = 'user_id,col,id';
@@ -161,18 +166,19 @@
         /* iný cieľ než naposledy: všetko miestne sa znova porovná a doplní na server */
         if (LS.getItem(K.target) !== target) {
           const legacy = !LS.getItem(K.target) && !sh && LS.getItem(K.last);      /* vlastný projekt modulu zo starej verzie: pokračuje */
-          if (!legacy) { await Y.firstBackup(); LS.removeItem(K.last); rows.forEach(r => { if (!r._dirty) r._dirty = ++ver; delete r._b; }); save(); }
+          if (!legacy) { await Y.firstBackup(); LS.removeItem(K.last); rows.forEach(r => { if (!r._dirty) r._dirty = ++ver; delete r._b; }); save(true); }
           LS.setItem(K.target, target);
         }
-        try { await uploadFiles(); } catch (e) {}
-        /* 1) stiahnuť: stránkuje sa posunom, lebo hromadne nahraté riadky majú rovnaký čas; 5 s prekrytie kvôli súbežným zápisom */
-        const last = LS.getItem(K.last) ? jget(K.last, NUL) : NUL, from = last === NUL ? NUL : new Date(Date.parse(last) - 5000).toISOString(), t0 = Date.now(); let max = last, any = false;
-        for (let off = 0; ; off += 1000) {
+        if (Date.now() >= upNext) try { await uploadFiles(); upErr = ''; } catch (e) { if (!Y.netErr(e) && !e.auth) { upErr = /bucket/i.test(e.message) ? 'Uložené, ale prílohy sú len v tomto zariadení (úložisko súborov na serveri nie je pripravené)' : 'Uložené, ale niektoré prílohy sa nenahrali: ' + e.message; upNext = Date.now() + 9e5; } }   /* odmietnuté súbory sa neposielajú pri každej synchronizácii */
+        /* 1) stiahnuť: stránkuje sa posunom, lebo hromadne nahraté riadky majú rovnaký čas; 5 s prekrytie kvôli súbežným zápisom.
+           Stránky sa prekrývajú (riadok zmenený počas sťahovania posunie ostatné) a zapíšu sa až všetky naraz (iné okno medzitým mohlo rows vymeniť) */
+        const last = LS.getItem(K.last) ? jget(K.last, NUL) : NUL, from = last === NUL ? NUL : new Date(Date.parse(last) - 5000).toISOString(), t0 = Date.now(); const all = []; let max = last, any = false;
+        for (let off = 0; ; off += 950) {
           const got = await http('GET', '/rest/v1/docs?select=col,id,data,deleted,updated_at' + (sh ? '&col=like.' + encodeURIComponent(pre + '*') : '') + '&updated_at=gte.' + encodeURIComponent(from) + '&order=updated_at.asc,col.asc,id.asc&limit=1000&offset=' + off) || [];
-          got.forEach(r => { any = applyRemote(r, pre) || any; if (r.updated_at > max) max = r.updated_at; });
-          if (got.length < 1000) break;
+          all.push(...got); if (got.length < 1000) break;
         }
-        save(); D.pulled = t0; if (any) emit();
+        all.forEach(r => { any = applyRemote(r, pre) || any; if (r.updated_at > max) max = r.updated_at; });
+        save(true); D.pulled = t0; if (any) emit();
         /* 2) odoslať vlastné zmeny; čas úpravy ide v data._at, lebo updated_at si píše server */
         const dirty = rows.filter(r => r._dirty), sent = new Map(dirty.map(r => [r, r._dirty]));
         const cl = r => ({ col: pre + r.col, id: r.id, data: Object.assign({}, r.data, { _at: r.updated_at }), deleted: !!r.deleted, updated_at: r.updated_at });
@@ -180,12 +186,13 @@
         for (let i = 0; i < dirty.length; i += 100) {
           const b = dirty.slice(i, i + 100), body = b.map(cl);
           try { await push(body, ocKey); } catch (e) { if (ocKey === 'user_id,col,id' && /no unique or exclusion constraint/i.test(e.message)) { ocKey = 'col,id'; await push(body, ocKey); } else throw e; }
-          b.forEach(r => { if (r._dirty === sent.get(r)) { delete r._dirty; delete r._b; } }); save();
+          b.forEach(r => { if (r._dirty === sent.get(r)) { delete r._dirty; delete r._b; } }); save(true);
         }
+        if (full) return stat('err', 'Úložisko zariadenia je plné, nové údaje sa v ňom neuložili');   /* K.last ostáva: údaje sa stiahnu znova */
         jset(K.last, max);
-        D.status = { state: 'ok', text: 'Uložené', last: Date.now() }; emit('status');
+        D.status = { state: upErr ? 'err' : 'ok', text: upErr || 'Uložené', last: Date.now() }; emit('status');
       } catch (e) {
-        save();
+        save(true);
         if (e.auth) stat('auth', e.message); else if (Y.netErr(e)) { stat('wait', Y.waitText(D.pending())); if (navigator.onLine) { clearTimeout(timer); timer = setTimeout(() => D.sync(), 6000); } }
         else if (Y.missing(e)) stat('err', 'Server ešte nie je pripravený, údaje sú v zariadení'); else stat('err', 'Chyba: ' + (e.message || 'synchronizácia zlyhala'));
       }

@@ -1,0 +1,73 @@
+// Odolnost synchronizacie: dve okna naraz, velke stahovanie, plne ulozisko, chybajuce ulozisko suborov, stratena odpoved servera.
+const { test, expect, chromium } = require('@playwright/test');
+const { server, device } = require('./server');
+test.describe.configure({ mode: 'parallel', timeout: 60000 });
+
+let browser;
+test.beforeAll(async () => { browser = await chromium.launch(); });
+test.afterAll(async () => { await browser.close(); });
+
+const ready = d => d.page.waitForFunction(() => { const D = (window.__mod || window.__stavba || {}).D; return D && D.status.state !== 'sync' && D.status.state !== 'local'; });
+const sync = d => d.page.evaluate(() => window.__mod.D.sync().then(() => window.__mod.D.status.state));
+const pocet = d => d.page.evaluate(() => window.__mod.D.list('tasks').length);
+const naplnit = (S, n) => { for (let i = 0; i < n; i++) S.docs.push({ user_id: 'user-a', col: 'elsys:tasks', id: 'r' + String(i).padStart(4, '0'), data: { id: 'r' + String(i).padStart(4, '0'), title: 'Úloha ' + i }, deleted: false, updated_at: S.stamp() }); };
+
+test('velke stahovanie: zapis z druheho okna uprostred nesposobi stratu riadkov', async () => {
+  const S = server(), a = await device(browser, S, 'a'); await a.open('elsys.html'); await ready(a); naplnit(S, 1500);
+  await a.page.evaluate(() => { const f = window.fetch; window.fetch = async (u, o) => { if (/col=like/.test(u) && !/offset=0(&|$)/.test(u)) window.dispatchEvent(new StorageEvent('storage', { key: 'elsys.docs' })); return f(u, o); }; });
+  expect(await sync(a)).toBe('ok'); expect(await pocet(a)).toBe(1500); expect(a.errors).toEqual([]); await a.close();
+});
+
+test('velke stahovanie: riadok zmeneny inym zariadenim pocas stahovania neposunie ostatne mimo stranky', async () => {
+  const S = server(), a = await device(browser, S, 'a'); await a.open('elsys.html'); await ready(a); naplnit(S, 1500);
+  await a.page.exposeFunction('zmenRiadok', () => { S.docs.find(r => r.id === 'r0003').updated_at = S.stamp(); });
+  await a.page.evaluate(() => { const f = window.fetch; let raz = false; window.fetch = async (u, o) => { if (!raz && /col=like/.test(u) && !/offset=0(&|$)/.test(u)) { raz = true; await window.zmenRiadok(); } return f(u, o); }; });
+  expect(await sync(a)).toBe('ok'); expect(await pocet(a)).toBe(1500); expect(a.errors).toEqual([]); await a.close();
+});
+
+test('plne ulozisko: stiahnute udaje sa neoznacia za ulozene a upozornenie pride len raz', async () => {
+  const S = server(), a = await device(browser, S, 'a'); await a.open('elsys.html'); await ready(a);
+  let hlasky = 0; a.page.on('dialog', () => { hlasky++; });
+  naplnit(S, 3);
+  await a.page.evaluate(() => { const s = Storage.prototype.setItem; window.__plne = true; Storage.prototype.setItem = function (k, v) { if (window.__plne && k === 'elsys.docs') throw new DOMException('plne', 'QuotaExceededError'); return s.call(this, k, v); }; });
+  expect(await sync(a)).toBe('err'); expect(await a.page.evaluate(() => window.__mod.D.status.text)).toContain('plné');
+  await sync(a); await sync(a); expect(hlasky).toBe(1);
+  await a.page.reload(); await ready(a); await expect.poll(() => sync(a)).toBe('ok'); expect(await pocet(a)).toBe(3); await a.close();
+});
+
+test('chybajuce ulozisko suborov: velky subor sa neposiela dookola, stav to povie a po zapnuti sa nahra', async () => {
+  const S = server(), a = await device(browser, S, 'a'); S.noBucket = true; await a.open('elsys.html'); await ready(a);
+  await a.page.evaluate(async () => { const D = window.__mod.D, e = await D.entry(new File(['obsah dokladu'], 'doklad.txt', { type: 'text/plain' })); D.put('tasks', { id: 'f1', title: 'S prílohou', files: [e] }); });
+  await sync(a); await sync(a); await sync(a);
+  const pokusy = () => S.calls.filter(c => c.m === 'POST' && /\/storage\//.test(c.p)).length;
+  expect(pokusy()).toBe(1); expect(S.docs.find(r => r.id === 'f1').data.title).toBe('S prílohou');
+  expect(await a.page.evaluate(() => window.__mod.D.status.text)).toMatch(/prílohy/i);
+  S.noBucket = false; await a.page.reload(); await ready(a); await expect.poll(() => sync(a)).toBe('ok'); await expect.poll(() => Object.keys(S.files).length).toBe(1);
+  expect(await a.page.evaluate(() => window.__mod.D.status.text)).toBe('Uložené'); expect(a.errors).toEqual([]); await a.close();
+});
+
+test('sklad: ked sa odpoved servera strati, pohyb sa neodpocita dvakrat', async () => {
+  const S = server(); const add = (col, id, data) => S.klima.push({ col, id, data, updated_at: S.stamp() });
+  add('app', 'settings', { company: 'Test s.r.o.', counter: 7 }); add('app', 'sklad', { items: [{ id: 's1', name: 'Rúrka 1/4', unit: 'm', stock: 10, cat: 'Materiál', buy: 2, sell: 4 }], log: [], locs: [], suppliers: [] });
+  const a = await device(browser, S, 'a', { klima: true }); await a.open('klima-office.html'); await a.page.waitForFunction(() => typeof window.eval('S') !== 'undefined' && window.eval('S').loaded);
+  S.lostReply = 'rpc/sklad_adjust';
+  await a.page.evaluate(() => (0, eval)('(async()=>{const it=S.sklad.items[0];it.stock-=3;skLog(it,-3,"test");await skSave()})()'));
+  const sklad = () => S.klima.find(r => r.id === 'sklad').data;
+  expect(sklad().items[0].stock).toBe(7);                       // server pohyb zapisal, len odpoved neprisla
+  await a.page.evaluate(() => (0, eval)('Cloud.tick()'));
+  await expect.poll(() => a.page.evaluate(() => TMSKlima.pending())).toBe(0);
+  expect(sklad().items[0].stock).toBe(7); expect(sklad().log.length).toBe(1);
+  expect(await a.page.evaluate(() => (0, eval)('S.sklad.items[0].stock'))).toBe(7); await a.close();
+});
+
+test('kalendar: plne ulozisko upozorni a stiahnute udalosti sa neoznacia za ulozene; velke stahovanie je cele', async () => {
+  const S = server(), a = await device(browser, S, 'a'); await a.open('calendar.html'); await a.page.waitForFunction(() => window.TMS && TMS.status.state === 'ok');
+  let hlasky = 0; a.page.on('dialog', () => { hlasky++; });
+  for (let i = 0; i < 1200; i++) S.events.push({ user_id: 'user-a', id: 'e' + i, module: 5, title: 'U' + i, starts_at: '2026-12-28T08:00:00.000Z', ends_at: '2026-12-28T09:00:00.000Z', all_day: false, source: 'manual', deleted: false, updated_at: S.stamp() });
+  await a.page.evaluate(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'tms.events') throw new DOMException('plne', 'QuotaExceededError'); return s.call(this, k, v); };
+    const f = window.fetch; window.fetch = async (u, o) => { if (/rest\/v1\/events\?select/.test(u) && !/offset=0(&|$)/.test(u)) window.dispatchEvent(new StorageEvent('storage', { key: 'tms.events' })); return f(u, o); }; });
+  await a.page.evaluate(() => TMS.sync()); expect(await a.page.evaluate(() => TMS.status.text)).toContain('plné');
+  await a.page.evaluate(() => TMS.sync()); expect(hlasky).toBe(1);
+  await a.page.reload(); await expect.poll(() => a.page.evaluate(() => TMS.sync().then(() => TMS.status.state))).toBe('ok');
+  expect(await a.page.evaluate(() => JSON.parse(localStorage.getItem('tms.events')).length)).toBe(1200); await a.close();
+});
