@@ -1,0 +1,41 @@
+// Drobnosti, ktore bolo vidiet az na skutocnom telefone a tablete (vymyslene udaje, bez siete).
+const { test, expect } = require('@playwright/test');
+const { open, url } = require('./helpers');
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+
+test('Klima Office na telefone: tlacidlo spat do hubu neprekryva logo ani hladanie', async ({ browser }) => {
+  for (const width of [320, 412]) {
+    const { page: p, context } = await open(browser, 'hub.html', Object.assign({}, PHONE, { viewport: { width, height: 844 } }));
+    await p.goto(url('app.html') + '?hub=1'); await p.locator('#hub-back-m').waitFor();
+    const zle = await p.evaluate(() => {
+      const r = document.querySelector('#hub-back-m').getBoundingClientRect(), out = r.width < 44 || r.height < 44 ? ['male tlacidlo'] : [];
+      document.querySelectorAll('.sidebar .brand-mark, .sidebar .gs, .sidebar #bell').forEach(e => { const b = e.getBoundingClientRect(); if (b.width && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) out.push(e.className || e.id); }); return out;
+    });
+    expect(zle, width + ' px').toEqual([]);
+    await p.click('#hub-back-m'); await expect(p).toHaveURL(/hub\.html/); await context.close();
+  }
+});
+
+test('sumy v kartach Stavby sa na tablete neorezavaju', async ({ browser }) => {
+  const { page: p, context } = await open(browser, 'stavba.html', { viewport: { width: 1280, height: 726 } });
+  await p.locator('.kpi b').first().waitFor();
+  expect(await p.evaluate(() => [...document.querySelectorAll('.kpi b')].filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent))).toEqual([]);
+  await context.close();
+});
+
+test('pocty maju spravny tvar slova', async ({ browser }) => {
+  const { page: p, context } = await open(browser, 'stavba.html');
+  await expect(p.locator('.kpi', { hasText: 'Nezaplatené' })).toContainText('1 faktúra');
+  await p.goto(url('elsys.html') + '?hub=1&open=reports'); await p.click('#view [data-do=rrange][data-v=month]');
+  await expect(p.locator('.kpi', { hasText: 'Hodiny' }).first()).toContainText('2 záznamy');
+  await expect(p.locator('.kpi', { hasText: 'Výdavky' })).toContainText('1 doklad');
+  expect(await p.locator('.kpi', { hasText: 'Výdavky' }).textContent()).not.toContain('dokladov');
+  await context.close();
+});
+
+test('nadpis obrazovky Dnes nema po otvoreni ram', async ({ browser }) => {
+  const { page: p, context } = await open(browser, 'hub.html');
+  await p.goto(url('hub.html') + '#dnes'); await p.reload(); await expect(p.locator('#dnes h2').first()).toBeVisible();
+  expect(await p.evaluate(() => { const e = document.activeElement; return /^H\d$/.test(e.tagName) ? getComputedStyle(e).outlineStyle : 'none'; })).toBe('none');
+  await context.close();
+});

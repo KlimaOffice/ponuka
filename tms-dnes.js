@@ -3,7 +3,7 @@
 (function (g) {
   'use strict';
   const d = g.document, LS = g.localStorage;
-  const CSS = '#dnes{position:fixed;z-index:4;inset:0;top:var(--hh,58px);background:var(--bg);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:22px max(24px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(24px,env(safe-area-inset-left,0px))}#dnes[hidden]{display:none}'
+  const CSS = '#dnes{position:fixed;z-index:4;inset:0;top:var(--hh,58px);background:var(--bg);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:22px max(24px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(24px,env(safe-area-inset-left,0px))}#dnes[hidden]{display:none}#dnes h2:focus{outline:0}'
     + '#dnes .in{max-width:1240px;margin:0 auto}#dnes h2{font-size:24px;letter-spacing:-.03em;outline:0;overflow-wrap:anywhere}#dnes .pod{color:var(--muted);margin:3px 0 16px}'
     + '#dnes .akc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}#dnes .st{columns:300px;column-gap:14px}'
     + '#dnes section{break-inside:avoid;background:var(--surf);border:1px solid var(--line);border-radius:var(--r-l);padding:16px;margin-bottom:14px}'

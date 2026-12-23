@@ -1072,7 +1072,8 @@ html[data-fx=off] .btn.primary{box-shadow:0 10px 24px -10px rgba(37,99,235,.7),i
 #hub-back-m{display:none}
 @media (max-width:860px){
   #hub-back{display:none}
-  #hub-back-m{display:grid;place-items:center;position:fixed;z-index:95;left:10px;top:calc(env(safe-area-inset-top,0px) + 8px);width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);box-shadow:0 8px 20px -8px rgba(0,0,0,.4);cursor:pointer}
+  #hub-back-m{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:13px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+  #hub-back-m~.brand{display:none!important}
   #hub-back-m svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 }
 
@@ -5767,10 +5768,10 @@ boot();
   let hub=false; try{ hub=/[?&]hub=1/.test(location.search)||sessionStorage.getItem('tms.hub')==='1'; if(hub) sessionStorage.setItem('tms.hub','1'); }catch(e){}
   if(!hub) return;
   const back=()=>{ try{ sessionStorage.setItem('tms.arrive','2'); sessionStorage.removeItem('tms.hub'); }catch(e){} location.href='hub.html'; };
-  const mk=(id,html)=>{ const b=document.createElement('button'); b.id=id; b.className='hub-back'; b.type='button'; b.innerHTML=html; b.addEventListener('click',back); return b; };
+  const mk=(id,html)=>{ const b=document.createElement('button'); b.id=id; b.className='hub-back'; b.type='button'; b.innerHTML=html; b.setAttribute('aria-label','Hlavné menu'); b.addEventListener('click',back); return b; };
   const br=document.querySelector('.sidebar .brand');
   if(br) br.insertAdjacentElement('afterend',mk('hub-back','<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M15 5l-7 7 7 7"/></svg> Hlavné menu'));
-  document.body.appendChild(mk('hub-back-m','<svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'));
+  if(br) br.insertAdjacentElement('beforebegin',mk('hub-back-m','<svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'));
 })();
 
 /*V2JS-END*/

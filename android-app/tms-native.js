@@ -76,8 +76,12 @@
   P.App.addListener('backButton', naspat);
 
   /* ---------- ikony v stavovom riadku podľa toho, či je stránka tmavá alebo svetlá ---------- */
-  let styl = '';
-  const lista = () => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(getComputedStyle(d.body).backgroundColor) || [0, 0, 0, 0], s = page === 'login.html' || (+m[1] + +m[2] + +m[3]) / 3 < 128 ? 'DARK' : 'LIGHT'; if (s !== styl) { styl = s; P.SystemBars.setStyle({ style: s }); } };
+  /* ikony stavového riadka a spodnej lišty podľa toho, čo je pod nimi; starší WebView stránku pod lišty nepustí, tam je tmavé okno appky */
+  const styl = {}, podListami = () => { const t = d.createElement('i'); t.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)'; d.body.appendChild(t); const v = t.offsetHeight; t.remove(); return v > 0; };
+  const lista = () => {
+    const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(getComputedStyle(d.body).backgroundColor) || [0, 0, 0, 0], tma = page === 'login.html' || !podListami() || (+m[1] + +m[2] + +m[3]) / 3 < 128;
+    [['StatusBar', tma || klima], ['NavigationBar', tma]].forEach(([bar, t]) => { const style = t ? 'DARK' : 'LIGHT'; if (styl[bar] !== style) { styl[bar] = style; P.SystemBars.setStyle({ style, bar }); } });
+  };
   d.addEventListener('DOMContentLoaded', () => { lista(); setTimeout(lista, 600); new MutationObserver(() => setTimeout(lista, 50)).observe(d.documentElement, { attributes: true }); new MutationObserver(() => setTimeout(lista, 50)).observe(d.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] }); });
 
   g.TMSNative = {
