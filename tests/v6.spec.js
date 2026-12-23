@@ -290,10 +290,14 @@ test('6.0: stavba - etapy ako tabula, presun do Hotove', async () => {
   await b.close();
 });
 
-test('6.0: pripomienka zalohy po 14 dnoch ponukne stiahnutie zalohy', async () => {
+test('zaloha: denna vznikne sama, pripomienka sa ukaze len ked sa do zariadenia ulozit neda', async () => {
   const b = await chromium.launch(), errors = [];
   const r = await open(b, 'elsys.html', {}, errors);
-  await r.page.evaluate(() => { localStorage.setItem('tms.lastBackup', String(Date.now() - 20 * 864e5)); localStorage.removeItem('tms.nudged'); });
+  const old = () => r.page.evaluate(() => { localStorage.setItem('tms.lastBackup', String(Date.now() - 20 * 864e5)); localStorage.removeItem('tms.nudged'); localStorage.removeItem('tms.autobk'); });
+  await old(); await r.page.reload();
+  await expect.poll(() => r.page.evaluate(() => TMSSync.backups().then(l => l.map(x => x.why))), { timeout: 15000 }).toEqual(['denna']);
+  await expect(r.page.locator('.toast', { hasText: 'zálohu' })).toHaveCount(0);
+  await old(); await r.page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { value: undefined }));
   await r.page.reload();
   const nt = r.page.locator('.toast', { hasText: 'zálohu' }).first();
   await expect(nt).toBeVisible({ timeout: 15000 });

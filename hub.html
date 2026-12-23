@@ -236,6 +236,15 @@ body.gridview #scene,body.gridview #info{display:none}
 .dlg{max-height:88dvh;overflow:auto;overscroll-behavior:contain}.dlg .btn,.seg2 button{min-height:44px}textarea,input[type=password],input[type=text],input[type=date],input[type=number],input[type=email],select{font-size:16px}}
 @media (max-width:480px){header{padding-left:16px;padding-right:16px;gap:6px}header>div:nth-child(2){display:none}.hb{flex:0 1 44px;min-width:0;padding:0;text-align:center}.dlg .hb{flex:none;padding:0 13px}}
 @media (max-width:374px){.logo{display:none}}
+/* okno synchronizácie */
+.syl{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.syr{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surf2);font-size:13px;min-width:0}
+.syr>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted)}.syr.ok>i{background:#34d399}.syr.sync>i{background:#38bdf8}.syr.wait>i,.syr.auth>i{background:#fbbf24}.syr.err>i{background:#f87171}
+.syr>b{font-weight:600;min-width:0;overflow-wrap:anywhere}.syr>span{color:var(--muted);flex:1;min-width:0;overflow-wrap:anywhere}
+.syl .syr>span{text-align:right}.syr+.syr.cf,.syr+.syr.bk{margin-top:6px}
+.adv{margin:4px 0 12px;border:1px solid var(--line);border-radius:var(--r-m);padding:0 12px}.adv>summary{cursor:pointer;padding:12px 0;font-size:13px;color:var(--muted)}.adv[open]{padding-bottom:12px}
+@media (max-width:560px){.syr.cf,.syr.bk{flex-wrap:wrap}.syr.cf>b,.syr.bk>b{flex:1 0 100%}}
+#bsync i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);vertical-align:1px}#bsync.ok i{background:#34d399}#bsync.sync i{background:#38bdf8}#bsync.wait i,#bsync.auth i{background:#fbbf24}#bsync.err i{background:#f87171}
 @media (max-width:1200px){#bout{display:none}}/* na užšej obrazovke je odhlásenie v okne Účet */
 /* nízky displej: menšia karta, naležato je popis vedľa karty */
 @media (pointer:coarse) and (max-width:480px) and (max-height:680px){:root{--ch:250px;--cw:200px}#scene{height:286px}.mc .face{padding:18px}.mc .ico{width:48px;height:48px;margin:10px 0 10px}.mc .ico svg{width:26px;height:26px}#info{min-height:0;margin-top:6px}.go{margin-top:12px}#dots{margin-top:14px}}
@@ -257,7 +266,8 @@ body:not(.gridview) #stagewrap{flex-direction:row;height:100%;gap:16px}#scene{fl
   <button class="hb" id="bsearch" aria-label="Hľadať">🔎 <span>Hľadať</span></button>
   <button class="hb" id="bui" aria-label="Vzhľad a záloha">🎨 <span>Vzhľad</span></button>
   <button class="hb" id="bplan" aria-label="Ranný plán">☀ <span>Ranný plán</span></button>
-  <button class="hb" id="bset" aria-label="Nastavenia">⚙ <span>Nastavenia</span></button>
+  <button class="hb" id="bsync" aria-label="Synchronizácia"><i></i> <span></span></button>
+<button class="hb" id="bset" aria-label="Nastavenia">⚙ <span>Nastavenia</span></button>
   <button class="hb" id="bacc" aria-label="Nastavenie účtu">👤 <span>Účet</span></button>
   <button class="hb" id="bout" aria-label="Odhlásiť sa" title="Odhlásiť sa"><span class="em"></span> ⎋</button>
 </header>
@@ -281,6 +291,8 @@ body:not(.gridview) #stagewrap{flex-direction:row;height:100%;gap:16px}#scene{fl
 <div id="modal"><div class="dlg" id="dlg"></div></div>
 <div id="fx"></div>
 <div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v úlohách, výdavkoch, kontaktoch, udalostiach…" autocomplete="off"><div class="res" id="gsres"></div></div></div>
+<script src="tms-sync.js"></script>
+<script src="tms-docs.js"></script>
 <script src="tms-core.js"></script>
 <script src="tms-shell.js"></script>
 <script src="tms-ucet.js"></script>
@@ -306,9 +318,7 @@ const KO=isDesktopApp?'klima-office.html':'app.html';
 let cur=MODS.findIndex(x=>x.n===+(localStorage.getItem('tms.last')||2)); if(cur<0)cur=Math.min(1,N-1);   /* tms.last = cislo modulu, platne aj po filtrovani */
 let rot=-cur*STEP, busy=false;
 const dstr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const pkey=d=>'tms.plan.'+d;
-const getPlan=d=>{try{return JSON.parse(localStorage.getItem(pkey(d)))||{items:[]}}catch(e){return{items:[]}}};
-const setPlan=(d,p)=>{try{localStorage.setItem(pkey(d),JSON.stringify(p))}catch(e){}};
+const getPlan=TMS.plan.get,setPlan=TMS.plan.set;
 const modColor=m=>(MODS.find(x=>x.n===m)||{a:'#94a3b8'}).a;
 /* ---------- karusel ---------- */
 const ring=$('#ring');
@@ -395,7 +405,7 @@ function renderToday(){
   let extra='';try{const a=new Date();a.setHours(0,0,0,0);const ev=TMS.events.list(a,new Date(+a+86400000)).concat(TMS.expand(a,new Date(+a+86400000))).filter(e=>e.source!=='klima'||true).sort((x,y)=>new Date(x.starts_at)-new Date(y.starts_at));
     const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
     if(ev.length)extra+='<div class="ov2">Z kalendára dnes</div>'+ev.slice(0,12).map(e=>'<div class="ev2" style="--m:'+modColor(e.module)+'"><b>'+(e.all_day?'celý deň':hm(new Date(e.starts_at)))+'</b><span>'+esc(e.title)+'</span></div>').join('');
-    let late=0;['sukromny','elsys','stavba'].forEach(ns=>{try{JSON.parse(localStorage.getItem(ns+'.docs')||'[]').forEach(r=>{if(r.col==='tasks'&&!r.deleted&&r.data&&(r.data.progress||0)<100&&(r.data.due||'9')<dstr())late++})}catch(e){}});
+    let late=0;['sukromny','elsys','stavba'].forEach(ns=>docsOf(ns,'tasks').forEach(d=>{if((d.progress||0)<100&&(d.due||'9')<dstr())late++}));
     if(late)extra+='<div class="warn">⚠ '+late+' úloh po termíne v moduloch</div>'}catch(e){}
   $('#items').insertAdjacentHTML('beforeend',extra);
   let evToday=0;try{const a=new Date();a.setHours(0,0,0,0);evToday=TMS.events.list(a,new Date(+a+86400000)).length+TMS.expand(a,new Date(+a+86400000)).length}catch(e){}
@@ -403,7 +413,12 @@ function renderToday(){
   document.querySelectorAll('#mgrid [data-badge]').forEach(g=>{const f=document.querySelector('#ring [data-badge="'+g.dataset.badge+'"]');if(f)g.textContent=f.textContent});
 }
 /* krátky stav modulu na karte (keď nie sú plánované úlohy) */
-function docsOf(ns,col){try{return JSON.parse(localStorage.getItem(ns+'.docs')||'[]').filter(r=>r.col===col&&!r.deleted&&r.data).map(r=>r.data)}catch(e){return[]}}
+/* hub drží údaje všetkých povolených modulov, takže sa synchronizujú aj bez otvorenia modulu */
+const NS={1:'sukromny',3:'elsys',4:'stavba',6:'rozpocet'};let rtT=null;const laterToday=()=>{clearTimeout(rtT);rtT=setTimeout(renderToday,60)};
+MODS.forEach(m=>{if(NS[m.n])TMSDocs.create({ns:NS[m.n]}).on(t=>{if(t!=='status')laterToday()})});TMS.on(t=>{if(t!=='status')laterToday()});
+function docsOf(ns,col){const D=TMSDocs.made[ns];return D?D.list(col):[]}
+{const b=$('#bsync'),p=()=>{const s=TMSShell.syncBadge();b.className='hb '+s.state;b.querySelector('span').textContent=s.text;b.title=s.text;b.setAttribute('aria-label','Synchronizácia: '+s.text)};TMSSync.on(p);p();b.onclick=TMSShell.syncModal}
+setTimeout(()=>TMSSync.daily().catch(()=>{}),3000);
 function stat(n){const t=dstr(),sum=(a,k)=>a.reduce((s,x)=>s+(parseFloat(x[k])||0),0),eur=v=>Math.round(v).toLocaleString('sk-SK')+' €';
   if(n===1){const h=docsOf('sukromny','habits');return h.length?h.filter(x=>(x.log||[]).indexOf(t)>=0).length+'/'+h.length+' návykov dnes':''}
   if(n===3){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const f=d.toLocaleDateString('sv-SE'),h=sum(docsOf('elsys','time').filter(x=>x.date>=f),'hours');return h?(Math.round(h*10)/10)+' h tento týždeň':''}

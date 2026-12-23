@@ -259,3 +259,13 @@ html[data-nav=min] .usr{flex-direction:column;padding:6px 0}html[data-nav=min] .
 /* úzke telefóny: „+“ namiesto „+ Pridať“, aby bolo vidieť názov záložky; v návykoch sa zmestí aj dnešok (séria je v zozname pod tabuľkou) */
 @media (max-width:380px){#top #tadd{width:44px;padding:0;font-size:0;gap:0}#top #tadd::before{content:"+";font-size:22px;line-height:1}.hgrid :is(th,td):last-child{display:none}.hgrid td:first-child,.hgrid th:first-child{min-width:66px;max-width:66px}}
 @media (pointer:coarse){#gs .gf{display:none}#gs .r{min-height:44px}}
+
+/* okno synchronizácie */
+.syl{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.syr{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surf2);font-size:13px;min-width:0}
+.syr>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted)}.syr.ok>i{background:#34d399}.syr.sync>i{background:#38bdf8}.syr.wait>i,.syr.auth>i{background:#fbbf24}.syr.err>i{background:#f87171}
+.syr>b{font-weight:600;min-width:0;overflow-wrap:anywhere}.syr>span{color:var(--muted);flex:1;min-width:0;overflow-wrap:anywhere}
+.syl .syr>span{text-align:right}.syr+.syr.cf,.syr+.syr.bk{margin-top:6px}
+.adv{margin:4px 0 12px;border:1px solid var(--line);border-radius:var(--r-m);padding:0 12px}.adv>summary{cursor:pointer;padding:12px 0;font-size:13px;color:var(--muted)}.adv[open]{padding-bottom:12px}
+@media (max-width:560px){.syr.cf,.syr.bk{flex-wrap:wrap}.syr.cf>b,.syr.bk>b{flex:1 0 100%}}
+#sync.wait i,#tsyn.wait i{background:#fbbf24}

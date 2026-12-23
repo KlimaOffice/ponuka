@@ -104,6 +104,8 @@
 html[data-nav=min] #mini{display:none}
 @media (max-height:760px){#mini{display:none}}
 </style>
+<script defer src="tms-sync.js"></script>
+<script defer src="tms-docs.js"></script>
 <script defer src="tms-core.js"></script>
 <script defer src="tms-shell.js"></script>
 </head>
@@ -401,36 +403,19 @@ function edit(e,start,endOv){
 }
 /* ---------- nastavenia + Supabase ---------- */
 function settings(){
-  const c=TMS.cfg(),ss=TMS.session(),s=TMS.settings(),st=TMS.status;
+  const s=TMS.settings();
   const rs=(v,def)=>REM.slice(0).map(r=>`<option value="${r[0]}" ${r[0]===v?'selected':''}>${r[1]}</option>`).join('');
-  modal(`<h3>Nastavenia kalendára</h3>
-   <div class="sub">Stav: <b>${esc(st.text)}</b>${st.last?' · naposledy '+hm(new Date(st.last)):''}</div>
-   <div class="f"><label>Adresa Supabase projektu kalendára</label><input type="text" id="su" value="${esc(c?c.url:'')}" placeholder="https://xxxx.supabase.co"></div>
-   <div class="f"><label>Anon (publishable) kľúč</label><input type="text" id="sk" value="${esc(c?c.key:'')}" placeholder="eyJ… alebo sb_publishable_…"></div>
-   ${c&&!ss?`<div class="fr"><div class="f"><label>E-mail</label><input type="email" id="se"></div><div class="f"><label>Heslo</label><input type="password" id="sp"></div></div>`:''}
-   ${ss?`<div class="note">Prihlásený ako <b>${esc(ss.email)}</b>.</div>`:''}
-   <div class="row" style="margin-top:8px"><button class="btn" id="scon">${c?(ss?'Uložiť':'Uložiť a prihlásiť'):'Pripojiť'}</button>${ss?'<button class="btn ghost" id="ssync">Synchronizovať</button><button class="btn ghost" id="sout">Odhlásiť</button>':''}${c?'<button class="btn ghost" id="sdis">Odpojiť</button>':''}</div>
-   <div class="note">Bez pripojenia sa udalosti ukladajú len v tomto zariadení. Súbor kalendar-supabase.sql vytvorí tabuľku v novom Supabase projekte. Do aplikácie nikdy nevkladaj kľúč service_role.</div>
+  modal(`<h3>Nastavenia kalendára</h3>${TMSShell.syncPanel(TMS,'kalendar-supabase.sql')}
    <div class="hr"></div>
    <div class="fr"><div class="f"><label>Pripomienka (vlastné udalosti)</label><select id="r1">${rs(s.remindDefault)}</select></div><div class="f"><label>Pripomienka (Klima Office)</label><select id="r2">${rs(s.klimaRemind)}</select></div></div>
    <label class="chk"><input type="checkbox" id="ck" ${s.klima?'checked':''}> Zobrazovať montáže a udalosti z Klima Office</label>
    <div class="note">Windows hlásenia fungujú v aplikácii pre Windows, kým je spustená (beží v tray).</div>
    <div class="row"><button class="btn ghost" id="mx">Zavrieť</button></div>`);
   $('#mx').onclick=()=>{const s=TMS.settings();s.remindDefault=+$('#r1').value;s.klimaRemind=+$('#r2').value;s.klima=$('#ck').checked;TMS.saveSettings(s);closeM()};
-  $('#scon').onclick=async()=>{
-    try{
-      TMS.setCfg({url:$('#su').value,key:$('#sk').value});
-      if($('#se')&&$('#se').value){$('#scon').textContent='Prihlasujem…';await TMS.signIn($('#se').value.trim(),$('#sp').value)}
-      settings();
-    }catch(e){alert(e.message||e)}
-  };
-  if($('#ssync'))$('#ssync').onclick=async()=>{await TMS.sync();settings()};
-  if($('#sout'))$('#sout').onclick=()=>{TMS.signOut();settings()};
-  if($('#sdis'))$('#sdis').onclick=()=>{if(confirm('Odpojiť Supabase? Lokálne udalosti ostanú v zariadení.')){TMS.setCfg(null);settings()}};
+  TMSShell.bindSyncPanel(TMS,settings);
 }
-$('#bset').onclick=settings;$('#sync').onclick=settings;
-function status(){const s=TMS.status,el=$('#sync');el.className=s.state;$('#synct').textContent=s.text}
-TMS.on(t=>{if(t==='status')status();else if(!window.__bulk)TMSShell.keepTyping(render)});
+$('#bset').onclick=settings;
+TMS.on(t=>{if(t!=='status'&&!window.__bulk)TMSShell.keepTyping(render)});
 addEventListener('keydown',e=>{
   if($('#modal').classList.contains('show')){if(e.key==='Escape')closeM();return}
   if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -438,7 +423,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='m')setView('month');else if(e.key==='w')setView('week');else if(e.key==='d')setView('day');else if(e.key==='a')setView('agenda');else if(e.key==='o')setView('overview');else if(e.key==='n')addNew();else if(e.key==='Escape')$('#back').click();
 });
 setInterval(()=>{const n=$('#nowl');if(n){const d=new Date();n.style.top=((d.getHours()*60+d.getMinutes())/60*52)+'px'}},60000);
-status();render('go-fade');wxLoad();
+render('go-fade');wxLoad();
 window.__cal={setView,go,render,get cur(){return cur},get view(){return view}};
 });
 </script>

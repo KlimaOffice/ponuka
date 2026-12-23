@@ -28,9 +28,9 @@ Shell.build=function(o){
    +'<button class="tic" id="tsyn" aria-label="Stav synchronizácie"><i></i></button><button class="tic" id="tth" title="Svetlý / tmavý režim (Shift D)" aria-label="Svetlý alebo tmavý režim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="tic" id="tkh" title="Klávesové skratky (?)" aria-label="Klávesové skratky"><b>?</b></button><button class="btn" id="tadd" title="Pridať (N)">+ Pridať</button></header>'
    +'<div id="stage"><div id="view" tabindex="-1"><div class="skel"><i class="h"></i><i></i><i></i><i></i></div></div></div></main></div><div id="msw" role="menu"></div><div id="toasts" role="status" aria-live="polite"></div><div id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div><div id="lb"><img alt=""></div><div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v dátach alebo napíš príkaz…" autocomplete="off" aria-label="Hľadať a príkazy"><div class="res" id="gsres"></div><div class="gf"><span>↑↓ výber</span><span>Enter spustiť</span><span>Esc zavrieť</span></div></div></div>';
   applyAccent();
-  $('#bui').onclick=uiModal;$('#tsrch').onclick=openSearch;
+  $('#bui').onclick=uiModal;$('#tsrch').onclick=openSearch;$('#sync').onclick=syncModal;
   $('#tsyn').onclick=()=>{const b=$('#sync');if(b)b.click()};
-  {const sy=$('#sync'),cp=()=>{const ts=$('#tsyn');if(ts){ts.className='tic '+sy.className;const st=$('#synct');ts.title=st?st.textContent:''}};new MutationObserver(cp).observe(sy,{attributes:true,attributeFilter:['class']});cp()}$('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
+  paintSync();if(g.TMSSync)g.TMSSync.on(paintSync);$('#tth').onclick=toggleTheme;$('#tkh').onclick=keyHelp;$('#tadd').onclick=()=>{const b=addBtn();if(b)b.click()};
   if($('#blogout'))$('#blogout').onclick=doLogout;
   $('#bcol').onclick=toggleNav;$('#tnav').onclick=()=>document.body.classList.toggle('navopen');$('#scrim').onclick=()=>document.body.classList.remove('navopen');
   $('#tabs').addEventListener('click',()=>document.body.classList.remove('navopen'));$('#side .sidefoot').addEventListener('click',e=>{if(e.target.closest('#bset,#bui'))document.body.classList.remove('navopen')});
@@ -45,7 +45,7 @@ Shell.build=function(o){
   mo.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.defaultPrevented&&e.target.id!=='askv'&&((e.ctrlKey||e.metaKey)||(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&e.target.type!=='file'))&&e.target.tagName!=='BUTTON'){const p=mo.querySelector('#msave');if(p){e.preventDefault();p.click();return}}
 if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea,button:not([disabled])')).filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
   $('#view').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.tagName!=='BUTTON'){e.preventDefault();e.target.click()}});
-  setTimeout(backupNudge,2500);
+  setTimeout(()=>{if(g.TMSSync)g.TMSSync.daily().catch(()=>{}).then(backupNudge);else backupNudge()},3000);
   initFx();
 };
 /* raz za 14 dní pripomenie zálohu dát (len ak nejaké dáta existujú) */
@@ -119,7 +119,7 @@ function decorate(){
   const v=$('#view');if(!v)return;let k=0;
   {const b=document.querySelector('#tabs button.on');if(b){if(b.scrollIntoView)try{b.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}const sp=b.querySelector('span'),h=$('#ttl');if(h&&sp){const ch=h.textContent!==sp.textContent;h.textContent=sp.textContent;v.classList.toggle('anim',ch)}const ad=$('#tadd');if(ad)ad.style.display=addBtn()&&!$('#view #add')?'':'none'}}
   v.querySelectorAll('.item:not([tabindex]),.kc:not([tabindex]),.dt tbody tr[data-id]:not([tabindex]),.ar:not([tabindex]),.ev:not([tabindex]),.eb:not([tabindex]),.card.click:not([tabindex])').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button')});
-  {const sy=$('#sync'),ts=$('#tsyn');if(sy&&ts){ts.className='tic '+sy.className;const st=$('#synct');ts.title=st?st.textContent:''}}
+  paintSync();
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.classList.contains('on'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   v.querySelectorAll('table.dt:not([data-sorted])').forEach(t=>{t.dataset.sorted=1;Shell.sortTable(t)});
   v.querySelectorAll('.grid>.card,.list>.item').forEach(el=>{el.style.setProperty('--k',Math.min(k++,14))});
@@ -136,7 +136,7 @@ function uiModal(){
    +'<div class="f"><label>Zvýraznenie farby</label><div class="swatches" id="swt">'+PAL.map(p=>'<div class="sw '+((p[1]?p[1]+'|'+p[2]:'')===ac?'on':'')+'" data-v="'+(p[1]?p[1]+'|'+p[2]:'')+'" title="'+p[0]+'" style="background:'+(p[1]?'linear-gradient(135deg,'+p[1]+','+p[2]+')':'conic-gradient(#c084fc,#38bdf8,#34d399,#fbbf24,#fb7185,#c084fc)')+'"></div>').join('')+'</div></div>'
    +'<div class="fr"><div class="f"><label>Hustota zobrazenia</label><div class="seg2" id="dns">'+[['normal','Pohodlná'],['compact','Kompaktná']].map(x=>'<button data-v="'+x[0]+'" class="'+((LS.getItem('tms.density')||'normal')===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div></div><div class="f"><label>Veľkosť písma</label><div class="seg2" id="scl">'+[['s','Menšie'],['m','Bežné'],['l','Väčšie']].map(x=>'<button data-v="'+x[0]+'" class="'+((LS.getItem('tms.scale')||'m')===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div></div></div>'
    +'<label class="chk"><input type="checkbox" id="fxc" '+(fx?'checked':'')+'> Animácie (počítadlá čísel)</label><div class="hr"></div>'
-   +'<div class="f"><label>Záloha všetkých údajov (všetky moduly v tomto zariadení)</label><div class="mrow" style="margin-top:0"><button class="btn" id="bk">Stiahnuť zálohu</button><button class="btn ghost" id="rs">Obnoviť zo zálohy</button><input type="file" id="rsf" accept=".json" hidden></div><div class="note">Do zálohy idú údaje a malé fotky uložené v zariadení. Súbory nahrané v Supabase sa zálohujú tam.</div></div>'
+   +'<div class="f"><label>Záloha všetkých údajov (všetky moduly do jedného súboru)</label><div class="mrow" style="margin-top:0"><button class="btn" id="bk">Stiahnuť zálohu</button><button class="btn ghost" id="rs">Obnoviť zo zálohy</button><input type="file" id="rsf" accept=".json" hidden></div><div class="note">Do zálohy idú údaje a malé fotky uložené v zariadení. Každý deň sa záloha uloží aj sama, nájdeš ju v okne Synchronizácia.</div></div>'
    +'<div class="mrow"><button class="btn ghost" id="mx">Zavrieť</button></div>';
   m.classList.add('show');
   $('#mx').onclick=()=>m.classList.remove('show');
@@ -147,16 +147,57 @@ function uiModal(){
   $('#fxc').onchange=e=>{LS.setItem('tms.fx',e.target.checked?'on':'off')};
   $('#bk').onclick=Shell.backup;$('#rs').onclick=()=>$('#rsf').click();$('#rsf').onchange=e=>Shell.restore(e.target.files[0]);
 }
-const PREF=['tms.','stavba.','sukromny.','elsys.','rozpocet.','klimaoffice'];
-Shell.backup=function(){try{LS.setItem('tms.lastBackup',String(Date.now()))}catch(e){}const o={app:'tms',v:1,at:new Date().toISOString(),data:{}};for(let i=0;i<LS.length;i++){const k=LS.key(i);if(PREF.some(p=>k.indexOf(p)===0)&&!/\.sess$|\.cal\.sess$|^tms\.dismiss/.test(k))o.data[k]=LS.getItem(k)}
-  const b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tms-zaloha-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
-Shell.restore=async function(f){if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='tms'||!o.data)throw 0;const n=Object.keys(o.data).length;if(!confirm('Obnoviť '+n+' položiek zo zálohy? Existujúce údaje s rovnakým kľúčom sa prepíšu.'))return;Object.keys(o.data).forEach(k=>LS.setItem(k,o.data[k]));alert('Obnovené. Stránka sa načíta znova.');location.reload()}catch(e){alert('Súbor nie je platná záloha.')}};
+function download(json,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;a.click()}
+Shell.backup=function(){try{LS.setItem('tms.lastBackup',String(Date.now()))}catch(e){}download(JSON.stringify(g.TMSSync.dump()),'tms-zaloha-'+new Date().toISOString().slice(0,10)+'.json')};
+Shell.restore=async function(f){if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(e){}restoreObj(o)};
+async function restoreObj(o){if(!o||o.app!=='tms'||!o.data)return alert('Súbor nie je platná záloha.');
+  if(!confirm('Obnoviť údaje zo zálohy'+(o.at?' z '+when(o.at):'')+'? Položky zo zálohy nahradia súčasné verzie. Čo v zálohe nie je, ostane. Súčasný stav sa pred obnovou odloží.'))return;
+  try{const n=await g.TMSSync.restoreDump(o);await Promise.race([g.TMSSync.syncAll(),new Promise(r=>setTimeout(r,6000))]);alert('Obnovené položky: '+n+'. Stránka sa načíta znova.');location.reload()}catch(e){alert(e.message||'Obnova zlyhala.')}}
+/* ---------- synchronizácia: indikátor, okno stavu, konflikty a zálohy v zariadení ---------- */
+const when=s=>new Date(s).toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const SNAME={kalendar:'Kalendár',tms:'Denný plán a nastavenia',klimaoffice:'Klima Office','tms.events':'Kalendár'};
+const sname=ns=>SNAME[ns]||(Object.values(MODS).find(m=>m.ns===ns)||{}).name||ns;
+const badge=()=>{const y=g.TMSSync,s=y?y.status():{state:'local',text:''},k=y?y.conflicts().length:0;return{state:s.state,text:s.text+(k?' · '+k+' na kontrolu':'')}};
+Shell.syncBadge=badge;
+function paintSync(){const s=badge(),el=$('#sync'),ts=$('#tsyn');if(el&&(el.className!==s.state||$('#synct').textContent!==s.text)){el.className=s.state;$('#synct').textContent=s.text}if(ts){ts.className='tic '+s.state;ts.title=s.text;ts.setAttribute('aria-label','Synchronizácia: '+s.text)}}
+async function syncModal(){
+  const y=g.TMSSync,m=$('#modal'),d=$('#dlg');if(!y)return;const s=y.status(),cf=y.conflicts(),bk=(await y.backups()).slice(0,8),W={denna:'denná','pred-synchronizaciou':'pred prvou synchronizáciou','pred-obnovou':'pred obnovou'};
+  d.innerHTML='<h3>Synchronizácia</h3><div class="sub">Stav: <b id="sysst">'+esc(s.text)+'</b></div>'
+   +'<div class="syl">'+y.stores.map(x=>{const st=x.status(),l=x.last&&x.last();return '<div class="syr '+st.state+'"><i></i><b>'+esc(sname(x.ns))+'</b><span>'+esc(st.text)+(l?' · '+new Date(l).toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'}):'')+'</span></div>'}).join('')+'</div>'
+   +'<div class="mrow"><button class="btn" id="syall">Synchronizovať teraz</button><button class="btn ghost" id="mx">Zavrieť</button></div>'
+   +(cf.length?'<div class="hr"></div><div class="f"><label>Odložené verzie</label><div class="note" style="margin-top:0">Tá istá vec sa zmenila na dvoch zariadeniach naraz. Platí novšia úprava, staršia je tu. Ak bola správna ona, vráť ju.</div>'+cf.map(c=>'<div class="syr cf" data-k="'+esc(c.k)+'"><b>'+esc(c.title||'(bez názvu)')+'</b><span>'+esc(sname(c.ns))+' · '+when(c.at)+'</span><button class="btn sm" data-sy="use">Vrátiť</button><button class="btn sm ghost" data-sy="drop">Zahodiť</button></div>').join('')+'</div>':'')
+   +(bk.length?'<div class="hr"></div><div class="f"><label>Zálohy v tomto zariadení</label>'+bk.map(b=>'<div class="syr bk" data-at="'+esc(b.at)+'"><b>'+when(b.at)+'</b><span>'+(W[b.why]||esc(b.why))+' · '+Math.max(1,Math.round(b.json.length/1024))+' kB</span><button class="btn sm ghost" data-sy="save">Stiahnuť</button><button class="btn sm ghost" data-sy="back">Obnoviť</button></div>').join('')+'</div>':'');
+  m.classList.add('show');
+  $('#mx').onclick=()=>m.classList.remove('show');
+  $('#syall').onclick=async e=>{e.target.disabled=true;e.target.textContent='Synchronizuje sa…';await y.syncAll();if($('#syall'))syncModal()};
+  d.querySelectorAll('[data-sy]').forEach(b=>b.onclick=()=>{const r=b.closest('.syr'),a=b.dataset.sy,z=bk.find(x=>x.at===r.dataset.at);
+    if(a==='use'){if(y.restore(r.dataset.k))Shell.toast('Verzia je vrátená');syncModal()}
+    else if(a==='drop'){y.dropConflict(r.dataset.k);syncModal()}
+    else if(a==='save')download(z.json,'tms-zaloha-'+z.at.slice(0,10)+'.json');
+    else restoreObj(JSON.parse(z.json))});
+}
+Shell.syncModal=syncModal;
+/* časť nastavení modulu: automatické pripojenie cez účet, vlastný projekt len ako pokročilá voľba (D = TMSDocs úložisko alebo TMS kalendár) */
+Shell.syncPanel=function(D,sql){const c=D.own(),ss=D.session(),st=D.status;
+  return '<div class="sub">Stav: <b>'+esc(st.text)+'</b></div>'+(!c&&ss?'<div class="note" style="margin:0 0 10px">Údaje sa synchronizujú cez tvoj účet <b>'+esc(ss.email)+'</b>, nič netreba nastavovať.</div>':'')
+   +(ss?'<div class="mrow" style="margin:0 0 10px"><button class="btn ghost" id="ssync">Synchronizovať teraz</button></div>':'')
+   +'<details class="adv"'+(c||!ss?' open':'')+'><summary>Vlastný Supabase projekt (pokročilé)</summary>'
+   +'<div class="f"><label for="su">Adresa Supabase projektu</label><input type="text" id="su" value="'+esc(c?c.url:'')+'" placeholder="https://xxxx.supabase.co"></div><div class="f"><label for="sk">Anon (publishable) kľúč</label><input type="text" id="sk" value="'+esc(c?c.key:'')+'"></div>'
+   +(c&&!ss?'<div class="fr"><div class="f"><label for="se">E-mail</label><input type="email" id="se"></div><div class="f"><label for="sp">Heslo</label><input type="password" id="sp"></div></div>':'')
+   +(c&&ss?'<div class="note">Prihlásený ako <b>'+esc(ss.email)+'</b>.</div>':'')
+   +'<div class="mrow" style="margin-top:6px"><button class="btn" id="scon">'+(c?(ss?'Uložiť':'Uložiť a prihlásiť'):'Pripojiť')+'</button>'+(c&&ss&&!ss.shared?'<button class="btn ghost" id="sout">Odhlásiť</button>':'')+(c?'<button class="btn ghost" id="sdis">Odpojiť</button>':'')+'</div>'
+   +'<div class="note">Potrebné len vtedy, ak má tento modul bežať v inom projekte. Súbor '+sql+' patrí do nového projektu. Nikdy sem nevkladaj kľúč service_role.</div></details>'};
+Shell.bindSyncPanel=function(D,again){
+  $('#scon').onclick=async()=>{try{D.setCfg({url:$('#su').value,key:$('#sk').value});if($('#se')&&$('#se').value){$('#scon').textContent='Prihlasujem…';await D.signIn($('#se').value.trim(),$('#sp').value)}again()}catch(e){alert(e.message||e)}};
+  if($('#ssync'))$('#ssync').onclick=async()=>{await D.sync();again()};
+  if($('#sout'))$('#sout').onclick=()=>{D.signOut();again()};
+  if($('#sdis'))$('#sdis').onclick=()=>{if(confirm('Odpojiť vlastný projekt? Údaje ostanú v zariadení a budú sa synchronizovať cez tvoj účet.')){D.setCfg(null);again()}}};
 /* ---------- globálne hľadanie ---------- */
 function indexAll(){
   const out=[];
   ['stavba','sukromny','elsys','rozpocet'].forEach(ns=>{let rows=[];try{rows=JSON.parse(LS.getItem(ns+'.docs')||'[]')}catch(e){}
     const mn=Object.keys(MODS).find(k=>MODS[k].ns===ns),M=MODS[mn];
-    rows.forEach(r=>{if(r.deleted||r.col==='settings'||!r.data)return;const d=r.data,label=d.title||d.name||d.topic||d.item||(d.text||d.note||'').slice(0,60)||d.date||'';if(!label)return;
+    rows.forEach(r=>{if(r.deleted||r.col==='settings'||r.col==='timer'||!r.data)return;const d=r.data,label=d.title||d.name||d.topic||d.item||(d.text||d.note||'').slice(0,60)||d.date||'';if(!label)return;
       const hay=Object.keys(d).filter(k=>k!=='files'&&k!=='id'&&k!=='whours'&&k!=='log').map(k=>typeof d[k]==='string'||typeof d[k]==='number'?d[k]:'').join(' ').toLowerCase();
       out.push({label,sub:r.col,mod:M.name,color:M.a,url:M.page+'?hub=1&open='+encodeURIComponent(r.col+'/'+r.id),hay:(label+' '+hay).toLowerCase()})})});
   try{JSON.parse(LS.getItem('tms.events')||'[]').forEach(e=>{if(e.deleted||e.source!=='manual')return;out.push({label:e.title,sub:(e.starts_at||'').slice(0,10),mod:'Kalendár',color:MODS[5].a,url:'calendar.html?hub=1&date='+(e.starts_at||'').slice(0,10),hay:(e.title+' '+(e.notes||'')+' '+(e.place||'')).toLowerCase()})})}catch(e){}

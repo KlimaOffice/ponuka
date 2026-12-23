@@ -112,9 +112,10 @@
   A.refresh = async () => {
     const s = A.session(); if (!s || !s.refresh || !A.cfg()) return s;
     if (refreshing) return refreshing;
+    const same = () => { const c = A.session(); return !!c && c.refresh === s.refresh; };   /* medzitým sa mohol odhlásiť alebo prihlásiť iný účet */
     refreshing = (async () => {
-      try { const j = await req('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh }); const n = mk(j, undefined, s); store(n, s.remember); return n; }
-      catch (e) { if (e.offline || !e.status || e.status >= 500) return s; if (e.status === 400 || e.status === 401 || e.status === 403) { await A.logout(true); } return s; }
+      try { const j = await req('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh }); if (!same()) return A.session(); const n = mk(j, undefined, s); store(n, s.remember); return n; }
+      catch (e) { if (!same()) return A.session(); if (e.offline || !e.status || e.status >= 500) return s; if (e.status === 400 || e.status === 401 || e.status === 403) { await A.logout(true); } return s; }
       finally { refreshing = null; }
     })();
     return refreshing;

@@ -153,22 +153,13 @@ function edit(col,d){
 }
 /* ---------- nastavenia ---------- */
 function settings(){
-  const c=D.cfg(),ss=D.session(),s=H.cfg(),st=D.status;
-  modal('<h3>Nastavenia – '+esc(M.name)+'</h3><div class="sub">Stav: <b>'+esc(st.text)+'</b></div>'
-   +'<div class="f"><label>Adresa Supabase projektu tohto modulu</label><input type="text" id="su" value="'+esc(c?c.url:'')+'" placeholder="https://xxxx.supabase.co"></div>'
-   +'<div class="f"><label>Anon (publishable) kľúč</label><input type="text" id="sk" value="'+esc(c?c.key:'')+'"></div>'
-   +(c&&!ss?'<div class="fr"><div class="f"><label>E-mail</label><input type="email" id="se"></div><div class="f"><label>Heslo</label><input type="password" id="sp"></div></div>':'')
-   +(ss?'<div class="note">Prihlásený ako <b>'+esc(ss.email)+'</b>.</div>':'')
-   +'<div class="mrow" style="margin-top:6px"><button class="btn" id="scon">'+(c?(ss?'Uložiť':'Uložiť a prihlásiť'):'Pripojiť')+'</button>'+(ss?'<button class="btn ghost" id="ssync">Synchronizovať</button><button class="btn ghost" id="sout">Odhlásiť</button>':'')+(c?'<button class="btn ghost" id="sdis">Odpojiť</button>':'')+'</div>'
-   +'<div class="note">Bez pripojenia sa všetko ukladá len v tomto zariadení. Súbor '+M.sql+' patrí do NOVÉHO Supabase projektu tohto modulu. Nikdy sem nevkladaj kľúč service_role.</div>'
+  const s=H.cfg();
+  modal('<h3>Nastavenia – '+esc(M.name)+'</h3>'+TMSShell.syncPanel(D,M.sql)
    +((M.settings||[]).length?'<div class="hr"></div>'+M.settings.map(f=>'<div class="f"><label>'+f.l+'</label><input type="'+(f.t==='num'?'number':'text')+'" step="any" id="cs_'+f.k+'" value="'+esc(s[f.k])+'"></div>').join(''):'')
    +'<div class="mrow"><button class="btn" id="mok">Uložiť nastavenia</button><button class="btn ghost" id="mx">Zavrieť</button></div>');
   $('#mx').onclick=closeM;
   $('#mok').onclick=()=>{const o=Object.assign({},s,{id:'main'});(M.settings||[]).forEach(f=>{const v=$('#cs_'+f.k).value;o[f.k]=f.t==='num'?num(v):v});D.put('settings',o);closeM()};
-  $('#scon').onclick=async()=>{try{D.setCfg({url:$('#su').value,key:$('#sk').value});if($('#se')&&$('#se').value){$('#scon').textContent='Prihlasujem…';await D.signIn($('#se').value.trim(),$('#sp').value)}settings()}catch(e){alert(e.message||e)}};
-  if($('#ssync'))$('#ssync').onclick=async()=>{await D.sync();settings()};
-  if($('#sout'))$('#sout').onclick=()=>{D.signOut();settings()};
-  if($('#sdis'))$('#sdis').onclick=()=>{if(confirm('Odpojiť Supabase? Lokálne údaje ostanú v zariadení.')){D.setCfg(null);settings()}};
+  TMSShell.bindSyncPanel(D,settings);
 }
 /* ---------- kalendár (modul 5) ---------- */
 function calSync(){
@@ -176,11 +167,7 @@ function calSync(){
   const iso=(d,t)=>new Date(d+'T'+(t||'00:00')+':00').toISOString();
   const add=(sid,title,date,o)=>{if(!date)return;o=o||{};const st=iso(date,o.time),all=!o.time;let en=all?(o.end?iso(o.end,'23:59'):st):(o.endTime?iso(date,o.endTime):new Date(+new Date(st)+3600000).toISOString());if(+new Date(en)<+new Date(st))en=st;want.set(sid,{title:M.cal.prefix+title,starts_at:st,ends_at:en,all_day:all,remind_min:o.remind_min==null?null:o.remind_min})};
   M.cal.build(add,H);
-  const ex=new Map(TMS.events.bySource(M.ns).map(r=>[r.source_id,r]));
-  want.forEach((o,sid)=>{const r=ex.get(sid);
-    if(!r)TMS.events.add(Object.assign({module:M.n,source:M.ns,source_id:sid},o));
-    else if(r.title!==o.title||r.starts_at!==o.starts_at||r.ends_at!==o.ends_at||r.all_day!==o.all_day)TMS.events.update(r.id,{title:o.title,starts_at:o.starts_at,ends_at:o.ends_at,all_day:o.all_day})});
-  ex.forEach((r,sid)=>{if(!want.has(sid))TMS.events.remove(r.id)});
+  TMS.events.fromModule(D,M.n,want);
 }
 let ct=null;const calLater=()=>{clearTimeout(ct);ct=setTimeout(()=>{try{calSync()}catch(e){console.error(e)}},400)};
 /* ---------- štart ---------- */
@@ -199,7 +186,7 @@ function start(){
     for(const d of D.list(col)){if(!d.files||!d.files.some(f=>f.data&&!f.path))continue;let ch=false;
       for(const f of d.files){if(f.data&&!f.path){const b=await (await fetch(f.data)).blob(),p=f.id+(/jpeg/.test(f.type)?'.jpg':'-'+String(f.name).replace(/[^\w.\-]+/g,'_'));await D.upload(p,b);f.path=p;delete f.data;ch=true}}
       if(ch)D.put(col,d)}}};
-  D.on(t=>{if(t==='status'){const s=D.status,el=$('#sync');el.className=s.state;$('#synct').textContent=s.text}else{if(window.__bulk)return;if(!$('#modal').classList.contains('show')&&!$('#gs').classList.contains('show')){if(sending)render();else TMSShell.keepTyping(render)}calLater()}});
+  D.on(t=>{if(t!=='status'){if(window.__bulk)return;if(!$('#modal').classList.contains('show')&&!$('#gs').classList.contains('show')){if(sending)render();else TMSShell.keepTyping(render)}calLater()}});
   $('#view').addEventListener('change',e=>{const s=e.target.closest('[data-flt]');if(s){FLT[s.dataset.flt]=s.value;render()}});
   $('#view').addEventListener('submit',e=>{
     e.preventDefault();const f=e.target,id=f.dataset.q,v=Object.fromEntries(new FormData(f,e.submitter));
@@ -230,12 +217,12 @@ function start(){
   V.addEventListener('drop',e=>{const c=e.target.closest('.kcol');if(!c||!dragEl)return;e.preventDefault();const col=dragEl.dataset.kc,d=D.get(col,dragEl.dataset.id);if(d){const B=M.sec[col].board,o=Object.assign({},d,{[B.field]:c.dataset.col});if(B.onMove)B.onMove(o,c.dataset.col);D.put(col,o)}});
   $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeM()});
   $('#lb').onclick=()=>$('#lb').classList.remove('show');
-  $('#bset').onclick=settings;$('#sync').onclick=settings;
+  $('#bset').onclick=settings;
   $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive',String(M.n))}catch(e){}location.href='hub.html'};
   addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#gs').classList.contains('show'))return;if($('#lb').classList.contains('show'))$('#lb').classList.remove('show');else if($('#modal').classList.contains('show'))closeM();else $('#back').click()}});
   TMSShell.cmds=Object.keys(M.sec).map(col=>({label:'Pridať: '+M.sec[col].one,sub:M.sec[col].tab,run:()=>edit(col)}));
   TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(M.sec[p[0]]){tab=p[0];render();const d=D.get(p[0],p[1]);if(d)edit(p[0],d)}};
-  render();{const s=D.status;$('#sync').className=s.state;$('#synct').textContent=s.text}calLater();setInterval(calLater,1800000);
+  render();calLater();setInterval(calLater,1800000);
   const op=new URLSearchParams(location.search).get('open');if(op)setTimeout(()=>TMSShell.onOpen(op),200);
 }
 start();

@@ -163,7 +163,7 @@ window.TMS_MODS={
  /* ---- časovač, týždenný výkaz a reporty (vzor Toggl Track / Clockify / Harvest) ---- */
  const hm=h=>{const m=Math.round(H.num(h)*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
  const hms=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
- const tmeta=()=>{try{return JSON.parse(LS.getItem('elsys.timer.meta')||'{}')}catch(e){return{}}};
+ const tmeta=()=>TMS.timer.get()||{};
  const pRate=(H,pid)=>{const p=pid&&H.list('projects').find(x=>x.id===pid);return H.num(p&&p.rate)||H.num(H.cfg().rate)};
  const pDot=pid=>{if(!pid)return '<i class="pdot" style="background:var(--muted)"></i>';let h=0;String(pid).split('').forEach(c=>{h=(h*31+c.charCodeAt(0))%360});return '<i class="pdot" style="background:hsl('+h+' 70% 58%)"></i>'};
  const pName=(H,pid)=>pid?H.name('projects',pid)||'(zmazaný projekt)':'Bez projektu';
@@ -177,7 +177,7 @@ window.TMS_MODS={
   const y=+t.slice(0,4),m=+t.slice(5,7)-1;if(k==='month')return[f(new Date(y,m,1,12)),f(new Date(y,m+1,0,12))];if(k==='pmonth')return[f(new Date(y,m-1,1,12)),f(new Date(y,m,0,12))];return[y+'-01-01',y+'-12-31']};
  const entryRow=(H,x)=>'<div class="item" data-id="'+H.esc(x.id)+'" data-col="time"><div style="flex:1;min-width:0"><div class="t">'+H.esc(x.note||'(bez popisu)')+'</div><div class="s">'+pDot(x.project)+H.esc(pName(H,x.project))+(x.billable===false?' · nefakturovateľné':'')+'</div></div><span class="amt">'+hm(x.hours)+'</span><button class="btn sm ghost" data-do="tcont" data-id="'+H.esc(x.id)+'" title="Spustiť časovač s týmto popisom">▶</button></div>';
  const timerView=H=>{
-  const st=+LS.getItem('elsys.timer')||0,me=tmeta(),t=H.today(),all=H.list('time'),wk=H.mondayOf(t),
+  const st=tmeta().at||0,me=tmeta(),t=H.today(),all=H.list('time'),wk=H.mondayOf(t),
    day=sumH(all.filter(x=>x.date===t),H),week=sumH(all.filter(x=>x.date>=wk&&x.date<=H.addDays(wk,6)),H),tg=H.num(H.cfg().weekTarget)||40;
   let h=kpis([['Dnes',hm(day)+' h','spolu '+H.r2(day)+' h'],['Tento týždeň',hm(week)+' h','cieľ '+tg+' h · '+Math.round(week/tg*100)+' %',week>=tg?'up':''],['Aktívne projekty',H.list('projects').filter(p=>p.status!=='Hotový').length,'z '+H.list('projects').length+' projektov']]);
   h+='<div class="card" style="margin-bottom:14px"><div class="quick" style="gap:10px">'
@@ -227,8 +227,7 @@ window.TMS_MODS={
     return '<h2>'+e(c)+'</h2><table><tr><th>Dátum</th><th colspan="2">Popis</th><th class="n">Hodiny</th><th class="n">Sadzba</th><th class="n">Suma</th></tr>'+body+'<tr class="t"><td colspan="3">Spolu '+e(c)+'</td><td class="n">'+H.r2(ct)+' h</td><td></td><td class="n">'+H.eur(cv)+'</td></tr></table>'}).join('');
   const html='<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><title>Podklad na faktúru '+r[0]+' – '+r[1]+'</title><style>body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#111;max-width:900px;margin:30px auto;padding:0 20px}h1{font-size:22px;margin-bottom:2px}h2{font-size:16px;margin:26px 0 8px}table{width:100%;border-collapse:collapse}th,td{padding:5px 8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.p td{background:#f3f4f6}tr.t td{font-weight:700;border-top:2px solid #111}.s{color:#555}@media print{body{margin:0}}</style></head><body><h1>Podklad na faktúru</h1><div class="s">Obdobie '+H.fdate(r[0])+' – '+H.fdate(r[1])+' · vygenerované '+H.fdate(H.today())+'</div>'+(rows||'<p>V tomto období nie sú žiadne fakturovateľné hodiny.</p>')+'</body></html>';
   const b=new Blob([html],{type:'text/html;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='podklad-faktura-'+r[0]+'_'+r[1]+'.html';a.click()};
- const stopTimer=(H,D)=>{const tm=+LS.getItem('elsys.timer');if(!tm)return;const me=tmeta(),hrs=Math.max(0.01,Math.round((Date.now()-tm)/36000)/100);LS.removeItem('elsys.timer');LS.removeItem('elsys.timer.meta');D.put('time',{date:H.today(),hours:hrs,project:me.project||'',note:me.note||'Stopky'})};
- const taskName=m=>'Zo schôdzky: '+m.title;
+  const taskName=m=>'Zo schôdzky: '+m.title;
  return{n:3,ns:'elsys',name:'Práca ElsysPro',sql:'elsys-supabase.sql',a:'#fbbf24',b:'#f97316',
  ico:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
  onboard:[['Pridaj klienta alebo kontakt','contacts'],['Vytvor prvý projekt','projects'],['Spusti časovač alebo zapíš hodiny','timer']],
@@ -238,7 +237,7 @@ window.TMS_MODS={
  counts:H=>({tasks:H.list('tasks').filter(x=>(x.progress||0)<100).length,projects:H.list('projects').filter(x=>x.status!=='Hotový').length,meetings:H.list('meetings').filter(x=>x.date>=H.today()).length}),
  views:{clients:{tab:'Klienti – prehľad',render:clientsView},timer:{tab:'Časovač',render:timerView},week:{tab:'Týždenný výkaz',render:weekView},reports:{tab:'Reporty a export',render:reportsView}},
  after:tab=>{clearInterval(window.__tmTick);
-  const st=+LS.getItem('elsys.timer')||0,top=document.getElementById('top');let chip=document.getElementById('tmchip');
+  const st=tmeta().at||0,top=document.getElementById('top');let chip=document.getElementById('tmchip');
   if(!st){if(chip)chip.remove()}
   else if(top){if(!chip){chip=document.createElement('button');chip.id='tmchip';chip.className='tchip';chip.title='Bežiaci časovač – klikni pre otvorenie';chip.onclick=()=>{const b=document.querySelector('#tabs [data-t=timer]');if(b)b.click()};top.insertBefore(chip,document.getElementById('tsrch'))}chip.innerHTML='<i></i><span></span>';chip.dataset.st=st}
   const tick=()=>{const c=document.getElementById('tmchip');if(c){const sp=c.querySelector('span');if(sp)sp.textContent=hms(Date.now()-(+c.dataset.st))}const e=document.getElementById('tm-el');if(e&&e.dataset.st)e.textContent=hms(Date.now()-(+e.dataset.st))};
@@ -255,7 +254,7 @@ window.TMS_MODS={
    fields:[T('Dátum','date','date',{def:H.today,req:1}),T('Hodiny','hours','num',{req:1}),T('Projekt','project','ref',{c:'projects',n:'name'}),T('Fakturovateľné','billable','bool',{def:()=>true}),T('Čo som robil','note','long')],
    row:(d,H)=>({t:H.fdate(d.date)+' · '+H.num(d.hours)+' h'+(d.project?' · '+H.name('projects',d.project):''),s:(d.note||'').slice(0,120)}),
    top:H=>{const t=H.today(),wk=H.mondayOf(t),all=H.list('time'),w=all.filter(x=>x.date>=wk&&x.date<=H.addDays(wk,6)).reduce((a,x)=>a+H.num(x.hours),0),m=all.filter(x=>(x.date||'').slice(0,7)===t.slice(0,7)),mh=m.reduce((a,x)=>a+H.num(x.hours),0),rate=H.num(H.cfg().rate),by={};m.forEach(x=>{const k=x.project?H.name('projects',x.project):'Bez projektu';by[k]=(by[k]||0)+H.num(x.hours)});
-    const tm=LS.getItem('elsys.timer'),el=tm?Math.floor((Date.now()-(+tm))/60000):0;
+    const tm=tmeta().at,el=tm?Math.floor((Date.now()-tm)/60000):0;
     return '<div class="toolbar" style="margin-bottom:10px">'+(tm?'<button class="btn" data-do="timer">⏹ Zastaviť stopky ('+Math.floor(el/60)+' h '+el%60+' min)</button>':'<button class="btn" data-do="timer">⏱ Spustiť stopky</button>')+'</div><div class="qbar">'+timeQuick(H)+'</div><div class="grid" style="margin-bottom:14px">'+H.card('Tento týždeň','<div class="big">'+H.r2(w)+' h</div>')+H.card('Tento mesiac','<div class="big">'+H.r2(mh)+' h</div>'+(rate?'<div class="small">hodnota '+H.eur(mh*rate)+'</div>':''))+H.card('Podľa projektu (mesiac)',Object.keys(by).length?H.bars(Object.keys(by).map(k=>[k,H.r2(by[k])]).sort((a,b)=>b[1]-a[1]),v=>v+' h'):'<div class="small">Zatiaľ nič.</div>')+'</div>'}},
   contacts:{tab:'Kontakty a klienti',one:'kontakt',sort:d=>d.name,
    fields:[T('Meno','name','text',{req:1}),T('Firma','company','text'),T('Funkcia','role','text'),T('Telefón','phone','text'),T('E-mail','email','email'),T('Poznámky a história komunikácie','note','long')],
@@ -298,11 +297,11 @@ window.TMS_MODS={
    +'</div>'}},
  doAction:(a,ds,H,D,ctx)=>{
   const $i=id=>document.getElementById(id);
-  if(a==='timer'){if(!LS.getItem('elsys.timer'))LS.setItem('elsys.timer',String(Date.now()));else stopTimer(H,D);ctx.render()}
-  else if(a==='tstart'){LS.setItem('elsys.timer.meta',JSON.stringify({note:($i('tm-note')||{}).value||'',project:($i('tm-proj')||{}).value||''}));LS.setItem('elsys.timer',String(Date.now()));ctx.render()}
-  else if(a==='tstop'){stopTimer(H,D);ctx.render()}
-  else if(a==='tdrop'){if(confirm('Zahodiť bežiaci časovač bez uloženia?')){LS.removeItem('elsys.timer');LS.removeItem('elsys.timer.meta');ctx.render()}}
-  else if(a==='tcont'){const x=D.get('time',ds.id);if(!x)return;if(LS.getItem('elsys.timer'))stopTimer(H,D);LS.setItem('elsys.timer.meta',JSON.stringify({note:x.note||'',project:x.project||''}));LS.setItem('elsys.timer',String(Date.now()));ctx.render()}
+  if(a==='timer'){if(tmeta().at)TMS.timer.stop();else TMS.timer.start();ctx.render()}
+  else if(a==='tstart'){TMS.timer.start(($i('tm-note')||{}).value,($i('tm-proj')||{}).value);ctx.render()}
+  else if(a==='tstop'){TMS.timer.stop();ctx.render()}
+  else if(a==='tdrop'){if(confirm('Zahodiť bežiaci časovač bez uloženia?')){TMS.timer.drop();ctx.render()}}
+  else if(a==='tcont'){const x=D.get('time',ds.id);if(!x)return;TMS.timer.start(x.note,x.project);ctx.render()}
   else if(a==='wcell'){const es=H.list('time').filter(x=>(x.project||'')===ds.p&&x.date===ds.d);if(es.length>1){TMSShell.toast('V bunke je viac záznamov, uprav ich v Záznamoch času.',{err:1});return}
    TMSShell.ask({title:'Hodiny: '+pName(H,ds.p),sub:H.fdate(ds.d),label:'Hodiny (napr. 1,5; 0 = zmazať)',type:'text',value:es[0]?String(H.num(es[0].hours)).replace('.',','):'',ok:'Uložiť'},v=>{const x=H.num(v);if(!(x>=0))return;
     if(es[0]){if(x===0)D.del('time',es[0].id);else D.put('time',Object.assign({},es[0],{hours:x}))}else if(x>0)D.put('time',{date:ds.d,hours:x,project:ds.p,note:''});TMSShell.toast('Výkaz uložený')})}

@@ -8,8 +8,9 @@
 <script src="tms-config.js"></script>
 <script src="tms-auth.js"></script>
 <link rel="stylesheet" href="tms-ui.css">
-<script defer src="tms-core.js"></script>
+<script defer src="tms-sync.js"></script>
 <script defer src="tms-docs.js"></script>
+<script defer src="tms-core.js"></script>
 <script defer src="tms-shell.js"></script>
 </head>
 <body>
@@ -439,14 +440,8 @@ function edit(col,d){
 }
 /* ---------- nastavenia + Supabase ---------- */
 function settings(){
-  const c=D.cfg(),ss=D.session(),s=cfg(),st=D.status;
-  modal('<h3>Nastavenia – Stavba</h3><div class="sub">Stav: <b>'+esc(st.text)+'</b></div>'
-   +'<div class="f"><label>Adresa Supabase projektu stavby</label><input type="text" id="su" value="'+esc(c?c.url:'')+'" placeholder="https://xxxx.supabase.co"></div>'
-   +'<div class="f"><label>Anon (publishable) kľúč</label><input type="text" id="sk" value="'+esc(c?c.key:'')+'"></div>'
-   +(c&&!ss?'<div class="fr"><div class="f"><label>E-mail</label><input type="email" id="se"></div><div class="f"><label>Heslo</label><input type="password" id="sp"></div></div>':'')
-   +(ss?'<div class="note">Prihlásený ako <b>'+esc(ss.email)+'</b>.</div>':'')
-   +'<div class="mrow" style="margin-top:6px"><button class="btn" id="scon">'+(c?(ss?'Uložiť':'Uložiť a prihlásiť'):'Pripojiť')+'</button>'+(ss?'<button class="btn ghost" id="ssync">Synchronizovať</button><button class="btn ghost" id="sout">Odhlásiť</button>':'')+(c?'<button class="btn ghost" id="sdis">Odpojiť</button>':'')+'</div>'
-   +'<div class="note">Bez pripojenia sa všetko ukladá len v tomto zariadení. Fotky a dokumenty sa na server nahrajú po pripojení. Súbor stavba-supabase.sql patrí do NOVÉHO projektu. Nikdy sem nevkladaj kľúč service_role.</div><div class="hr"></div>'
+  const s=cfg();
+  modal('<h3>Nastavenia – Stavba</h3>'+TMSShell.syncPanel(D,'stavba-supabase.sql')+'<div class="hr"></div>'
    +'<div class="fr"><div class="f"><label>Plánovaný rozpočet stavby (€)</label><input type="number" id="cb" value="'+s.budget+'"></div><div class="f"><label>Rezerva (%)</label><input type="number" id="cr" value="'+s.reserve+'"></div></div>'
    +'<div class="fr"><div class="f"><label>Predvolený môj podiel na výdavkoch (%)</label><input type="number" id="cs" value="'+s.share+'"></div><div class="f"><label>Meno partnerky</label><input type="text" id="cp" value="'+esc(s.partner)+'"></div></div>'
    +'<div class="fr"><div class="f"><label>Miesto stavby</label><input type="text" id="cl" value="'+esc(s.place)+'"></div><div class="f"><label>Šírka</label><input type="number" step="any" id="ca" value="'+s.lat+'"></div><div class="f"><label>Dĺžka</label><input type="number" step="any" id="co" value="'+s.lon+'"></div></div>'
@@ -454,17 +449,14 @@ function settings(){
    +'<div class="mrow"><button class="btn" id="mok">Uložiť nastavenia</button><button class="btn ghost" id="mx">Zavrieť</button></div>');
   $('#mx').onclick=closeM;
   $('#mok').onclick=()=>{saveCfg({budget:num($('#cb').value),reserve:num($('#cr').value),share:num($('#cs').value),partner:$('#cp').value.trim()||'Partnerka',place:$('#cl').value.trim(),lat:num($('#ca').value),lon:num($('#co').value)});closeM()};
-  $('#scon').onclick=async()=>{try{D.setCfg({url:$('#su').value,key:$('#sk').value});if($('#se')&&$('#se').value){$('#scon').textContent='Prihlasujem…';await D.signIn($('#se').value.trim(),$('#sp').value)}settings()}catch(e){alert(e.message||e)}};
-  if($('#ssync'))$('#ssync').onclick=async()=>{await D.sync();settings()};
-  if($('#sout'))$('#sout').onclick=()=>{D.signOut();settings()};
-  if($('#sdis'))$('#sdis').onclick=()=>{if(confirm('Odpojiť Supabase? Lokálne údaje ostanú v zariadení.')){D.setCfg(null);settings()}};
+  TMSShell.bindSyncPanel(D,settings);
 }
-$('#bset').onclick=settings;$('#sync').onclick=settings;
+$('#bset').onclick=settings;
 /* ---------- zápis do kalendára (modul 5) ---------- */
 function calSync(){
   if(!window.TMS)return;const want=new Map();
   const iso=(d,t)=>new Date(d+'T'+(t||'00:00')+':00').toISOString();
-  const add=(sid,title,date,o)=>{if(date)want.set(sid,Object.assign({title,starts_at:iso(date,o&&o.time),all_day:!(o&&o.time)},o||{}))};
+  const add=(sid,title,date,o)=>{if(date){const st=iso(date,o&&o.time),all=!(o&&o.time);want.set(sid,{title,starts_at:st,ends_at:all?st:new Date(+new Date(st)+3600000).toISOString(),all_day:all,remind_min:o&&o.remind_min!=null?o.remind_min:null})}};
   D.list('tasks').forEach(t=>{if(t.due&&(t.progress||0)<100)add('t:'+t.id,'Stavba – úloha: '+t.title,t.due)});
   D.list('milestones').forEach(m=>{if(m.date&&!m.done)add('m:'+m.id,'Stavba – míľnik: '+m.title,m.date)});
   D.list('stages').forEach(s=>{if(s.start&&s.status==='Plánované')add('s:'+s.id,'Stavba – začiatok etapy: '+s.name,s.start)});
@@ -472,18 +464,14 @@ function calSync(){
   D.list('contractors').forEach(c=>{if(c.start&&c.status!=='Hotovo')add('c:'+c.id,'Stavba – nástup: '+c.name+(c.trade?' ('+c.trade+')':''),c.start,{time:'07:00',remind_min:60})});
   D.list('materials').forEach(m=>{if(m.delivery&&!/Dodané|Prevzaté/.test(m.status))add('x:'+m.id,'Stavba – dodávka: '+m.item,m.delivery)});
   D.list('warranties').forEach(w=>{const e=warEnd(w);if(e&&e>=today())add('w:'+w.id,'Stavba – koniec záruky: '+w.item,e,{time:'09:00',remind_min:1440})});
-  const ex=new Map(TMS.events.bySource('stavba').map(r=>[r.source_id,r]));
-  want.forEach((o,sid)=>{const r=ex.get(sid);const ends=o.all_day?o.starts_at:new Date(+new Date(o.starts_at)+3600000).toISOString();
-    if(!r)TMS.events.add({module:4,source:'stavba',source_id:sid,title:o.title,starts_at:o.starts_at,ends_at:ends,all_day:o.all_day,remind_min:o.remind_min==null?null:o.remind_min});
-    else if(r.title!==o.title||r.starts_at!==o.starts_at||r.all_day!==o.all_day)TMS.events.update(r.id,{title:o.title,starts_at:o.starts_at,ends_at:ends,all_day:o.all_day});});
-  ex.forEach((r,sid)=>{if(!want.has(sid))TMS.events.remove(r.id)});
+  TMS.events.fromModule(D,4,want);
 }
 let ct=null;const calLater=()=>{clearTimeout(ct);ct=setTimeout(()=>{try{calSync()}catch(e){}},400)};
 /* ---------- štart ---------- */
-D.on(t=>{if(t==='status'){const s=D.status,el=$('#sync');el.className=s.state;$('#synct').textContent=s.text}else{if(!$('#modal').classList.contains('show')){if(sending)render();else TMSShell.keepTyping(render)}calLater()}});
+D.on(t=>{if(t!=='status'){if(!$('#modal').classList.contains('show')){if(sending)render();else TMSShell.keepTyping(render)}calLater()}});
 $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive','4')}catch(e){}location.href='hub.html'};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#lb').classList.contains('show'))$('#lb').classList.remove('show');else if($('#modal').classList.contains('show'))closeM();else $('#back').click()}});
-tabsInit();render();{const s=D.status;$('#sync').className=s.state;$('#synct').textContent=s.text}calLater();
+tabsInit();render();calLater();
 window.__stavba={D,render,calSync,cfg};
 });
 </script>

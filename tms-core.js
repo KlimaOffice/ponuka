@@ -4,12 +4,13 @@
  *   TMS.events.add({module:3, title:'Odovzdať report', starts_at:'2026-12-12T09:00:00', ends_at:'2026-12-12T10:00:00', remind_min:15})
  *   TMS.events.update(id,{done:true})  ·  TMS.events.remove(id)  ·  TMS.events.list(fromISO,toISO)
  * Údaje sa uložia hneď lokálne (funguje aj offline) a na pozadí sa synchronizujú do Supabase kalendára.
+ * Potrebuje tms-sync.js a tms-docs.js (ranný plán, časovač a nastavenia kalendára sú dokumenty, takže sa synchronizujú rovnako).
  * Udalosti z Klima Office (montáže, obhliadky) sa načítajú automaticky ako len na čítanie.
  */
 (function (g) {
   'use strict';
-  const LS = g.localStorage;
-  const K = { rows: 'tms.events', cfg: 'tms.cal.cfg', sess: 'tms.cal.sess', last: 'tms.cal.last', set: 'tms.cal.set' };
+  const LS = g.localStorage, Y = g.TMSSync, P = g.TMSDocs.create({ ns: 'tms' });
+  const K = { rows: 'tms.events', cfg: 'tms.cal.cfg', sess: 'tms.cal.sess', last: 'tms.cal.last', target: 'tms.cal.target', set: 'tms.cal.set' };
   const jget = (k, d) => { try { const v = LS.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const jset = (k, v) => { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const uuid = () => (g.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
@@ -25,13 +26,13 @@
   const pad = n => String(n).padStart(2, '0');
   const dstr = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const listeners = [];
-  const emit = t => listeners.forEach(f => { try { f(t); } catch (e) {} });
+  const emit = t => { listeners.forEach(f => { try { f(t); } catch (e) {} }); if (t === 'status') Y.changed(); };
   const TMS = { MODS, dstr, uuid, status: { state: 'local', text: 'Len v tomto zariadení' } };
   TMS.on = f => listeners.push(f);
 
   /* ---------- nastavenia ---------- */
-  TMS.settings = () => Object.assign({ remindDefault: 15, klimaRemind: 60, klima: true, tasks: true, mods: {} }, jget(K.set, {}));
-  TMS.saveSettings = s => { jset(K.set, s); emit('change'); TMS.pushReminders(); };
+  TMS.settings = () => { const s = Object.assign({ remindDefault: 15, klimaRemind: 60, klima: true, tasks: true, mods: {} }, jget(K.set, {}), P.get('settings', 'cal')); delete s.id; return s; };
+  TMS.saveSettings = s => { P.put('settings', Object.assign({}, s, { id: 'cal' })); emit('change'); TMS.pushReminders(); };
 
   /* ---------- lokálna cache ---------- */
   let rows = jget(K.rows, []);
@@ -39,8 +40,9 @@
   const now = () => new Date().toISOString();
   const FIELDS = ['id', 'module', 'title', 'notes', 'place', 'starts_at', 'ends_at', 'all_day', 'remind_min', 'done', 'source', 'source_id', 'deleted', 'updated_at'];
   function clean(r) { const o = {}; FIELDS.forEach(f => { if (r[f] !== undefined) o[f] = r[f]; }); return o; }
-  let ver = 0;
-  function touch(r) { r.updated_at = now(); r._dirty = ++ver; }
+  let ver = rows.reduce((m, r) => Math.max(m, r._dirty || 0), 0);
+  /* volá sa PRED zmenou: zapamätá poslednú zosynchronizovanú verziu, aby sa dala zlúčiť po poliach */
+  function touch(r) { if (!r._dirty && r.updated_at) r._b = clean(r); r.updated_at = now(); r._dirty = ++ver; return r; }
 
   TMS.events = {
     get: id => rows.find(r => r.id === id && !r.deleted) || null,
@@ -53,13 +55,25 @@
     },
     update(id, patch) {
       const r = rows.find(x => x.id === id); if (!r) return null;
-      Object.assign(r, patch);
+      Object.assign(touch(r), patch);
       if (patch.starts_at) r.starts_at = new Date(patch.starts_at).toISOString();
       if (patch.ends_at) r.ends_at = new Date(patch.ends_at).toISOString();
-      touch(r); save(); emit('change'); TMS.pushReminders(); schedule(); return r;
+      save(); emit('change'); TMS.pushReminders(); schedule(); return r;
     },
-    remove(id) { const r = rows.find(x => x.id === id); if (!r) return; r.deleted = true; touch(r); save(); emit('change'); TMS.pushReminders(); schedule(); },
+    /* odložená verzia z konfliktu späť do kalendára */
+    restore(d) { let r = rows.find(x => x.id === d.id); if (r) touch(r); else { r = { id: d.id }; touch(r); rows.push(r); } FIELDS.forEach(f => { if (f !== 'updated_at' && d[f] !== undefined) r[f] = d[f]; }); r.deleted = false; save(); emit('change'); schedule(); },
+    restoreAll(l) { let n = 0; l.forEach(d => { if (!d || !d.id || d.deleted || !d.starts_at) return; const r = rows.find(x => x.id === d.id); if (r && !r.deleted && Y.eq(content(r), content(d))) return; TMS.events.restore(d); n++; }); return n; },
+    remove(id) { const r = rows.find(x => x.id === id); if (!r) return; touch(r).deleted = true; save(); emit('change'); TMS.pushReminders(); schedule(); },
     bySource: src => rows.filter(r => !r.deleted && r.source === src),
+    /* modul zapíše svoje termíny: want = Map(source_id -> {title, starts_at, ends_at, all_day, remind_min}) */
+    fromModule(D, module, want) {
+      const ex = new Map(TMS.events.bySource(D.ns).map(r => [r.source_id, r]));
+      want.forEach((o, sid) => { const r = ex.get(sid);
+        if (!r) TMS.events.add(Object.assign({ module, source: D.ns, source_id: sid }, o));
+        else if (['title', 'starts_at', 'ends_at', 'all_day'].some(k => r[k] !== o[k])) TMS.events.update(r.id, { title: o.title, starts_at: o.starts_at, ends_at: o.ends_at, all_day: o.all_day }); });
+      /* udalosť z iného zariadenia, ku ktorej sem ešte neprišiel jej dokument, sa nemaže */
+      ex.forEach((r, sid) => { if (!want.has(sid) && (!D.cfg() || sid.split(':').some(D.known) || Date.parse(r.updated_at) < D.pulled - 120000)) TMS.events.remove(r.id); });
+    },
     /* všetky udalosti prekrývajúce interval [from,to) vrátane Klima Office; zoradené podľa začiatku */
     list(from, to, opt) {
       opt = opt || {}; const f = +new Date(from), t = +new Date(to), s = TMS.settings();
@@ -125,9 +139,22 @@
     return out;
   };
 
-  /* ---------- úlohy z rannom pláne ---------- */
-  TMS.tasks = day => { const p = jget('tms.plan.' + day, { items: [] }); return (p.items || []).map(t => Object.assign({ day }, t)); };
-  TMS.toggleTask = (day, id) => { const p = jget('tms.plan.' + day, { items: [] }); const t = (p.items || []).find(x => x.id === id); if (t) { t.done = !t.done; jset('tms.plan.' + day, p); emit('change'); } };
+  /* ---------- ranný plán a bežiaci časovač (spoločné pre všetky zariadenia) ---------- */
+  Object.keys(LS).filter(k => /^tms\.plan\.\d{4}-\d\d-\d\d$/.test(k)).forEach(k => { const d = k.slice(9), p = jget(k, null); if (p && !P.known(d)) P.put('plan', Object.assign({}, p, { id: d })); if (P.known(d)) LS.removeItem(k); });
+  TMS.plan = { get: d => { const p = P.get('plan', d); return p ? JSON.parse(JSON.stringify(p)) : { items: [] }; }, set: (d, p) => { P.put('plan', Object.assign({}, p, { id: d })); emit('change'); }, days: () => P.list('plan').map(p => p.id).sort() };
+  TMS.tasks = day => (TMS.plan.get(day).items || []).map(t => Object.assign({ day }, t));
+  TMS.toggleTask = (day, id) => { const p = TMS.plan.get(day), t = (p.items || []).find(x => x.id === id); if (t) { t.done = !t.done; TMS.plan.set(day, p); } };
+  P.on(t => { if (t !== 'status') emit('change'); });
+
+  const E = () => g.TMSDocs.create({ ns: 'elsys' });
+  if (+LS.getItem('elsys.timer')) { const m = jget('elsys.timer.meta', {}); if (!E().get('timer', 'run')) E().put('timer', { id: 'run', at: +LS.getItem('elsys.timer'), note: m.note || '', project: m.project || '' }); LS.removeItem('elsys.timer'); LS.removeItem('elsys.timer.meta'); }
+  TMS.timer = {
+    get: () => E().get('timer', 'run'),
+    start(note, project) { if (TMS.timer.get()) TMS.timer.stop(); E().put('timer', { id: 'run', at: Date.now(), note: note || '', project: project || '' }); },
+    /* záznam má id podľa začiatku, takže zastavenie na dvoch zariadeniach nezapíše hodiny dvakrát */
+    stop() { const t = TMS.timer.get(); if (!t) return null; const x = E().put('time', { id: 'tm-' + t.at, date: dstr(), hours: Math.max(0.01, Math.round((Date.now() - t.at) / 36000) / 100), project: t.project || '', note: t.note || 'Stopky' }); E().del('timer', 'run'); return x; },
+    drop() { E().del('timer', 'run'); }
+  };
 
   /* ---------- pripomienky pre Windows ---------- */
   TMS.pushReminders = function () {
@@ -146,10 +173,13 @@
   };
 
   /* ---------- Supabase ---------- */
-  TMS.cfg = () => jget(K.cfg, null);
-  TMS.setCfg = c => { if (!c) { LS.removeItem(K.cfg); LS.removeItem(K.sess); LS.removeItem(K.last); } else { c.url = String(c.url || '').trim().replace(/\/+$/, ''); c.key = String(c.key || '').trim(); if (!/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(c.url)) throw new Error('Adresa projektu má vyzerať ako https://xxxx.supabase.co'); if (!c.key) throw new Error('Chýba anon (publishable) kľúč.'); jset(K.cfg, c); } setStatus(); };
-  /* jedno prihlásenie: ak má modul rovnaký Supabase projekt ako prihlasovanie (tms-auth.js), použije sa jeho relácia */
-  const gAuth = () => { const a = g.TMSAuth, c = TMS.cfg(), ac = a && a.cfg && a.cfg(); return a && c && ac && ac.url === c.url && ac.key === c.key && a.ok() && !jget(K.sess, null) ? a : null; };
+  const auth = () => { const a = g.TMSAuth, c = a && a.cfg && a.cfg(); return c && a.ok() ? { a, c } : null; };
+  /* bez vlastného nastavenia sa použije projekt prihlasovania */
+  TMS.own = () => jget(K.cfg, null);
+  TMS.cfg = () => { const c = TMS.own(); if (c) return c; const x = auth(); return x ? { url: x.c.url, key: x.c.key, auto: true } : null; };
+  TMS.setCfg = c => { if (!c) { LS.removeItem(K.cfg); LS.removeItem(K.sess); } else { c.url = String(c.url || '').trim().replace(/\/+$/, ''); c.key = String(c.key || '').trim(); if (!/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(c.url)) throw new Error('Adresa projektu má vyzerať ako https://xxxx.supabase.co'); if (!c.key) throw new Error('Chýba anon (publishable) kľúč.'); jset(K.cfg, { url: c.url, key: c.key }); } setStatus(); };
+  /* jedno prihlásenie: ak má kalendár rovnaký Supabase projekt ako prihlasovanie (tms-auth.js), použije sa jeho relácia */
+  const gAuth = () => { const x = auth(), c = TMS.own(); return x && (!c || c.url === x.c.url) && !jget(K.sess, null) ? x.a : null; };
   TMS.session = () => jget(K.sess, null) || (gAuth() ? { email: gAuth().email(), shared: true } : null);
   function setStatus(state, text) {
     if (!state) { const c = TMS.cfg(), s = TMS.session(); if (!c) { state = 'local'; text = 'Len v tomto zariadení'; } else if (!s) { state = 'auth'; text = 'Treba sa prihlásiť'; } else { state = 'ok'; text = 'Pripojené'; } }
@@ -158,7 +188,7 @@
   async function authReq(grant, body) {
     const c = TMS.cfg(); const r = await fetch(c.url + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { apikey: c.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error_description || j.msg || j.message || ('HTTP ' + r.status));
+    if (!r.ok) throw Object.assign(new Error(j.error_description || j.msg || j.message || ('HTTP ' + r.status)), { status: r.status });
     jset(K.sess, { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || (TMS.session() || {}).email || '' });
     return j;
   }
@@ -167,40 +197,77 @@
   async function token() {
     const ga = gAuth(); if (ga) return await ga.token();
     let s = TMS.session(); if (!s) throw Object.assign(new Error('Treba sa prihlásiť.'), { auth: true });
-    if (s.exp - Date.now() < 60000) { try { await authReq('refresh_token', { refresh_token: s.refresh }); s = TMS.session(); } catch (e) { LS.removeItem(K.sess); throw Object.assign(new Error('Prihlásenie vypršalo, prihlás sa znova.'), { auth: true }); } }
+    if (s.exp - Date.now() < 60000) { try { await authReq('refresh_token', { refresh_token: s.refresh }); s = TMS.session(); } catch (e) { if (!e.status || e.status >= 500) throw e; /* výpadok siete neodhlasuje */ LS.removeItem(K.sess); throw Object.assign(new Error('Prihlásenie vypršalo, prihlás sa znova.'), { auth: true }); } }
     return s.access;
   }
   async function http(method, path, body, extra) {
     const c = TMS.cfg(), tok = await token();
     const r = await fetch(c.url + path, { method, headers: Object.assign({ apikey: c.key, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, extra || {}), body: body ? JSON.stringify(body) : undefined });
     const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
-    if (!r.ok) { const m = (j && (j.message || j.hint)) || txt || ('HTTP ' + r.status); throw Object.assign(new Error(/relation .*events|schema cache/i.test(m) ? 'V Supabase ešte nebeží súbor kalendar-supabase.sql.' : m), { status: r.status }); }
+    if (!r.ok) throw Object.assign(new Error((j && (j.message || j.hint)) || txt || ('HTTP ' + r.status)), { status: r.status });
     return j;
   }
-  let busy = false, timer = null;
+  let cur = null, next = null, timer = null;
   function schedule() { if (!TMS.cfg() || !TMS.session()) return; clearTimeout(timer); timer = setTimeout(() => TMS.sync(), 1500); }
-  TMS.sync = async function () {
-    if (busy || !TMS.cfg()) return; if (!TMS.session()) { setStatus(); return; }
-    busy = true; setStatus('sync', 'Synchronizujem…');
+  TMS.pending = () => rows.reduce((n, r) => n + (r._dirty ? 1 : 0), 0);
+  /* volanie počas bežiacej synchronizácie počká a spustí ešte jednu */
+  TMS.sync = () => { if (!cur) return cur = work().finally(() => { cur = null; }); return next || (next = cur.then(() => { next = null; return TMS.sync(); })); };
+  const content = r => { const o = clean(r); delete o.updated_at; return o; };
+  function applyRemote(x) {
+    const r = clean(x); r.starts_at = new Date(r.starts_at).toISOString(); r.ends_at = new Date(r.ends_at || r.starts_at).toISOString();
+    const l = rows.find(y => y.id === r.id); if (!l) { rows.push(r); return true; }
+    const take = () => { const ch = !Y.eq(content(l), content(r)); Object.assign(l, r); delete l._dirty; delete l._b; return ch; };
+    if (!l._dirty || Y.eq(content(l), content(r))) return take();
+    const b = l._b; if (b && (b.updated_at === r.updated_at || Y.eq(content(b), content(r)))) { b.updated_at = r.updated_at; return false; }
+    const mineNewer = Date.parse(l.updated_at) >= Date.parse(r.updated_at), keep = d => Y.conflict({ ns: 'tms.events', col: 'events', id: r.id, data: content(d), title: d.title, why: l.deleted || r.deleted ? 'zmazané' : 'upravené' });
+    if (!!l.deleted !== !!r.deleted) { if (mineNewer) { if (!r.deleted) keep(r); l._b = r; return false; } if (!l.deleted) keep(l); return take(); }
+    const m = Y.merge(b ? content(b) : undefined, content(l), content(r), mineNewer); if (m.lost) keep(mineNewer ? r : l);
+    if (Y.eq(m.data, content(r))) return take();
+    Object.assign(l, m.data); l._b = r; l._dirty = ++ver; return true;
+  }
+  /* rovnaký termín zapísaný z dvoch zariadení ostane raz (všade vyhrá menšie id) */
+  function dedupe() {
+    const m = new Map(); let ch = false;
+    rows.forEach(r => { if (r.deleted || !r.source_id || r.source === 'manual') return; const k = r.source + '|' + r.source_id, o = m.get(k); if (!o) return m.set(k, r); const lose = o.id < r.id ? r : o; if (lose === o) m.set(k, r); touch(lose).deleted = true; ch = true; });
+    return ch;
+  }
+  async function work() {
+    if (!TMS.cfg()) return; if (!TMS.session()) { setStatus(); return; }
+    setStatus('sync', 'Synchronizuje sa…');
     try {
-      const dirty = rows.filter(r => r._dirty); const sent = new Map(dirty.map(r => [r.id, r._dirty]));
-      for (let i = 0; i < dirty.length; i += 100) await http('POST', '/rest/v1/events?on_conflict=id', dirty.slice(i, i + 100).map(clean), { Prefer: 'resolution=merge-duplicates,return=minimal' });
-      rows.forEach(r => { if (sent.has(r.id) && r._dirty === sent.get(r.id)) delete r._dirty; });
-      let last = jget(K.last, '1970-01-01T00:00:00Z'), more = true, guard = 0;
-      while (more && guard++ < 50) {
-        const got = await http('GET', '/rest/v1/events?select=*&updated_at=gt.' + encodeURIComponent(last) + '&order=updated_at.asc&limit=1000');
-        (got || []).forEach(r => { const l = rows.find(x => x.id === r.id); const rr = clean(r); if (!l) rows.push(rr); else if (!l._dirty) Object.assign(l, rr); if (r.updated_at > last) last = r.updated_at; });
-        more = got && got.length === 1000;
+      const target = TMS.cfg().url + '|' + (gAuth() ? gAuth().uid() : '');
+      if (LS.getItem(K.target) !== target) {
+        if (LS.getItem(K.target) || gAuth() || !LS.getItem(K.last)) { await Y.firstBackup(); LS.removeItem(K.last); rows.forEach(r => { if (!r._dirty) r._dirty = ++ver; delete r._b; }); save(); }
+        LS.setItem(K.target, target);
       }
-      jset(K.last, last); save();
-      TMS.status = { state: 'ok', text: 'Synchronizované', last: Date.now() }; emit('status'); emit('change'); TMS.pushReminders();
-    } catch (e) { setStatus(e.auth ? 'auth' : 'err', e.message || 'Chyba synchronizácie'); }
-    busy = false;
-  };
-  setInterval(() => { if (TMS.cfg() && TMS.session()) TMS.sync(); }, 90000);
-  g.addEventListener('online', () => TMS.sync()); g.addEventListener('focus', () => { if (TMS.cfg() && TMS.session()) TMS.sync(); });
+      const NUL = '1970-01-01T00:00:00Z', last = LS.getItem(K.last) ? jget(K.last, NUL) : NUL, from = last === NUL ? NUL : new Date(Date.parse(last) - 5000).toISOString(); let max = last, ch = false;
+      for (let off = 0; ; off += 1000) {
+        const got = await http('GET', '/rest/v1/events?select=*&updated_at=gte.' + encodeURIComponent(from) + '&order=updated_at.asc,id.asc&limit=1000&offset=' + off) || [];
+        got.forEach(r => { ch = applyRemote(r) || ch; if (r.updated_at > max) max = r.updated_at; });
+        if (got.length < 1000) break;
+      }
+      ch = dedupe() || ch; save(); if (ch) emit('change');
+      const dirty = rows.filter(r => r._dirty), sent = new Map(dirty.map(r => [r, r._dirty]));
+      for (let i = 0; i < dirty.length; i += 100) {
+        const b = dirty.slice(i, i + 100);
+        await http('POST', '/rest/v1/events?on_conflict=id', b.map(clean), { Prefer: 'resolution=merge-duplicates,return=minimal' });
+        b.forEach(r => { if (r._dirty === sent.get(r)) { delete r._dirty; delete r._b; } }); save();
+      }
+      jset(K.last, max);
+      TMS.status = { state: 'ok', text: 'Uložené', last: Date.now() }; emit('status'); TMS.pushReminders();
+    } catch (e) {
+      save();
+      if (e.auth) setStatus('auth', e.message); else if (Y.netErr(e)) { setStatus('wait', Y.waitText(TMS.pending())); if (navigator.onLine) { clearTimeout(timer); timer = setTimeout(() => TMS.sync(), 6000); } }
+      else if (Y.missing(e)) setStatus('err', 'Server ešte nie je pripravený, údaje sú v zariadení'); else setStatus('err', 'Chyba: ' + (e.message || 'synchronizácia zlyhala'));
+    }
+  }
+  const auto = () => { if (TMS.cfg() && TMS.session()) TMS.sync(); };
+  setInterval(() => { if (document.visibilityState === 'visible') auto(); }, 45000);
+  g.addEventListener('online', auto); g.addEventListener('focus', auto);
+  g.addEventListener('offline', () => { if (TMS.cfg() && TMS.session()) setStatus('wait', Y.waitText(TMS.pending())); });
   g.addEventListener('storage', e => { if (e.key === K.rows) { rows = jget(K.rows, []); emit('change'); } });
+  Y.add({ ns: 'kalendar', status: () => TMS.status, pending: TMS.pending, last: () => TMS.status.last || 0, sync: () => TMS.sync() });
   setStatus();
-  setTimeout(() => { TMS.pushReminders(); TMS.sync(); }, 800);
+  setTimeout(() => { TMS.pushReminders(); auto(); }, 800);
   g.TMS = TMS;
 })(window);
