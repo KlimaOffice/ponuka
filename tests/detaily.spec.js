@@ -41,10 +41,25 @@ test('nadpis obrazovky Dnes nema po otvoreni ram', async ({ browser }) => {
 });
 
 test('prazdna zalozka ma tlacidlo, ktore rovno otvori novy zaznam', async ({ browser }) => {
-  for (const [f, tab] of [['elsys.html', 'contacts'], ['sukromny.html', 'trips'], ['stavba.html', 'contractors']]) {
+  for (const [f, tab] of [['elsys.html', 'contacts'], ['sukromny.html', 'trips'], ['stavba.html', 'milestones']]) {
     const { page: p, context } = await open(browser, f, PHONE);
-    const t = await p.evaluate(k => { const b = document.querySelector('#tabs button[data-t="' + k + '"]') || [...document.querySelectorAll('#tabs button[data-t]')].find(x => /Remeseln/.test(x.textContent)); b.click(); return b.dataset.t; }, tab);
+    const t = await p.evaluate(k => { const b = document.querySelector('#tabs button[data-t="' + k + '"]'); b.click(); return b.dataset.t; }, tab);
     const b = p.locator('.empty button'); await expect(b, f + ' ' + t).toHaveText(/^\+ Pridať /); expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await b.click(); await expect(p.locator('#msave')).toBeVisible(); await context.close();
+  }
+});
+
+test('klavesnica: okno drzi fokus a po zatvoreni ho vrati na tlacidlo, ktore ho otvorilo', async ({ browser }) => {
+  for (const [f, tab, btn] of [['hub.html', '', 'bset'], ['calendar.html', '', 'add'], ['elsys.html', 'contacts', 'addb'], ['stavba.html', 'milestones', 'addb']]) {
+    const { page: p, context } = await open(browser, f);
+    if (tab) await p.evaluate(k => document.querySelector('#tabs button[data-t="' + k + '"]').click(), tab);
+    await p.focus('#' + btn); await p.keyboard.press('Enter'); await expect(p.locator('#modal')).toHaveClass(/show/);
+    await expect(p.locator('#dlg'), f).toHaveAttribute('role', 'dialog');
+    const vnutri = () => p.evaluate(() => document.querySelector('#modal').contains(document.activeElement));
+    await expect.poll(vnutri, f + ' po otvoreni').toBe(true);
+    for (let i = 0; i < 25; i++) { await p.keyboard.press('Tab'); expect(await vnutri(), f + ' Tab ' + i).toBe(true); }
+    await p.keyboard.press('Shift+Tab'); expect(await vnutri(), f + ' Shift+Tab').toBe(true);
+    await p.keyboard.press('Escape'); await expect(p.locator('#modal')).not.toHaveClass(/show/);
+    await expect.poll(() => p.evaluate(() => document.activeElement.id), f + ' po zatvoreni').toBe(btn); await context.close();
   }
 });

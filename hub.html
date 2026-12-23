@@ -300,7 +300,7 @@ body:not(.gridview) #stagewrap{flex-direction:row;height:100%;gap:16px}#scene{fl
   </aside>
 </main>
 <div id="mod"></div>
-<div id="modal"><div class="dlg" id="dlg"></div></div>
+<div id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div id="fx"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="gs"><div class="box"><input type="text" id="gsin" placeholder="Hľadaj v úlohách, výdavkoch, kontaktoch, udalostiach…" autocomplete="off"><div class="res" id="gsres"></div></div></div>
@@ -446,7 +446,7 @@ function stat(n){const t=dstr(),sum=(a,k)=>a.reduce((s,x)=>s+(parseFloat(x[k])||
 /* ---------- modal ---------- */
 function closeModal(){$('#modal').classList.remove('show');dismissed=true;try{sessionStorage.setItem('tms.dismiss',dstr())}catch(e){}}
 function openModal(html){$('#dlg').innerHTML=html;$('#modal').classList.add('show')}
-$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeModal()});
+TMSShell.dialog($('#modal'));$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeModal()});
 let dismissed=false,chat=[],hasKey=false;
 const MENO=()=>window.TMSAuth?TMSAuth.meno():'';
 const SYS=()=>{const un=unfinished();return 'Si osobný plánovací asistent'+(MENO()?' (používateľ sa volá '+MENO()+')':'')+'. Hovor po slovensky, krátko a priateľsky, bez zbytočných fráz.\nModuly: 1 Súkromný čas, 2 Klima Office (ponuky, montáže, zákazníci), 3 Práca ElsysPro, 4 Stavba novodomu, 5 Kalendár, 6 Rozpočet.\nTvoja úloha: ráno sa opýtaj, čo má dnes na pláne. Polož najviac 2 krátke doplňujúce otázky (čo je najdôležitejšie, termíny, čo sa prenáša z minulých dní). Nič nevymýšľaj, použi len to, čo povie.\nKeď máš dosť informácií, napíš jednu vetu zhrnutia a potom blok ```json {"items":[{"title":"...","module":2}]} ``` kde module je číslo 0 až 6 (0 = iné). Dnes je '+new Date().toLocaleDateString('sk-SK',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.\nNedokončené úlohy z minulých dní: '+(un.length?un.map(t=>'['+t.module+'] '+t.title).join('; '):'žiadne')+'.'};

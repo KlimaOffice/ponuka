@@ -40,10 +40,8 @@ Shell.build=function(o){
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();toggleNav()}});
   document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||!/^[1-7]$/.test(e.key))return;const m=MODS[+e.key];if(!m||m.page===location.pathname.split('/').pop())return;e.preventDefault();goMod(+e.key)});
   /* prístupnosť: fokus do okna, návrat fokusu, Tab zostane v okne */
-  const mo=$('#modal');let prev=null;
-  new MutationObserver(()=>{if(mo.classList.contains('show')){if(!prev)prev=document.activeElement;if(!mo.contains(document.activeElement)){const f=mo.querySelector('input:not([type=hidden]),select,textarea,button');if(f)f.focus({preventScroll:true})}}else if(prev){try{prev.focus({preventScroll:true})}catch(e){}prev=null}}).observe(mo,{attributes:true,attributeFilter:['class']});
-  mo.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.defaultPrevented&&e.target.id!=='askv'&&((e.ctrlKey||e.metaKey)||(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&e.target.type!=='file'))&&e.target.tagName!=='BUTTON'){const p=mo.querySelector('#msave');if(p){e.preventDefault();p.click();return}}
-if(e.key!=='Tab')return;const f=Array.from(mo.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea,button:not([disabled])')).filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+  const mo=$('#modal');Shell.dialog(mo);
+  mo.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.defaultPrevented&&e.target.id!=='askv'&&((e.ctrlKey||e.metaKey)||(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&e.target.type!=='file'))&&e.target.tagName!=='BUTTON'){const p=mo.querySelector('#msave');if(p){e.preventDefault();p.click()}}});
   $('#view').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.tagName!=='BUTTON'){e.preventDefault();e.target.click()}});
   setTimeout(()=>{if(g.TMSSync)g.TMSSync.daily().catch(()=>{}).then(backupNudge);else backupNudge()},3000);
   initFx();
@@ -67,6 +65,16 @@ function modSwitch(){
 Shell.toast=function(msg,o){o=o||{};const c=$('#toasts');if(!c)return;const t=document.createElement('div');t.className='toast'+(o.err?' err':'');t.innerHTML='<span>'+esc(msg)+'</span>'+((o.undo||o.action)?'<button type="button">'+esc(o.action?o.action.label:'Späť')+'</button>':'');
   if(o.undo||o.action)t.querySelector('button').onclick=()=>{(o.action?o.action.run:o.undo)();t.remove()};c.appendChild(t);while(c.children.length>3)c.firstChild.remove();
   setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),200)},o.ms||2600)};
+/* okno drží fokus (Tab, Shift+Tab) a po zatvorení ho vráti tam, kde bol. Prvok sa medzitým mohol prekresliť, vtedy sa nájde podľa id */
+Shell.dialog=function(mo){
+  let von=null,show=false;const on=()=>mo.classList.contains('show'),polia=()=>Array.from(mo.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea,button:not([disabled]),a[href]')).filter(x=>x.offsetParent);
+  document.addEventListener('focusin',e=>{if(!mo.contains(e.target)&&!on())von=e.target});
+  new MutationObserver(()=>{if(on()===show)return;show=on();const a=document.activeElement;
+    if(show){if(!mo.contains(a)){const f=polia()[0];if(f)f.focus({preventScroll:true})}}
+    else if(von&&(!a||a===document.body||mo.contains(a))){const t=von.isConnected?von:von.id&&document.getElementById(von.id);if(t)t.focus({preventScroll:true})}
+  }).observe(mo,{attributes:true,attributeFilter:['class']});
+  document.addEventListener('keydown',e=>{if(e.key!=='Tab'||!on())return;const f=polia(),a=document.activeElement;if(!f.length)return;const i=mo.contains(a),k=e.shiftKey?f[f.length-1]:f[0];if(!i||a===(e.shiftKey?f[0]:f[f.length-1])){e.preventDefault();k.focus()}});
+};
 /* malý dialóg s jedným poľom (náhrada za prompt): Shell.ask({title,label,value,type,ok},hodnota=>…) */
 Shell.ask=function(o,cb){
   const m=$('#modal'),d=$('#dlg');if(!m||!d)return;
