@@ -269,5 +269,7 @@
   Y.add({ ns: 'kalendar', status: () => TMS.status, pending: TMS.pending, last: () => TMS.status.last || 0, sync: () => TMS.sync() });
   setStatus();
   setTimeout(() => { TMS.pushReminders(); auto(); }, 800);
+  /* montáže z Klima Office sa na tejto stránke sťahujú na pozadí (tms-klima.js) */
+  g.addEventListener('klima-change', () => { emit('change'); TMS.pushReminders(); });
   g.TMS = TMS;
 })(window);

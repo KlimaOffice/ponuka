@@ -13,6 +13,8 @@
 <script src="tms-config.js"></script>
 <script src="tms-auth.js" data-soft></script>
 <script src="tms-ucet.js"></script>
+<script src="tms-sync.js"></script>
+<script src="tms-klima.js"></script>
 <script>try{var t=localStorage.getItem('klima.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var z=+localStorage.getItem('klima.zoom');if(z>=0.8&&z<=1.5)document.documentElement.style.zoom=z;var h=document.documentElement,a=localStorage.getItem('klima.accent'),n=localStorage.getItem('klima.anim'),d=localStorage.getItem('klima.dens'),fx=localStorage.getItem('klima.fx');if(fx==='off')h.dataset.fx='off';if(a&&a!=='blue')h.dataset.accent=a;if(n==='off')h.dataset.anim='off';if(d==='compact')h.dataset.dens='compact';}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,7 +56,7 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 @media (max-width:600px){.mj .fgrid{grid-template-columns:1fr}}
 #bell{margin:0 12px 8px;width:calc(100% - 24px)}
 .dot{width:8px;height:8px;border-radius:50%;background:#4ade80;margin-top:5px;flex:none}
-.dot.err{background:#f87171}.dot.local{background:#fbbf24}
+.dot.err{background:#f87171}.dot.local,.dot.wait{background:#fbbf24}.dot.sync{background:#38bdf8}
 
 main{padding:28px 32px 60px;min-width:0}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
@@ -1258,23 +1260,15 @@ const Store = {
 
 /* ============ spoločná databáza (Supabase) ============ */
 const CLOUD_ARR=['quotes','montaze','customers','events','expenses','cases','doklady','cenyzmeny','ulohy'];
-const SET_LOCAL=['pinHash','mailTpl','mailBccSelf','bkMail','bkMailAt','lastBackup','autoBkAt','geo','calUrl','calToken','calSync'];
+const SET_LOCAL=TMSKlima.LOCAL;
 const ROLES={majitel:'Majiteľ',monter:'Montér',brigadnik:'Brigádnik',citanie:'Len čítanie'};
 const ROLE_MODS={monter:['moje','sklad','cp','zak','mapa','kal','servis','naradie','zaloha'],brigadnik:['moje','cp','kal','sklad','zak','zaloha'],citanie:['sklad','cp','zak','mapa','kal','servis','naradie','zaloha']};
 const roleMods=()=>{ const m=ROLE_MODS[Cloud.curRole()]; return m?MODULES.filter(x=>m.includes(x.key)):MODULES.filter(x=>(!x.cloudOwner||(Cloud.on&&Cloud.role==='majitel'))&&(!x.needsCloud||Cloud.on)); };
-const setShared=o=>{ const r={}; for(const k in o) if(!SET_LOCAL.includes(k)) r[k]=o[k]; return r; };
-const Cloud = {
-  notifs:[], seenN:null, rt:null, rtTimer:null, rtRef:0, rtHb:null, lastShare:0, skQ:[], forceSklad:false, legacySklad:false, cfg:null, on:false, offline:false, known:{}, last:'', busy:false, _rf:null, role:'majitel', users:null, usersLoading:false,
-  tbl(){ return this.role==='majitel'?'docs':'docs_pub'; },
+const setShared=TMSKlima.shared;
+/* spojenie, fronta zmien a zlučovanie sú v tms-klima.js (Cloud.E), tu je napojenie na obrazovky */
+const Cloud = Object.assign({}, TMSKlima.client, {
+  notifs:[], seenN:null, rt:null, rtTimer:null, rtRef:0, rtHb:null, lastShare:0, on:false, offline:false, dirty:false, busy:false, users:null, usersLoading:false,
   curRole(){ return this.on?this.role:((this.cfg&&this.cfg.ses&&this.cfg.role)||'majitel'); },
-  load(){ try{ this.cfg=JSON.parse(localStorage.getItem('klimaoffice-cloud')||'null'); }catch(e){ this.cfg=null; } },
-  save(){ try{ localStorage.setItem('klimaoffice-cloud',JSON.stringify(this.cfg)); }catch(e){} },
-  async auth(grant,body,url,key){
-    const r=await withTimeout(fetch(url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body)}),15000);
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok){ const e=new Error(j.msg||j.error_description||j.error||('HTTP '+r.status)); e.status=r.status; throw e; }
-    return {access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000};
-  },
   /* registrácia nového účtu v spoločnej databáze (neprihlasuje; rolu mu potom nastaví majiteľ) */
   async signup(url,key,email,pw){
     url=String(url).trim().replace(/\/+$/,''); key=String(key).trim(); email=String(email).trim();
@@ -1285,80 +1279,9 @@ const Cloud = {
     const j=await r.json().catch(()=>({}));
     if(!r.ok){ const m=String(j.msg||j.error_description||j.error||''); throw new Error(/already|registered/i.test(m)?'Tento e-mail je už zaregistrovaný.':/disabled|not allowed/i.test(m)?'Registrácia je v tomto projekte vypnutá.':(m||('HTTP '+r.status))); }
   },
-  async fresh(){
-    const c=this.cfg; if(!c||!c.ses) throw new Error('nie si prihlásený');
-    if(c.ses.exp-Date.now()>60e3) return;
-    if(!this._rf) this._rf=this.auth('refresh_token',{refresh_token:c.ses.refresh},c.url,c.key).then(ses=>{ c.ses=ses; this.save(); this.rtSend('realtime:klima','access_token',{access_token:ses.access}); }).finally(()=>{ this._rf=null; });
-    await this._rf;
-  },
-  async http(method,path,o){
-    o=o||{}; await this.fresh(); const c=this.cfg;
-    const h=Object.assign({apikey:c.key,Authorization:'Bearer '+c.ses.access,'Content-Type':'application/json'},o.headers||{});
-    const r=await withTimeout(fetch(c.url+path,{method,headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined}),20000);
-    if(!r.ok){ const t=await r.text().catch(()=>''); const e=new Error('HTTP '+r.status+' '+t.slice(0,200)); e.status=r.status; throw e; }
-    const t=await r.text(); return t?JSON.parse(t):null;
-  },
-  async all(q){ const out=[]; for(let off=0;;off+=1000){ const rows=await this.http('GET','/rest/v1/'+this.tbl()+'?'+q+'&limit=1000&offset='+off); out.push(...rows); if(rows.length<1000) break; } return out; },
-  split(p){ const i=p.indexOf('/'); return [p.slice(0,i),p.slice(i+1)]; },
-  note(r){ this.known[r.col+'/'+r.id]=r.updated_at; if(r.updated_at>this.last) this.last=r.updated_at; },
-  q(p){ const [c,i]=this.split(p); return 'col=eq.'+encodeURIComponent(c)+'&id=eq.'+encodeURIComponent(i); },
-  async dget(p){
-    if(p==='app/draft'){ const v=Store.lsGet(p); return {exists:v!==null,data:()=>v}; }
-    const rows=await this.http('GET','/rest/v1/'+this.tbl()+'?'+this.q(p)+'&select=col,id,data,updated_at');
-    if(!rows.length) return {exists:false};
-    this.note(rows[0]); let d=rows[0].data;
-    if(p==='app/settings') d=Object.assign({},Store.lsGet(p)||{},d);
-    Store.lsSet(p,d); return {exists:true,data:()=>d};
-  },
-  async dlist(c){
-    const rows=await this.all('col=eq.'+encodeURIComponent(c)+'&select=col,id,data,updated_at&order=id');
-    rows.forEach(r=>{ this.note(r); Store.lsSet(c+'/'+r.id,r.data); });
-    return {docs:rows.map(r=>({data:()=>r.data}))};
-  },
-  async dset(p,d){
-    if(p==='app/draft'){ Store.lsSet(p,d); return; }
-    Store.lsSet(p,d);
-    const [c,i]=this.split(p);
-    if(this.role!=='majitel'||p==='app/sklad'){
-      if(c==='quotes'||c==='expenses'||p==='app/catalog'||p==='app/settings') return;
-      if(p==='app/sklad'){ await this.skFlush(); if(this.forceSklad){ d=Object.assign({},d,{_force:true}); this.forceSklad=false; } }
-      const ts=await this.http('POST','/rest/v1/rpc/save_doc',{body:{p_col:c,p_id:i,p_data:d}});
-      this.note({col:c,id:i,updated_at:ts});
-      if(p==='app/sklad'&&!this.legacySklad){   /* server mohol zlúčiť zmeny iných – vezmi výsledný stav */
-        const rows=await this.http('GET','/rest/v1/'+this.tbl()+'?'+this.q(p)+'&select=col,id,data,updated_at');
-        if(rows[0]){ this.note(rows[0]); const before=JSON.stringify(S.sklad.items.map(x=>x.stock)); this.apply('app','sklad',rows[0].data); if(before!==JSON.stringify(S.sklad.items.map(x=>x.stock))&&!this.typing()) renderView(); }
-      }
-      return;
-    }
-    const rows=await this.http('POST','/rest/v1/docs?on_conflict=col,id',{headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{col:c,id:i,data:p==='app/settings'?setShared(d):d}});
-    if(rows&&rows[0]) this.note(rows[0]);
-  },
-  async ddel(p){
-    const [c,i]=this.split(p); delete this.known[p];
-    try{ localStorage.removeItem('klimaoffice:'+p); }catch(e){} delete Store.mem[p];
-    if(this.role!=='majitel'){
-      try{ await this.http('POST','/rest/v1/rpc/delete_doc',{body:{p_col:c,p_id:i}}); }
-      catch(e){ toast('Mazanie nie je povolené – nemáš oprávnenie.'); this.known={}; this.poll(); throw e; }
-      return;
-    }
-    await this.http('DELETE','/rest/v1/docs?'+this.q(p));
-  },
-  async sto(method,path,o){
-    o=o||{}; await this.fresh(); const c=this.cfg;
-    const r=await withTimeout(fetch(c.url+'/storage/v1/object/'+path,{method,headers:Object.assign({apikey:c.key,Authorization:'Bearer '+c.ses.access},o.headers||{}),body:o.body}),60000);
-    if(!r.ok){ const t=await r.text().catch(()=>''); const e=new Error('HTTP '+r.status+' '+t.slice(0,200)); e.status=r.status; throw e; }
-    return r;
-  },
-  async skFlush(){
-    if(!this.skQ.length) return;
-    const q=this.skQ.slice();
-    try{
-      const res=await this.http('POST','/rest/v1/rpc/sklad_adjust',{body:{p_changes:q}});
-      this.skQ.splice(0,q.length); let diff=false;
-      for(const id in res){ const it=S.sklad.items.find(x=>x.id===id); if(it&&it.stock!==res[id]){ it.stock=res[id]; diff=true; } }
-      if(diff&&!this.typing()) renderView();
-    }catch(e){ if(e.status===404){ this.skQ.splice(0,q.length); this.legacySklad=true; } else throw e; }   /* starý server bez funkcie: ukladá sa celý dokument */
-  },
+  async dget(p){ const v=await this.E.get(p); return {exists:v!==null&&v!==undefined,data:()=>v}; },
+  async dlist(c){ return {docs:(await this.E.list(c)).map(d=>({data:()=>d}))}; },
+  async ddel(p){ try{ await this.E.del(p); }catch(e){ toast('Mazanie nie je povolené – nemáš oprávnenie.'); this.poll(); throw e; } },
   async notify(emails,roles,text,link){
     try{ await this.http('POST','/rest/v1/rpc/notify_users',{body:{p_emails:emails||null,p_roles:roles||null,p_text:text,p_link:link||null}}); }catch(e){}
   },
@@ -1380,12 +1303,24 @@ const Cloud = {
     this.notifs=this.notifs.filter(n=>!ids.includes(n.id)); bellUpdate();
   },
   async tick(){
-    await this.poll(); await this.pollNotifs();
+    if(!this.on) return;
+    try{ await this.E.flush(); }catch(e){ return this.expired(e); }
+    await this.poll(); if(!this.on||!this.E.net) return;
+    this.rtStart(); await this.renumber(); await this.pollNotifs();
     if(shareDb()&&Date.now()-this.lastShare>20000){ this.lastShare=Date.now(); shareCheckAll(); }
+  },
+  /* ponuka uložená bez internetu má dočasné číslo; riadne dostane po pripojení, ak ešte nešla zákazníkovi */
+  async renumber(){
+    for(const d of S.quotes.filter(d=>d.tmpNo&&!d.sentAt&&!d.sharedAt&&!S.montaze.some(m=>m.quoteId===d.id))){
+      try{ S.settings.counter=await this.counter(S.settings.counter||0); }catch(e){ return; }
+      const old=d.number; d.number=new Date().getFullYear()+'-'+String(S.settings.counter).padStart(3,'0'); delete d.tmpNo;
+      if(Q.id===d.id){ Q.number=d.number; delete Q.tmpNo; const tag=$('.numtag'); if(tag) tag.innerHTML=`Ponuka č. <b>${esc(Q.number)}</b>`; }
+      await persist('quotes/'+d.id,d); toast('Ponuka '+old+' dostala číslo '+d.number+'.'); if(!this.typing()) renderView();
+    }
   },
   /* okamžitá synchronizácia: Supabase Realtime povie, že sa niečo zmenilo, a údaje načíta bežná synchronizácia */
   rtStart(){
-    if(!this.on||this.rt||typeof WebSocket==='undefined') return;
+    if(!this.on||!this.E.net||this.rt||typeof WebSocket==='undefined') return;
     try{
       const ws=new WebSocket(this.cfg.url.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(this.cfg.key)+'&vsn=1.0.0');
       this.rt=ws;
@@ -1412,21 +1347,24 @@ const Cloud = {
     this.usersLoading=false; if(!this.typing()) renderView();
   },
   adapter(){ const me=this; return {
-    doc:p=>({get:()=>me.dget(p),set:d=>me.dset(p,d),delete:()=>me.ddel(p)}),
+    doc:p=>({get:()=>me.dget(p),set:d=>me.E.set(p,d),delete:()=>me.ddel(p)}),
     collection:c=>({get:()=>me.dlist(c)}) }; },
   async counter(min){ const n=await this.http('POST','/rest/v1/rpc/next_counter',{body:{p_name:'quote',p_min:min}}); return Number(n); },
   /* štart aplikácie: ak je cloud nastavený, prepne úložisko naň */
   async start(){
     this.load(); if(!this.cfg||!this.cfg.ses) return;
+    this.E.open();
     try{
-      await this.fresh();
-      const r=await this.getRole();
+      const r=await withTimeout((async()=>{ await this.fresh(); return this.getRole(); })(),this.cfg.role?8000:20000);
       if(!r){ const e=new Error('norole'); e.norole=true; throw e; }
       this.role=r; this.cfg.role=r; this.save();
       await this.http('GET','/rest/v1/'+this.tbl()+'?select=id&limit=1');
-      this.on=true; Store.db=this.adapter(); this.rtStart(); setTimeout(()=>this.pollNotifs(),1500);
+      this.on=true; Store.db=this.adapter(); await this.E.flush(); this.rtStart(); setTimeout(()=>this.pollNotifs(),1500);
     }catch(e){
-      this.offline=true; this.err=e&&e.norole?'Nemáš pridelenú rolu – požiadaj majiteľa, aby ti ju nastavil.':(e&&e.status===400||e&&e.status===401)?'Prihlásenie vypršalo – prihlás sa znova v časti Záloha a nastavenia.':'Cloud je nedostupný – údaje sa zobrazujú z lokálnej kópie a nedajú sa meniť.';
+      /* bez internetu sa pokračuje s poslednou známou rolou, zmeny čakajú vo fronte */
+      if(TMSKlima.soft(e)&&this.cfg.role){ this.role=this.cfg.role; this.on=true; this.E.net=false; Store.db=this.adapter(); return; }
+      this.on=false; Store.db=null;
+      this.offline=true; this.err=e&&e.norole?'Nemáš pridelenú rolu – požiadaj majiteľa, aby ti ju nastavil.':(e&&(e.auth||e.status===400||e.status===401))?'Prihlásenie vypršalo – prihlás sa znova v časti Záloha a nastavenia.':'Cloud je nedostupný – údaje sa zobrazujú z lokálnej kópie a nedajú sa meniť.';
       Store.ok=false;
     }
   },
@@ -1435,7 +1373,7 @@ const Cloud = {
     url=url.trim().replace(/\/+$/,''); key=key.trim(); email=email.trim();
     if(!/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(url)) throw new Error('Project URL má vyzerať ako https://xxxx.supabase.co');
     if(!key||!email||!pw) throw new Error('Vyplň všetky polia.');
-    const ses=await this.auth('password',{email,password:pw},url,key);
+    const ses=await this.auth('password',{email,password:pw},url,key); await TMSSync.backup('pred-synchronizaciou');
     const had=!!(this.cfg&&this.cfg.url===url);
     this.cfg={url,key,email,ses}; this.save(); let note='';
     if(!had){
@@ -1448,7 +1386,13 @@ const Cloud = {
       if(role==='majitel'&&!remote.length&&local.length){
         for(let i=0;i<local.length;i+=100) await this.http('POST','/rest/v1/docs?on_conflict=col,id',{headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:local.slice(i,i+100)});
         note='upload';
-      } else if(remote.length&&hasLocal){ note='backup'; }
+      } else if(remote.length&&hasLocal){
+        note='backup';
+        if(role==='majitel'){   /* čo v databáze ešte nie je, doplní sa; čo tam už je, sa neprepisuje */
+          const ids=new Set((await this.all('select=col,id&order=col,id')).map(r=>r.col+'/'+r.id)), add=local.filter(d=>d.col!=='app'&&!ids.has(d.col+'/'+d.id));
+          for(let i=0;i<add.length;i+=100) await this.http('POST','/rest/v1/docs?on_conflict=col,id',{headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:add.slice(i,i+100)});
+        }
+      }
     }
     return note;
   },
@@ -1462,29 +1406,28 @@ const Cloud = {
   typing(){ const a=document.activeElement; return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); },
   async poll(){
     if(!this.on||this.busy||this.typing()) return; this.busy=true;
-    try{
-      const ids=await this.all('select=col,id,updated_at&order=col,id');
-      const seen=new Set(), ch=[];
-      for(const r of ids){ const k=r.col+'/'+r.id; seen.add(k); if(this.known[k]!==r.updated_at) ch.push(r); }
-      const gone=Object.keys(this.known).filter(k=>!seen.has(k));
-      if(!ch.length&&!gone.length) return;
-      if(this.typing()) return;
-      let dirty=false;
-      for(const r of ch){
-        const rows=await this.http('GET','/rest/v1/'+this.tbl()+'?'+this.q(r.col+'/'+r.id)+'&select=col,id,data,updated_at');
-        if(rows[0]){ this.note(rows[0]); Store.lsSet(r.col+'/'+r.id,rows[0].data); dirty=this.apply(r.col,r.id,rows[0].data)||dirty; }
-      }
-      for(const k of gone){ delete this.known[k]; const [c,i]=this.split(k); try{ localStorage.removeItem('klimaoffice:'+k); }catch(e){} delete Store.mem[k]; dirty=this.apply(c,i,null)||dirty; }
-      if(dirty&&!this.typing()) renderAll();
-    }catch(e){ if(e&&(e.status===401||e.status===400)){ this.on=false; this.offline=true; Store.ok=false; Store.db=null; setStatus('err'); toast('Prihlásenie do cloudu vypršalo – prihlás sa znova v časti Záloha a nastavenia.'); } }
+    try{ if(await this.E.pull()) this.dirty=true; this.paint(); }catch(e){ this.expired(e); }
     finally{ this.busy=false; }
+  },
+  /* prihlásenie už neplatí: neodoslané zmeny ostávajú vo fronte do nového prihlásenia */
+  expired(e){
+    if(!e||!(e.auth||e.status===401||e.status===400)) return;
+    this.on=false; this.offline=true; this.err='Prihlásenie vypršalo – prihlás sa znova v časti Záloha a nastavenia.'; Store.ok=false; Store.db=null; setStatus('err'); toast('Prihlásenie do cloudu vypršalo – prihlás sa znova v časti Záloha a nastavenia.');
+  },
+  paint(){ if(this.dirty&&S.loaded&&!this.typing()&&!this.E.sending){ this.dirty=false; renderAll(); } },
+  /* zmena zo servera: rozpísané, ešte neuložené úpravy na obrazovke ostávajú */
+  merged(c,id,d,was){
+    if(d&&was){ const cur=CLOUD_ARR.includes(c)?S[c].find(x=>x.id===id):{sklad:S.sklad,naradie:S.tools,catalog:{rows:S.catalog.rows},settings:setShared(S.settings)}[id];
+      if(c==='quotes') was.status=cpStatus(was); if(id==='sklad'&&c==='app') was=skMake(was);
+      if(cur){ const log=d.log; d=TMSSync.merge(was,clone(cur),d,true).data; if(log) d.log=log; } }
+    if(this.apply(c,id,d)) this.dirty=true;
   },
   apply(c,id,d){
     if(CLOUD_ARR.includes(c)){
       const a=S[c], i=a.findIndex(x=>x.id===id);
       if(d===null){ if(i<0) return false; a.splice(i,1); return true; }
       if(c==='quotes') d=Object.assign(d,{status:cpStatus(d)});
-      if(i>=0) a[i]=d; else a.push(d); return true;
+      if(i>=0){ const o=a[i]; for(const k in o) delete o[k]; Object.assign(o,d); } else a.push(d); return true;   /* ten istý objekt, aby ho rozpísaný formulár držal ďalej */
     }
     if(c!=='app'||d===null) return false;
     if(id==='catalog'&&Array.isArray(d.rows)&&d.rows.length) S.catalog.rows=d.rows;
@@ -1494,9 +1437,14 @@ const Cloud = {
     else return false;
     return true;
   }
-};
+});
+Cloud.E=TMSKlima.engine(Cloud,{
+  get:p=>Store.lsGet(p), set:(p,d)=>Store.lsSet(p,d), del:p=>{ delete Store.mem[p]; try{ localStorage.removeItem('klimaoffice:'+p); }catch(e){} },
+  apply:(c,i,d,was)=>Cloud.merged(c,i,d,was), hold:()=>Cloud.typing(), dokErr:e=>toast('Doklad vytvorený bez internetu server odmietol: '+e.message),
+  link:()=>{ if(Cloud.on) setStatus('cloud'); setTimeout(()=>Cloud.paint(),0); }
+});
 Cloud.load();
-setInterval(()=>Cloud.tick(),30000);
+setInterval(()=>{ if(Cloud.E.net||navigator.onLine) Cloud.tick(); },30000);
 window.addEventListener('focus',()=>Cloud.tick());
 
 /* ============ stav ============ */
@@ -1538,7 +1486,9 @@ let Q = newQuote();
 async function persist(path,data){
   try{ await Store.set(path,clone(data)); setStatus(Store.db?'cloud':'local'); }
   catch(e){ setStatus('err');
-    if(/oprávnenie|Nemáš/.test(e&&e.message||'')){ toast('Táto zmena sa neuložila – nemáš oprávnenie.'); Cloud.known={}; Cloud.poll(); }
+    if(/oprávnenie|Nemáš/.test(e&&e.message||'')){ toast('Táto zmena sa neuložila – nemáš oprávnenie.'); Cloud.poll(); }
+    else if(e&&e.auth) Cloud.expired(e);
+    else if(/Úložisko zariadenia/.test(e&&e.message||'')) toast(e.message);
     else toast('Uloženie zlyhalo – zmeny sa nemusia zachovať.'); }
 }
 const saveDraft    = debounce(()=>persist('app/draft',{q:Q,ts:Date.now()}),800);
@@ -1549,9 +1499,9 @@ const saveMoDeb = debounce(m=>persist('montaze/'+m.id,m),800);
 const saveSettings = debounce(()=>persist('app/settings',S.settings),800);
 
 function setStatus(mode){
-  const dot=$('#dot'), t=$('#store-status');
-  dot.className='dot'+(mode==='cloud'?'':mode==='local'?' local':' err');
-  t.textContent = mode==='cloud' ? (Cloud.on?'Spoločná databáza · '+Cloud.cfg.email+(Cloud.role!=='majitel'?' ('+ROLES[Cloud.role]+')':''):'Údaje sa ukladajú automaticky') :
+  const dot=$('#dot'), t=$('#store-status'), st=mode==='cloud'&&Cloud.on?Cloud.E.status():null; if(!dot) return;
+  dot.className='dot'+(st&&st.state!=='ok'?' '+st.state:mode==='cloud'?'':mode==='local'?' local':' err');
+  t.textContent = st ? st.text+(st.state==='ok'?' · '+Cloud.cfg.email+(Cloud.role!=='majitel'?' ('+ROLES[Cloud.role]+')':''):'') : mode==='cloud' ? 'Údaje sa ukladajú automaticky' :
                   mode==='local' ? 'Ukladám len v tomto prehliadači' :
                   (Cloud.offline?Cloud.err:'Údaje sa nepodarilo načítať / uložiť');
 }
@@ -1865,16 +1815,17 @@ async function saveQuote(silent){
   if(!Q.id) Q.id=uid();
   if(!Q.number){
     if(Cloud.on){
-      try{ S.settings.counter=await Cloud.counter(S.settings.counter||0); }
-      catch(e){ toast('Číslo ponuky sa nepodarilo prideliť – skontroluj pripojenie.'); throw e; }
+      try{ if(!Cloud.E.net) await Cloud.E.flush(); S.settings.counter=await Cloud.counter(S.settings.counter||0); }
+      catch(e){ if(!TMSKlima.soft(e)){ toast('Číslo ponuky sa nepodarilo prideliť – skontroluj pripojenie.'); throw e; } Q.tmpNo=true; }
     } else S.settings.counter=(S.settings.counter||0)+1;
-    Q.number=new Date().getFullYear()+'-'+String(S.settings.counter).padStart(3,'0');
-    await persist('app/settings',S.settings);
+    Q.number=new Date().getFullYear()+'-'+(Q.tmpNo?'D'+Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join(''):String(S.settings.counter).padStart(3,'0'));
+    if(Q.tmpNo) toast('Si bez internetu. Ponuka má dočasné číslo '+Q.number+', riadne dostane po pripojení.');
+    else await persist('app/settings',S.settings);
   }
   const t=totals();
   const items=[]; for(const g of collect()) for(const it of g.items) if(it.qty>0){ const c=calc(it); items.push({stockId:it.stockId||null,name:it.name,unit:it.unit,qty:it.qty,buy:it.buy,sell:it.sell,total:c.total,profit:c.profit}); }
   if(t.disc>0) items.push({stockId:null,name:discLabel(),unit:'',qty:1,buy:0,sell:-t.disc,total:-t.disc,profit:-t.disc,disc:true});
-  const doc={id:Q.id,number:Q.number,date:Q.date,customer:Q.customer,note:Q.note,status:Q.status||'odoslana',validUntil:Q.validUntil||'',statusNote:Q.statusNote||'',createdAt:(Q.createdAt=Q.createdAt||new Date().toISOString()),sentAt:Q.sentAt||'',sentTo:Q.sentTo||'',remindedAt:Q.remindedAt||'',sharedAt:Q.sharedAt||'',shareId:Q.shareId||'',shareVia:Q.shareVia||'',approvedAt:Q.approvedAt||'',rejectedAt:Q.rejectedAt||'',shareNotes:Q.shareNotes||[],
+  const doc={id:Q.id,number:Q.number,date:Q.date,customer:Q.customer,note:Q.note,status:Q.status||'odoslana',validUntil:Q.validUntil||'',statusNote:Q.statusNote||'',createdAt:(Q.createdAt=Q.createdAt||new Date().toISOString()),sentAt:Q.sentAt||'',sentTo:Q.sentTo||'',remindedAt:Q.remindedAt||'',sharedAt:Q.sharedAt||'',shareId:Q.shareId||'',shareVia:Q.shareVia||'',approvedAt:Q.approvedAt||'',rejectedAt:Q.rejectedAt||'',shareNotes:Q.shareNotes||[],...(Q.tmpNo?{tmpNo:true}:{}),
     items,totals:{total:t.total,cost:t.cost,profit:t.profit},state:{lines:Q.lines,custom:Q.custom,variants:Q.variants,disc:+Q.disc||0,discPct:+Q.discPct||0},savedAt:new Date().toISOString()};
   if(varMany()){
     doc.variants=Q.variants.map((v,i)=>({id:v.id,stockId:v.stockId||null,name:v.name||'Variant '+varKey(i),unit:'kpl',buy:v.buy||0,sell:v.sell||0}));
@@ -2600,7 +2551,8 @@ function viewSkladList(){
 /* uloženie po zmene stavu zásob: v spoločnej databáze sa posielajú len prírastky, nie celý sklad */
 async function skSave(){
   if(Cloud.on&&Cloud.role!=='citanie'&&!Cloud.legacySklad){
-    try{ await Cloud.skFlush(); Store.lsSet('app/sklad',clone(S.sklad)); setStatus('cloud'); }
+    Store.lsSet('app/sklad',clone(S.sklad));
+    try{ await Cloud.E.flush(); const e=Cloud.E.skErr; if(e){ Cloud.E.skErr=null; Cloud.poll(); throw e; } setStatus('cloud'); }
     catch(e){ setStatus('err'); toast(/oprávnenie/.test(e.message||'')?'Táto zmena sa neuložila – nemáš oprávnenie.':'Uloženie zlyhalo – zmeny sa nemusia zachovať.'); }
     if(!Cloud.legacySklad) return;
   }
@@ -2610,7 +2562,7 @@ function skLog(it,delta,reason){
   const e={ts:Date.now(),sid:it.id,name:it.name||'(bez názvu)',delta,reason};
   S.sklad.log.unshift(e);
   if(S.sklad.log.length>200) S.sklad.log.length=200;
-  if(Cloud.on&&Cloud.role!=='citanie') Cloud.skQ.push({id:it.id,delta,log:e});
+  if(Cloud.on&&Cloud.role!=='citanie') Cloud.E.adjust({id:it.id,delta,log:e});
 }
 function skInput(el){
   const it=S.sklad.items.find(x=>x.id===el.closest('tr').dataset.sid); if(!it) return; const f=el.dataset.sf;
@@ -2869,7 +2821,7 @@ async function applyImport(){
   if(d.settings){ if(!d.settings.migCyky3) delete S.settings.migCyky3; S.settings=Object.assign(S.settings,d.settings); }
   if(d.sklad&&Array.isArray(d.sklad.items)) S.sklad=skMake(d.sklad);
   if(d.tools&&Array.isArray(d.tools.items)) S.tools={items:d.tools.items,log:d.tools.log||[]};
-  await persist('app/catalog',{rows:S.catalog.rows}); await persist('app/settings',S.settings); Cloud.skQ=[]; Cloud.forceSklad=true; await persist('app/sklad',S.sklad); await persist('app/naradie',S.tools);
+  await persist('app/catalog',{rows:S.catalog.rows}); await persist('app/settings',S.settings); if(Cloud.on) Cloud.E.replaceSklad(); await persist('app/sklad',S.sklad); await persist('app/naradie',S.tools);
   for(const c of BK_COLS){ if((c==='doklady'||c==='ulohy')&&!Array.isArray(d[c])) continue; await replaceCol(c,Array.isArray(d[c])?d[c]:[]); }
   await migrate();
   renderAll(); toast('Záloha bola nahraná.');
@@ -2894,8 +2846,11 @@ function shareCard(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="text" data-bind="s:shareBase" value="${esc(S.settings.shareBase||'')}" placeholder="https://tvoja-stranka.netlify.app/" style="flex:1;min-width:260px"><button class="btn" data-act="share-site">Stiahnuť stránku pre zákazníkov</button></div></section>`;
 }
 function cloudCardOn(c){ return `<section class="card" style="max-width:760px"><div class="card-head"><h3>Spoločná databáza</h3><span class="badge ok">Pripojené</span></div>
-    <p class="hint">Si prihlásený ako <b>${esc(c.email)}</b>. Ponuky, montáže, zákazníci, kalendár, sklad, cenník a náradie sú spoločné pre všetkých prihlásených. Zmeny od iných sa načítajú samy asi do 30 sekúnd. Nastavenia mailu, kalendára, PIN a zálohy ostávajú len na tomto počítači.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cl-sync">Načítať zmeny teraz</button>${window.klimaPhotos&&S.montaze.some(m=>(m.photos||[]).some(p=>p.storage!=='cloud'))?'<button class="btn" data-act="ph-up">Nahrať fotky z tohto počítača do databázy</button>':''}<button class="btn ghost danger" data-act="cl-logout">Odhlásiť z databázy</button></div></section>`; }
+    <p class="hint">Si prihlásený ako <b>${esc(c.email)}</b>. Ponuky, montáže, zákazníci, kalendár, sklad, cenník a náradie sú spoločné pre všetkých prihlásených. Zmeny od iných sa načítajú samy asi do 30 sekúnd. Pracovať môžeš aj bez internetu, zmeny sa odošlú po pripojení. Nastavenia mailu, kalendára, PIN a zálohy ostávajú len na tomto počítači.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cl-sync">Načítať zmeny teraz</button>${window.klimaPhotos&&S.montaze.some(m=>(m.photos||[]).some(p=>p.storage!=='cloud'))?'<button class="btn" data-act="ph-up">Nahrať fotky z tohto počítača do databázy</button>':''}<button class="btn ghost danger" data-act="cl-logout">Odhlásiť z databázy</button></div>${cloudConflicts()}</section>`; }
+/* verzie, ktoré pri zlučovaní ustúpili novšej úprave */
+function cloudConflicts(){ const l=TMSSync.conflicts().filter(c=>c.ns==='klimaoffice'); if(!l.length) return '';
+  return `<h4 style="margin:18px 0 4px">Odložené verzie</h4><p class="hint" style="margin:0 0 8px">Tá istá vec sa zmenila na dvoch zariadeniach naraz alebo ju server odmietol. Platí iná verzia, túto môžeš vrátiť.</p>${l.map(c=>`<div data-k="${esc(c.k)}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><b>${esc(c.title||c.id)}</b><span class="hint" style="margin:0;flex:1">${esc(new Date(c.at).toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))} · ${esc(c.why||'')}</span><button class="btn small" data-act="cl-use">Vrátiť</button><button class="btn small ghost" data-act="cl-drop">Zahodiť</button></div>`).join('')}`; }
 function cloudCardOff(c,f){
   return `<section class="card" style="max-width:760px"><div class="card-head"><h3>Spoločná databáza</h3><span class="badge off">${Cloud.offline?'Nepripojené':'Vypnuté'}</span></div>
     <p class="hint">${Cloud.offline?esc(Cloud.err||'')+' ':''}Ak chceš zdieľať údaje s niekým ďalším, prihlás sa údajmi zo Supabase. Ak je databáza prázdna, nahrajú sa tvoje súčasné údaje. Ak v nej už údaje sú, použijú sa tie a tvoje lokálne si pred tým stiahneš ako zálohu.</p>
@@ -4340,7 +4295,7 @@ const PH_BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEA
 async function phHydrate(){
   await Promise.all([...document.querySelectorAll('img[data-ps]')].map(async img=>{
     const f=img.dataset.ps;
-    try{ let u=phBlobs.get(f); if(!u){ const r=await Cloud.sto('GET','authenticated/fotky/'+f); u=URL.createObjectURL(await r.blob()); phBlobs.set(f,u); } img.src=u; }
+    try{ let u=phBlobs.get(f); if(!u){ const w=await TMSKlima.photo(f).catch(()=>null); u=URL.createObjectURL(w||await (await Cloud.sto('GET','authenticated/fotky/'+f)).blob()); phBlobs.set(f,u); } img.src=u; }
     catch(e){ img.alt='Fotku sa nepodarilo načítať'; }
   }));
 }
@@ -4380,7 +4335,9 @@ async function phAdd(m,files){
     try{
       const {blob,w,h}=await phShrink(f), id='ph-'+uid();
       let fileRef, storage;
-      if(Cloud.on){ fileRef=m.id+'/'+id+'.jpg'; await Cloud.sto('POST','fotky/'+fileRef,{headers:{'Content-Type':'image/jpeg'},body:blob}); storage='cloud'; }
+      if(Cloud.on){ fileRef=m.id+'/'+id+'.jpg'; storage='cloud';
+        try{ if(!Cloud.E.net) throw new TypeError('offline'); await Cloud.sto('POST','fotky/'+fileRef,{headers:{'Content-Type':'image/jpeg'},body:blob}); }
+        catch(e){ if(!TMSKlima.soft(e)) throw e; await TMSKlima.addPhoto(fileRef,blob); } }   /* nahrá sa po pripojení */
       else { const base64=await blobB64(blob); const r=await window.klimaPhotos.save({folder:phFolder(m),name:id+'.jpg',base64}); if(!r.ok) throw new Error(r.error); fileRef=r.file; }
       (m.photos=m.photos||[]).push({id,file:fileRef,storage,type:'ine',caption:'',takenAt:new Date(f.lastModified||Date.now()).toISOString(),addedAt:new Date().toISOString(),source:'pc',size:blob.size,w,h});
       ok++;
@@ -4409,7 +4366,7 @@ function phView(src){
 async function phDel(m,pid){
   const p=(m.photos||[]).find(x=>x.id===pid); if(!p) return;
   m.photos=m.photos.filter(x=>x.id!==pid); await persist('montaze/'+m.id,m);
-  if(p.storage==='cloud'){ try{ await Cloud.sto('DELETE','fotky/'+p.file); }catch(e){} phBlobs.delete(p.file); }
+  if(p.storage==='cloud'){ if(TMSKlima.queue().ph.includes(p.file)) await TMSKlima.dropPhoto(p.file); else try{ await Cloud.sto('DELETE','fotky/'+p.file); }catch(e){} phBlobs.delete(p.file); }
   else if(window.klimaPhotos) await window.klimaPhotos.remove({file:p.file});
   renderView(); toast('Fotka odstránená.');
 }
@@ -4698,8 +4655,9 @@ view.addEventListener('click',e=>{
   else if(act==='mo-unit-del'){ const m=curMo(); if(m&&m.extraUnits){ m.extraUnits.splice(+b.dataset.i,1); persist('montaze/'+m.id,m); renderView(); } }
   else if(act==='mm-finish'){ const m=S.montaze.find(x=>x.id===b.closest('[data-mid]').dataset.mid); if(m) moFinish(m); }
   else if(act==='au-reload'){ S.audit.rows=null; renderView(); }
-  else if(act==='cl-sync'){ Cloud.tick().then(()=>toast('Zmeny načítané.')); }
-  else if(act==='cl-logout'){ Cloud.cfg.ses=null; Cloud.save(); location.reload(); }
+  else if(act==='cl-sync'){ Cloud.tick().then(()=>toast(Cloud.E.net?'Zmeny načítané.':'Databáza je teraz nedostupná. '+Cloud.E.status().text+'.')); }
+  else if(act==='cl-use'||act==='cl-drop'){ const k=b.closest('[data-k]').dataset.k; if(act==='cl-use'){ TMSSync.restore(k); toast('Verzia je vrátená.'); } else TMSSync.dropConflict(k); renderView(); }
+  else if(act==='cl-logout'){ const n=TMSKlima.pending(); if(n&&!confirm('Neodoslané zmeny: '+n+'. Odošlú sa, až keď sa znova prihlásiš tým istým účtom. Naozaj sa odhlásiť?')) return; Cloud.cfg.ses=null; Cloud.save(); location.reload(); }
   else if(act==='bk-now') autoBackup(true);
   else if(act==='bk-dir') window.klimaBackup.chooseDir().then(c=>{ S.bk=c; renderView(); });
   else if(act==='bk-open') window.klimaBackup.openDir();
@@ -4817,9 +4775,9 @@ $('#gs').addEventListener('keydown',e=>{ if(e.key==='Enter'&&GS.length) gsGo(GS[
 $('#gs-res').addEventListener('click',e=>{ const b=e.target.closest('.gs-item'); if(b) gsGo(GS[+b.dataset.i]); });
 document.addEventListener('click',e=>{ if(!e.target.closest('.gs')) $('#gs-res').hidden=true; });
 document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#lock')){ e.preventDefault(); if(window.cmdkToggle){ cmdkToggle(); return; } document.body.classList.remove('navmini'); $('#gs').focus(); $('#gs').select(); } });
-/* bez internetu: upozornenie (pri spoločnej databáze sa zmeny offline neuložia) */
-window.addEventListener('offline',()=>{ if(Cloud.on) toast('Si bez internetu. Zmeny sa teraz nemusia uložiť do spoločnej databázy – s väčšími úpravami počkaj na pripojenie.'); });
-window.addEventListener('online',()=>{ if(!Cloud.on) return; toast('Internet je späť.'); try{ Cloud.tick(); }catch(e){} });
+/* bez internetu: práca pokračuje, zmeny čakajú vo fronte */
+window.addEventListener('offline',()=>{ if(Cloud.on) { Cloud.E.net=false; setStatus('cloud'); toast('Si bez internetu. Pracuj ďalej, zmeny sa odošlú po pripojení.'); } });
+window.addEventListener('online',()=>{ if(!Cloud.on) return; const n=TMSKlima.pending(); Cloud.tick().then(()=>{ if(Cloud.on&&Cloud.E.net) toast(n?'Internet je späť, zmeny sú odoslané.':'Internet je späť.'); }); });
 /* Ctrl+S: uloží rozpracovanú ponuku alebo protokol */
 document.addEventListener('keydown',e=>{ if(!((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s')||$('#lock')) return; e.preventDefault();
   if(S.module==='nova'&&S.tab==='ponuka') saveQuote().catch(()=>{});
@@ -4946,12 +4904,20 @@ function dokLocal(d){
   const items={}; for(const id in ids){ const it=S.sklad.items.find(x=>x.id===id); items[id]={stock:it.stock,loc:it.loc,buy:it.buy}; }
   return {number:num,doc,items};
 }
+/* doklad bez internetu: sklad sa prepočíta v zariadení, číslo mu pridelí server po pripojení */
+function dokOffline(d){
+  Cloud.E.net=false;
+  if((d.lines||[]).some(l=>!Cloud.E.known(l.id))) throw new Error('Položka pridaná bez internetu ešte nie je v spoločnej databáze. Doklad s ňou vytvor po pripojení.');
+  const r=dokLocal(d), tmp='cak-'+uid(); Object.assign(r.doc,{id:tmp,number:'čaká na číslo',pending:true});
+  dokMerge(r); Cloud.E.dok(tmp,clone(d)); setStatus('cloud'); return r.doc;
+}
 async function dokCreate(d){
   let r;
   if(Cloud.on&&Cloud.role!=='citanie'){
     if(Cloud.noDok) throw Object.assign(new Error('Doklady potrebujú SQL č. 7 v Supabase.'),{noDok:true});
-    try{ r=await Cloud.http('POST','/rest/v1/rpc/sklad_doklad',{body:{p_doc:d}}); }
-    catch(e){ if(e.status===404||/PGRST202|schema cache|sklad_doklad.*does not exist|Could not find the function/i.test(e.message||'')){ Cloud.noDok=true; e.noDok=true; e.message='Doklady potrebujú SQL č. 7 (supabase-doklady.sql) spustené v Supabase.'; } throw e; }
+    if(!Cloud.E.net) await Cloud.E.flush();   /* možno je už internet späť */
+    try{ if(!Cloud.E.net) return dokOffline(d); r=await Cloud.http('POST','/rest/v1/rpc/sklad_doklad',{body:{p_doc:d}}); }
+    catch(e){ if(e instanceof TypeError&&!e.status) return dokOffline(d); if(e.status===404||/PGRST202|schema cache|sklad_doklad.*does not exist|Could not find the function/i.test(e.message||'')){ Cloud.noDok=true; e.noDok=true; e.message='Doklady potrebujú SQL č. 7 (supabase-doklady.sql) spustené v Supabase.'; } throw e; }
     dokMerge(r);
   } else {
     r=dokLocal(d); dokMerge(r); await persist('doklady/'+r.number,r.doc); await persist('app/sklad',S.sklad);

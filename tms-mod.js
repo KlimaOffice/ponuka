@@ -217,7 +217,7 @@ function start(){
   V.addEventListener('drop',e=>{const c=e.target.closest('.kcol');if(!c||!dragEl)return;e.preventDefault();const col=dragEl.dataset.kc,d=D.get(col,dragEl.dataset.id);if(d){const B=M.sec[col].board,o=Object.assign({},d,{[B.field]:c.dataset.col});if(B.onMove)B.onMove(o,c.dataset.col);D.put(col,o)}});
   $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeM()});
   $('#lb').onclick=()=>$('#lb').classList.remove('show');
-  $('#bset').onclick=settings;
+  addEventListener('klima-change',()=>{if(M.n===6&&!$('#modal').classList.contains('show'))render()});$('#bset').onclick=settings;
   $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive',String(M.n))}catch(e){}location.href='hub.html'};
   addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#gs').classList.contains('show'))return;if($('#lb').classList.contains('show'))$('#lb').classList.remove('show');else if($('#modal').classList.contains('show'))closeM();else $('#back').click()}});
   TMSShell.cmds=Object.keys(M.sec).map(col=>({label:'Pridať: '+M.sec[col].one,sub:M.sec[col].tab,run:()=>edit(col)}));

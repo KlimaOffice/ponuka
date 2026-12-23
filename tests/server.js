@@ -6,7 +6,7 @@ const TMS = 'https://test-tms.supabase.co', KO = 'https://test-klima.supabase.co
 
 function server(opts = {}) {
   let clock = Date.now(), seq = 0;
-  const S = { docs: [], events: [], klima: [], calls: [], hasDocs: true, fail: 0, counter: 0, role: opts.role || 'majitel', skServer: null };
+  const S = { docs: [], events: [], klima: [], calls: [], hasDocs: true, fail: 0, counter: 0, role: opts.role || 'majitel', files: {}, deny: false };
   const stamp = () => { clock = Math.max(clock + 1, Date.now()); return new Date(clock).toISOString().replace('Z', String(++seq % 1000).padStart(3, '0') + '+00:00'); };
   S.stamp = stamp;
   const uidOf = req => (/acc-([\w-]+)/.exec(req.headers()['authorization'] || '') || [])[1] || '';
@@ -16,7 +16,7 @@ function server(opts = {}) {
     for (const [k, v] of q) {
       if (['select', 'order', 'limit', 'offset', 'on_conflict', 'apikey', 'vsn'].includes(k)) continue;
       const i = v.indexOf('.'), op = v.slice(0, i), val = v.slice(i + 1);
-      r = r.filter(x => op === 'eq' ? String(x[k]) === val : op === 'gt' ? x[k] > val : op === 'gte' ? x[k] >= val : op === 'like' ? like(x[k], val) : op === 'in' ? val.slice(1, -1).split(',').includes(String(x[k])) : true);
+      r = r.filter(x => op === 'eq' ? String(x[k]) === val : op === 'gt' ? x[k] > val : op === 'gte' ? x[k] >= val : op === 'like' ? like(x[k], val) : op === 'in' ? val.slice(1, -1).split(',').map(y => y.replace(/^"|"$/g, '')).includes(String(x[k])) : true);
     }
     (q.get('order') || '').split(',').filter(Boolean).reverse().forEach(o => { const k = o.split('.')[0]; r.sort((a, b) => a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0); });
     const off = +(q.get('offset') || 0), lim = +(q.get('limit') || 1000); r = r.slice(off, off + lim);
@@ -32,9 +32,10 @@ function server(opts = {}) {
     S.calls.push({ m, h: u.hostname, p: u.pathname + u.search, body, dev: dev.name });
     if (S.fail > 0 && /rest/.test(u.pathname) && m === 'POST') { S.fail--; return json(503, { message: 'docasna chyba' }); }
     if (u.origin !== TMS && u.origin !== KO) return json(200, {});
+    if (S.badRefresh && /refresh_token/.test(u.search)) return json(400, { error_description: 'Invalid Refresh Token' });
     if (u.pathname === '/auth/v1/token') return json(200, { access_token: 'acc-' + dev.uid, refresh_token: 'ref-' + (++seq), expires_in: 3600, user: { id: dev.uid, email: dev.email } });
     if (u.pathname.startsWith('/auth/')) return json(200, {});
-    if (u.pathname.startsWith('/storage/')) return json(200, { Key: 'x' });
+    if (u.pathname.startsWith('/storage/')) { const f = u.pathname.replace(/^.*?\/object\/(authenticated\/)?/, ''); if (m === 'POST') { S.files[f] = req.postDataBuffer().length; return json(200, { Key: f }); } if (m === 'DELETE') { delete S.files[f]; return json(200, {}); } return S.files[f] ? route.fulfill({ status: 200, contentType: 'image/jpeg', body: Buffer.alloc(10) }) : json(404, {}); }
     const tbl = u.pathname.replace('/rest/v1/', ''), uid = uidOf(req);
     if (u.origin === TMS) {
       if (tbl === 'pristup') return json(200, [{ user_id: uid, email: dev.email, schvaleny: true, admin: false, moduly: ['sukromny', 'klima', 'elsys', 'stavba', 'kalendar', 'rozpocet'] }]);
@@ -48,6 +49,13 @@ function server(opts = {}) {
     if (tbl === 'rpc/my_role') return json(200, S.role);
     if (tbl === 'rpc/list_users') return json(200, []);
     if (tbl === 'rpc/next_counter') { S.counter = Math.max(S.counter, body.p_min || 0) + 1; return json(200, S.counter); }
+    if (S.deny && m !== 'GET' && !tbl.startsWith('rpc/my') ) return json(403, { code: '42501', message: 'Nemáš oprávnenie' });
+    if (tbl === 'rpc/sklad_doklad') {
+      const d = body.p_doc, sk = S.klima.find(x => x.col === 'app' && x.id === 'sklad'), pref = { prijemka: 'PR', vydajka: 'VY', vratenie: 'VR' }[d.type], n = S.klima.filter(x => x.col === 'doklady' && x.id.startsWith(pref)).length + 1;
+      const doc = { id: pref + '-2026-' + String(n).padStart(4, '0'), number: pref + '-2026-' + String(n).padStart(4, '0'), type: d.type, at: new Date().toISOString(), loc: d.loc, ref: d.ref, lines: d.lines.map(l => ({ id: l.id, name: l.id, qty: l.qty })) }, items = {};
+      d.lines.forEach(l => { const it = sk.data.items.find(x => x.id === l.id); it.stock += (d.type === 'vydajka' ? -1 : 1) * l.qty; items[l.id] = { stock: it.stock }; }); sk.updated_at = stamp();
+      upsert(S.klima, ['col', 'id'], { col: 'doklady', id: doc.id, data: doc }); return json(200, { number: doc.number, doc, items });
+    }
     if (tbl === 'rpc/save_doc') { const r = upsert(S.klima, ['col', 'id'], { col: body.p_col, id: body.p_id, data: body.p_data }); return json(200, r[0].updated_at); }
     if (tbl === 'rpc/delete_doc') { S.klima = S.klima.filter(x => !(x.col === body.p_col && x.id === body.p_id)); return json(200, null); }
     if (tbl === 'rpc/sklad_adjust') {
@@ -58,6 +66,7 @@ function server(opts = {}) {
     if (tbl.startsWith('rpc/')) return json(200, null);
     if (tbl === 'docs' || tbl === 'docs_pub') {
       if (m === 'GET') return json(200, query(S.klima, u.searchParams));
+      if (m === 'PATCH') { const r = query(S.klima, u.searchParams); r.forEach(x => { const o = S.klima.find(y => y.col === x.col && y.id === x.id); Object.assign(o, body, { updated_at: stamp() }); Object.assign(x, o); }); return json(200, r); }
       if (m === 'POST') { const r = upsert(S.klima, ['col', 'id'], body); return json(201, /representation/.test(req.headers()['prefer'] || '') ? r : undefined); }
       if (m === 'DELETE') { const del = query(S.klima, u.searchParams); S.klima = S.klima.filter(x => !del.includes(x)); return json(204); }
     }
