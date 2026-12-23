@@ -20,7 +20,7 @@ if (what === 'www') process.exit(0);
 // 2. zostavenie
 run('npx cap sync android');
 const variants = what === 'all' ? ['debug', 'release'] : [what], and = path.join(__dirname, 'android'), out = path.join(root, '..', 'dist');
-run('gradlew.bat --console=plain ' + variants.map(v => 'assemble' + v[0].toUpperCase() + v.slice(1)).join(' '), and);
+run('.\\gradlew.bat --console=plain ' + variants.map(v => 'assemble' + v[0].toUpperCase() + v.slice(1)).join(' '), and);
 fs.mkdirSync(out, { recursive: true });
 for (const v of variants) {
   const dir = path.join(and, 'app', 'build', 'outputs', 'apk', v), apk = fs.readdirSync(dir).find(f => f.endsWith('.apk'));

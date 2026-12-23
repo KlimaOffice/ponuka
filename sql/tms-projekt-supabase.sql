@@ -1,5 +1,5 @@
--- TMS: spoločný projekt pre osobné moduly 1, 3, 4, 5 a 6 (verzia 6.2.0)
--- Spusti v NOVOM Supabase projekte "TMS": SQL Editor -> New query -> vlož -> Run.
+-- TMS: spoločný projekt pre osobné moduly 1, 3, 4, 5 a 6 (verzia 7.0.0)
+-- Spusti v Supabase projekte, cez ktorý sa prihlasuješ do TMS (Calendar): SQL Editor -> New query -> vlož -> Run.
 -- Každý používateľ vidí len svoje riadky (user_id = auth.uid()) a len ak ho admin schválil.
 -- Klima Office (modul 2) sem nepatrí, ostáva vo svojom projekte s rolami.
 -- Skript je bezpečný na opakované spustenie a NEMAŽE žiadne dáta.
@@ -115,6 +115,9 @@ create table if not exists public.events (
   deleted    boolean not null default false,
   updated_at timestamptz not null default now()
 );
+-- staršia tabuľka udalostí poznala len moduly 0 až 5
+alter table public.events drop constraint if exists events_module_check;
+alter table public.events add constraint events_module_check check (module between 0 and 6);
 create index if not exists events_user_updated on public.events (user_id, updated_at);
 
 create or replace function public.events_touch() returns trigger language plpgsql as $$

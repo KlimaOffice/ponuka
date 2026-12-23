@@ -112,7 +112,7 @@ function edit(col,d){
       case'files':return '<div class="f"><label>'+f.l+'</label><div id="fl"></div><div><button type="button" class="btn sm ghost" id="fadd">+ Pridať '+(f.img?'fotky':'súbor')+'</button><input type="file" id="finp" hidden multiple accept="'+(f.img?'image/*':'image/*,application/pdf,.doc,.docx,.xls,.xlsx')+'"></div><div class="note" id="fn"></div></div>';
       default:return '<div class="f">'+L+'<input type="text" id="'+id+'" value="'+esc(v)+'"></div>';
     }};
-  let h='<h3>'+(isNew?'Nové':'Upraviť')+': '+S.one+'</h3>';S.fields.forEach(a=>{h+=inp(a)});
+  let h='<h3>'+(isNew?'Pridať ':'Upraviť ')+S.one+'</h3>';S.fields.forEach(a=>{h+=inp(a)});
   h+='<div class="mrow"><button class="btn" id="msave">Uložiť</button><button class="btn ghost" id="mx">Zrušiť</button>'+(isNew?'':'<button class="btn danger" id="mdel">Zmazať</button>')+'</div>';
   modal(h);
   const drawFiles=()=>{const el=$('#fl');if(!el)return;el.innerHTML=files.length?TMSShell.thumbs(files,'o')+'<div class="note">Klik = otvoriť · pravý klik / dlhé podržanie = odstrániť</div>':''};
@@ -204,7 +204,7 @@ function start(){
   addEventListener('klima-change',()=>{if(M.n>=6&&!$('#modal').classList.contains('show'))render()});$('#bset').onclick=settings;
   $('#back').onclick=()=>{try{sessionStorage.setItem('tms.arrive',String(M.n))}catch(e){}location.href='hub.html'};
   addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#gs').classList.contains('show'))return;if($('#lb').classList.contains('show'))$('#lb').classList.remove('show');else if($('#modal').classList.contains('show'))closeM();else $('#back').click()}});
-  TMSShell.cmds=Object.keys(M.sec).map(col=>({label:'Pridať: '+M.sec[col].one,sub:M.sec[col].tab,run:()=>edit(col)}));
+  TMSShell.cmds=Object.keys(M.sec).map(col=>({label:'Pridať '+M.sec[col].one,sub:M.sec[col].tab,run:()=>edit(col)}));
   TMSShell.onOpen=spec=>{const p=String(spec||'').split('/');if(M.open)M.open(p[1]);if(M.sec[p[0]]||(M.views&&M.views[p[0]])){tab=p[0];render();const d=M.sec[tab]&&p[1]&&D.get(tab,p[1]);if(d)edit(tab,d);else if(p[1]==='new'&&M.sec[tab])edit(tab)}};
   render();calLater();setInterval(calLater,1800000);
   const op=new URLSearchParams(location.search).get('open');if(op)setTimeout(()=>TMSShell.onOpen(op),200);

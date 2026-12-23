@@ -20,7 +20,7 @@ function watchErrors(page, errors) {
 
 test('zostaveny balik ma rovnake web subory ako hlavny priecinok', () => {
   const files = fs.readdirSync(root).filter(f => /\.html$|^tms-.*\.(js|css)$/.test(f));
-  expect(files.length).toBe(20);
+  expect(files.length).toBe(26);
   for (const f of files) expect(fs.readFileSync(path.join(appDir, f)).equals(fs.readFileSync(path.join(root, f))), f).toBe(true);
 });
 
@@ -36,7 +36,7 @@ for (const packaged of [false, true]) {
       fs.mkdirSync(profile);
       // autostartSet: zabaleny exe nesmie prepisat autostart; priecinky: zalohy nesmu ist do skutocnych Dokumentov
       fs.writeFileSync(path.join(profile, 'tms.json'), JSON.stringify({ autostartSet: true, lastPlanDate: today() }));
-      fs.writeFileSync(path.join(profile, 'backup.json'), JSON.stringify({ dir: path.join(tmp, 'zalohy'), photoDir: path.join(tmp, 'fotky') }));
+      fs.writeFileSync(path.join(profile, 'backup.json'), JSON.stringify({ dir: path.join(tmp, 'zalohy'), photoDir: path.join(tmp, 'fotky'), tmsDir: path.join(tmp, 'tms-zalohy') }));
       const env = { ...process.env, APPDATA: path.join(tmp, 'appdata') }; // odkaz v ponuke Start
       delete env.ELECTRON_RUN_AS_NODE;
       app = await _electron.launch({
@@ -73,6 +73,15 @@ for (const packaged of [false, true]) {
       await expect(page.locator('#ring .mc')).toHaveCount(6);
       await expect(page.locator('#dots button')).toHaveCount(6);
       expect(errors).toEqual([]);
+    });
+
+    test('zaloha, PDF a pripomienky idu cez Windows', async () => {
+      const r = await page.evaluate(() => klimaTMS.saveBackup({ name: 'tms-denna-2026-01-02.json', json: '{"app":"tms"}' }));
+      expect(r.ok).toBe(true); expect(r.file.startsWith(tmp)).toBe(true); expect(fs.readFileSync(r.file, 'utf8')).toBe('{"app":"tms"}');
+      expect((await page.evaluate(() => klimaTMS.saveBackup({ name: '../zle.exe', json: 'x' }))).ok).toBe(false);
+      const pdf = path.join(tmp, 'skuska.pdf'); await app.evaluate(({ dialog, shell }, f) => { shell.openPath = async () => ''; /* neotvarat PDF na obrazovke */ dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, pdf);
+      expect((await page.evaluate(() => klimaTMS.savePdf({ name: 'skuska.pdf', html: '<h1>Výkaz</h1>' }))).ok).toBe(true); expect(fs.readFileSync(pdf).subarray(0, 5).toString()).toBe('%PDF-');
+      expect(await page.evaluate(() => klimaTMS.setReminders([{ id: 'x', at: Date.now() + 864e5, title: 'a', body: 'b' }]))).toBe(1);
     });
 
     MODULES.forEach((name, i) => {
@@ -125,7 +134,7 @@ test.describe('hub v prehliadaci', () => {
     await page.click('#bdnes'); await page.click('#dnes [data-do=plan]');
     await page.fill('#mt', [1, 2, 3, 4, 5, 6].map(n => `${n}: uloha ${n}`).join('\n'));
     await page.click('#msave');
-    const items = await page.evaluate(d => JSON.parse(localStorage.getItem('tms.plan.' + d)).items, today());
+    const items = await page.evaluate(d => TMS.plan.get(d).items, today());
     expect(items.map(t => [t.module, t.title])).toEqual([1, 2, 3, 4, 5, 6].map(n => [n, `uloha ${n}`]));
     expect(errors).toEqual([]);
     await context.close();

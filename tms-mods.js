@@ -16,7 +16,7 @@ const stateF={k:'state',l:'Všetky stavy',opts:all=>all.length?[['open','Otvoren
 /* rýchle zadanie */
 const taskQuick=(H,extra)=>H.quick('task','<input type="text" name="title" class="grow" placeholder="Nová úloha… (Enter)" aria-label="Nová úloha">'+(extra||'')+'<input type="date" name="due" aria-label="Termín">','Pridať');
 const quickTask=(v,H,D)=>{const t=String(v.title||'').trim();if(!t)return false;D.put('tasks',Object.assign({title:t,due:v.due||'',progress:0,note:''},v.project?{project:v.project}:{}))};
-const tasksSec=(extra,projects)=>({one:'úloha',tab:'Úlohy',board:{def:'list',field:'progress',cols:['Čaká','Rozpracované','Hotové'],get:d=>(d.progress||0)>=100?'Hotové':(d.progress||0)>0?'Rozpracované':'Čaká',onMove:(o,c)=>{o.progress=c==='Hotové'?100:c==='Rozpracované'?50:0}},sort:(d,H)=>((d.progress||0)>=100?'z':'a')+(d.due||'9'),
+const tasksSec=(extra,projects)=>({one:'úlohu',tab:'Úlohy',board:{def:'list',field:'progress',cols:['Čaká','Rozpracované','Hotové'],get:d=>(d.progress||0)>=100?'Hotové':(d.progress||0)>0?'Rozpracované':'Čaká',onMove:(o,c)=>{o.progress=c==='Hotové'?100:c==='Rozpracované'?50:0}},sort:(d,H)=>((d.progress||0)>=100?'z':'a')+(d.due||'9'),
   hint:'Úlohu pridáš aj rýchlo: napíš ju hore a stlač Enter.',
   filters:projects?[stateF,refF('project','Všetky projekty','projects')]:[stateF],
   top:H=>'<div class="qbar">'+taskQuick(H,projects?projects(H):'')+'</div>',
@@ -106,7 +106,7 @@ window.TMS_MODS={
   lists:{tab:'Zoznamy',one:'zoznam',sort:d=>d.name,lines:'items',filters:[selF('kind','Všetky druhy')],hint:'Nákup, balenie na dovolenku, veci na vyskúšanie.',
    fields:[T('Názov (nákup, balíček na dovolenku…)','name','text',{req:1}),T('Druh','kind','sel',{o:['Nákup','Balíček','Chcem vyskúšať','Iné']}),T('Položky','items','lines')],
    row:(d,H)=>{const it=d.items||[],dn=it.filter(x=>x.done).length;return{t:d.name,s:d.kind+' · '+dn+'/'+it.length,p:it.length?dn/it.length*100:0,html:'<div>'+it.map((x,i)=>'<div class="chkl '+(x.done?'done':'')+'" data-chk="'+i+'"><div class="cb"></div><span>'+H.esc(x.t)+'</span></div>').join('')+'</div><div style="margin-top:8px">'+H.quick('litem','<input type="text" name="t" class="grow" placeholder="Pridať položku… (Enter)" aria-label="Nová položka">','+','<input type="hidden" name="id" value="'+H.esc(d.id)+'">')+'</div>'}}},
-  notes:{tab:'Poznámky',one:'poznámka',sort:d=>(d.pinned?'9':'0')+(d.date||'0'),rev:1,hint:'Poznámky môžeš pripnúť a označiť štítkami.',
+  notes:{tab:'Poznámky',one:'poznámku',sort:d=>(d.pinned?'9':'0')+(d.date||'0'),rev:1,hint:'Poznámky môžeš pripnúť a označiť štítkami.',
    fields:[T('Názov','title','text',{req:1}),T('Dátum','date','date',{def:H.today}),T('Štítky (oddelené čiarkou)','tags','text'),T('Pripnúť navrch','pinned','bool'),T('Text','note','long'),T('Súbory','files','files')],
    row:(d,H)=>({t:(d.pinned?'📌 ':'')+d.title,s:(d.note||'').slice(0,120),files:d.files})}
  },
@@ -261,7 +261,7 @@ window.TMS_MODS={
   contacts:{tab:'Kontakty a klienti',one:'kontakt',sort:d=>d.name,
    fields:[T('Meno','name','text',{req:1}),T('Firma','company','text'),T('Funkcia','role','text'),T('Telefón','phone','text'),T('E-mail','email','email'),T('Poznámky a história komunikácie','note','long')],
    row:d=>({t:d.name+(d.company?' · '+d.company:''),s:[d.role,d.phone,d.email].filter(Boolean).join(' · ')})},
-  meetings:{tab:'Schôdzky a porady',one:'schôdzka',sort:d=>(d.date||'0')+(d.time||''),rev:1,
+  meetings:{tab:'Schôdzky a porady',one:'schôdzku',sort:d=>(d.date||'0')+(d.time||''),rev:1,
    fields:[T('Názov','title','text',{req:1}),T('Dátum','date','date',{def:H.today,req:1}),T('Čas','time','time'),T('S kým','with','text'),T('Zápis zo schôdzky','note','long'),T('Prílohy','files','files')],
    row:(d,H)=>({t:d.title,s:[H.fdate(d.date)+(d.time?' '+d.time:''),d.with,(d.note||'').slice(0,80)].filter(Boolean).join(' · '),files:d.files,act:H.list('tasks').some(t=>t.title===taskName(d))?'✓ v úlohách':'→ úloha'}),
    onAct:(d,H,D)=>{if(!H.list('tasks').some(t=>t.title===taskName(d)))D.put('tasks',{title:taskName(d),progress:0,due:'',note:(d.note||'').slice(0,500)})}},

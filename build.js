@@ -15,7 +15,7 @@ const makensis = 'C:\\Program Files (x86)\\NSIS\\makensis.exe';
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(appDir, { recursive: true });
 
-  for (const f of fs.readdirSync(root)) if (/\.html$|^tms-.*\.(js|css)$/.test(f)) fs.copyFileSync(path.join(root, f), path.join(appDir, f));
+  for (const f of fs.readdirSync(root)) if (/\.html$|^tms-.*\.(js|css)$|^ikona-192\.png$|^tms\.webmanifest$/.test(f)) fs.copyFileSync(path.join(root, f), path.join(appDir, f));
   for (const f of ['main.js', 'preload.js', 'package.json', 'icon.png', 'leaflet'])
     fs.cpSync(path.join(root, 'electron', f), path.join(appDir, f), { recursive: true });
   execSync('npm install --omit=dev --no-audit --no-fund', { cwd: appDir, stdio: 'inherit' });
