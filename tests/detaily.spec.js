@@ -63,3 +63,24 @@ test('klavesnica: okno drzi fokus a po zatvoreni ho vrati na tlacidlo, ktore ho 
     await expect.poll(() => p.evaluate(() => document.activeElement.id), f + ' po zatvoreni').toBe(btn); await context.close();
   }
 });
+
+test('telefon: nazov zalozky sa neskracuje a sipky obdobia v Zhrnuti su v jednom riadku', async ({ browser }) => {
+  for (const f of ['sukromny.html', 'stavba.html', 'rozpocet.html', 'elsys.html']) {
+    const { page: p, context } = await open(browser, f, PHONE), zle = [];
+    for (const t of await p.evaluate(() => [...document.querySelectorAll('#tabs button[data-t]')].map(x => x.dataset.t))) {
+      await p.evaluate(k => document.querySelector('#tabs button[data-t="' + k + '"]').click(), t);
+      await p.waitForFunction(k => { const s = document.querySelector('#tabs button[data-t="' + k + '"] span'); return s && document.querySelector('#ttl').textContent === s.textContent; }, t);
+      const r = await p.evaluate(() => { const h = document.querySelector('#ttl'); return h.scrollWidth > h.clientWidth + 1 ? h.textContent : ''; }); if (r) zle.push(r);
+    }
+    expect(zle, f).toEqual([]); await context.close();
+  }
+  const { page: p, context } = await open(browser, 'prehlad.html', PHONE);
+  const y = await p.evaluate(() => ['‹', '›'].map(z => Math.round([...document.querySelectorAll('#view button')].find(b => b.textContent.trim() === z).getBoundingClientRect().top)));
+  expect(y[0]).toBe(y[1]); await context.close();
+});
+
+test('rychle pridanie sa da otvorit znova hned po zatvoreni', async ({ browser }) => {
+  const { page: p, context } = await open(browser, 'rozpocet.html');
+  await p.evaluate(async () => { await TMSRychlo.open('poznamka'); document.querySelector('#rychlo').close(); await TMSRychlo.open('udalost'); });
+  await p.waitForTimeout(200); await expect(p.locator('#rychlo')).toHaveCount(1); await expect(p.locator('#rychlo [data-kind=udalost]')).toHaveAttribute('aria-pressed', 'true'); await context.close();
+});

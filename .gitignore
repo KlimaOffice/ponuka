@@ -3,3 +3,10 @@ dist
 _zaloha
 test-results
 
+android-app/keystore
+*.jks
+*.keystore
+kluc.properties
+.env
+.env.*
+TMS-zaloha*

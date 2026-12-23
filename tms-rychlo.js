@@ -29,11 +29,13 @@
   const pole = (l, inner) => '<label>' + l + inner + '</label>';
   const vyber = (name, opts, sel) => '<select name="' + name + '">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === sel ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
 
+  /* zavreté okno sa z dokumentu odstráni až po udalosti close; dovtedy nesmie brániť ďalšiemu otvoreniu */
+  const otvorene = () => { const w = d.getElementById('rychlo'); if (w && !w.open) w.remove(); return !!w && w.open; };
   async function open(druh) {
-    if (d.getElementById('rychlo')) return;
+    if (otvorene()) return;
     if (g.TMSAuth && g.TMSAuth.cfg && g.TMSAuth.cfg() && !g.TMSAuth.ok()) return;
     try { await treba(); } catch (e) { return oznam('Rýchle pridanie sa nepodarilo načítať. Skontroluj pripojenie.'); }
-    if (d.getElementById('rychlo')) return;
+    if (otvorene()) return;
     const V = g.TMSPrehlad, U = V.u, can = V.can, D = ns => g.TMSDocs.create({ ns });
     const cloud = () => { try { return JSON.parse(LS.getItem('klimaoffice-cloud')); } catch (e) { return null; } };
     const kam = Object.keys(KAM).filter(k => can(k) && (k !== 'klima' || !cloud() || cloud().role === 'majitel'));

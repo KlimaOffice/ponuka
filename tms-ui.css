@@ -258,7 +258,8 @@ html[data-nav=min] .usr{flex-direction:column;padding:6px 0}html[data-nav=min] .
 /* dotyk: hustota „kompaktná“ nezmenší menu, nápoveda ku klávesom sa nezobrazuje */
 @media (max-width:860px){html[data-density=compact] #view.calv{padding:0}html[data-density=compact] .dt:not(.hgrid,#wkt) td{padding:7px 8px}html[data-density=compact] .hgrid td{padding:4px 1px}html[data-density=compact] .hgrid td:first-child{padding-left:8px}html[data-density=compact] #wkt td{padding:4px 0}html[data-density=compact] #wkt td:first-child{padding-left:8px}#wkt .num{text-align:center}html[data-density=compact] #side .sbtn,html[data-density=compact] #tabs button{min-height:44px}html[data-density=compact] #view:not(.calv){padding:12px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(12px,env(safe-area-inset-left,0px))}}
 /* úzke telefóny: „+“ namiesto „+ Pridať“, aby bolo vidieť názov záložky; v návykoch sa zmestí aj dnešok (séria je v zozname pod tabuľkou) */
-@media (max-width:380px){#top #tadd{width:44px;padding:0;font-size:0;gap:0}#top #tadd::before{content:"+";font-size:22px;line-height:1}.hgrid :is(th,td):last-child{display:none}.hgrid td:first-child,.hgrid th:first-child{min-width:66px;max-width:66px}}
+@media (max-width:480px){#top{gap:4px}#top #tadd{width:44px;padding:0;font-size:0;gap:0}#top #tadd::before{content:"+";font-size:22px;line-height:1}}
+@media (max-width:380px){.hgrid :is(th,td):last-child{display:none}.hgrid td:first-child,.hgrid th:first-child{min-width:66px;max-width:66px}}
 @media (pointer:coarse){#gs .gf{display:none}#gs .r{min-height:44px}}
 
 /* okno synchronizácie */
