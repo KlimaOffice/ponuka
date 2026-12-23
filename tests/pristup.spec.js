@@ -17,6 +17,7 @@ async function ctx(state, opts = {}) {
   const calls = [];
   const context = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 800 }, locale: 'sk-SK' });
   await context.addInitScript(([cfg, cache]) => {
+    sessionStorage.setItem('tms.dismiss', new Date().toLocaleDateString('sv-SE'));   /* plati pre kartu, preto v kazdej: inak sa v hube otvori ranny plan */
     if (localStorage.getItem('test.init')) return;
     localStorage.setItem('test.init', '1');
     localStorage.setItem('tms.auth.cfg', JSON.stringify(cfg));
@@ -24,7 +25,6 @@ async function ctx(state, opts = {}) {
     localStorage.setItem('tms.auth.owner', 'user-a');
     if (cache) localStorage.setItem('tms.auth.access.user-a', JSON.stringify(cache));
     localStorage.setItem('tms.fx', 'off'); localStorage.setItem('tms.lastBackup', String(Date.now()));
-    sessionStorage.setItem('tms.dismiss', new Date().toLocaleDateString('sv-SE'));
   }, [CFG, opts.cache || null]);
   await context.route(/^https?:/, async route => {
     const req = route.request(), u = new URL(req.url());

@@ -16,12 +16,12 @@ async function ctx(st, { tms = true, ko = false, viewport = { width: 1400, heigh
   const calls = [], errors = [];
   const context = await browser.newContext({ viewport, locale: 'sk-SK' });
   await context.addInitScript(([TMS, KO, tms, ko, meta]) => {
+    sessionStorage.setItem('tms.dismiss', new Date().toLocaleDateString('sv-SE'));   /* plati pre kartu, preto v kazdej: inak sa v hube otvori ranny plan */
     if (localStorage.getItem('test.init')) return; localStorage.setItem('test.init', '1');
     localStorage.setItem('tms.auth.cfg', JSON.stringify({ url: TMS, key: 'sb_publishable_' + 'y'.repeat(30) }));
     if (tms) { localStorage.setItem('tms.auth.sess', JSON.stringify(Object.assign({ access: 'acc-0', refresh: 'ref-0', exp: Date.now() + 36e5, email: 'test@example.com', uid: 'u1', remember: true }, meta))); localStorage.setItem('tms.auth.owner', 'u1'); }
     if (ko) localStorage.setItem('klimaoffice-cloud', JSON.stringify({ url: KO, key: 'sb_publishable_' + 'x'.repeat(30), email: 'ko@example.com', role: 'majitel', ses: { access: 'ko-0', refresh: 'ko-r', exp: Date.now() + 36e5 } }));
     localStorage.setItem('tms.fx', 'off'); localStorage.setItem('klima.anim', 'off'); localStorage.setItem('tms.lastBackup', String(Date.now()));
-    sessionStorage.setItem('tms.dismiss', new Date().toLocaleDateString('sv-SE'));
   }, [TMS, KO, tms, ko, st.meta]);
   await context.route(/^https?:/, r => {
     const q = r.request(), u = new URL(q.url()), p = u.pathname, body = q.postData() ? JSON.parse(q.postData()) : null, tok = (q.headers().authorization || '').replace('Bearer ', '');

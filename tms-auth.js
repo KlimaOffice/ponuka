@@ -37,7 +37,7 @@
   A.uid = () => (A.session() || {}).uid || '';
   A.meno = () => (A.session() || {}).meno || '';
   A.priezvisko = () => (A.session() || {}).priezvisko || '';
-  const store = (s, remember) => { LS.removeItem(KS); SS.removeItem(KS); (remember ? LS : SS).setItem(KS, JSON.stringify(s)); };
+  const store = (s, remember) => { (remember ? LS : SS).setItem(KS, JSON.stringify(s)); (remember ? SS : LS).removeItem(KS); };   /* najprv zapísať: iná karta by medzi zmazaním a zápisom videla odhlásenie */
   const names = (u, old) => { const m = (u && u.user_metadata) || old || {}; return { meno: String(m.meno || '').trim(), priezvisko: String(m.priezvisko || '').trim() }; };
   const mk = (j, remember, old) => Object.assign(names(j.user, old), { access: j.access_token, refresh: j.refresh_token || (old && old.refresh) || '', exp: Date.now() + (j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || (old && old.email) || '', uid: (j.user && j.user.id) || (old && old.uid) || '', remember: remember !== undefined ? !!remember : !!(old && old.remember) });
 

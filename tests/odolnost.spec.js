@@ -93,3 +93,12 @@ test('mapa: ked sa kniznica bez internetu nenacita, po navrate siete ju dalsie o
   await mapa(); await expect(a.page.locator('#map')).toContainText('nepodarilo');
   ide = true; await mapa(); await expect.poll(() => a.page.evaluate(() => window.__mapa)).toBe(1); expect(pokusy).toBe(2); await a.close();
 });
+
+test('dve karty: obnovenie prihlasenia v jednej neodhlasi druhu', async () => {
+  const S = server(), a = await device(browser, S, 'a'); await a.open('elsys.html');
+  const druha = await a.context.newPage(); await druha.goto(a.page.url().replace('elsys', 'rozpocet'));
+  await druha.evaluate(() => { window.__prazdne = 0; window.__udalosti = 0; addEventListener('storage', e => { if (e.key !== 'tms.auth.sess') return; window.__udalosti++; if (e.newValue === null) window.__prazdne++; }); });
+  await a.page.evaluate(async () => { const s = JSON.parse(localStorage.getItem('tms.auth.sess')); s.exp = Date.now() - 1000; localStorage.setItem('tms.auth.sess', JSON.stringify(s)); await TMSAuth.token(); });
+  await expect.poll(() => druha.evaluate(() => window.__udalosti)).toBeGreaterThan(1);
+  expect(await druha.evaluate(() => window.__prazdne)).toBe(0); expect(druha.url()).toContain('rozpocet.html'); await a.close();
+});
