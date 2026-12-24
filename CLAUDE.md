@@ -33,3 +33,8 @@ Web súbory (HTML, tms-*) sa upravujú LEN v hlavnom priečinku. V electron/ je 
 - app.html je presná kópia klima-office.html, index.html je šablóna SHARE_SITE. Oboje stráži test.
 - Android: android-app/ (Capacitor), `node build-android.js debug|release`, výstup E:\TMS\dist. Kľúč je v E:\TMS\android-app\keystore, do repozitára nepatrí.
 - Web sa zostavuje z vetvy redizajn, kód je v main. Novú verziu pushni do oboch.
+
+## Verzia 7.1 (3D v Klima Office)
+- tms-3d.js: modely klimatizácií, ukážka v ponuke, obrázok do tlače, scéna na Prehľade. Jedno WebGL plátno pre celú appku; pri vypnutých efektoch, obmedzenom pohybe alebo bez WebGL sa 3D zjednoduší alebo skryje.
+- tms-three.js je zbalená knižnica Three.js r188 (needitovať, načíta sa až pri použití). Nová verzia: esbuild `--bundle --minify --format=iife --global-name=THREE --target=es2020` zo súboru, ktorý exportuje three, OrbitControls, RoundedBoxGeometry, RoomEnvironment a toCreasedNormals.
+- Typ modelu je nepovinné pole `m3` pri položke alebo variante ponuky: chýba = podľa názvu, `ziadny` = bez modelu. Pred buildOfferHtml() zavolaj m3Prep(), inak v ponuke nebudú obrázky.

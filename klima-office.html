@@ -15,6 +15,7 @@
 <script src="tms-auth.js" data-soft></script>
 <script src="tms-ucet.js"></script>
 <script src="tms-sync.js"></script>
+<script src="tms-3d.js"></script>
 <script src="tms-klima.js"></script>
 <script defer src="tms-rychlo.js"></script>
 <script>try{var t=localStorage.getItem('klima.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var z=+localStorage.getItem('klima.zoom');if(z>=0.8&&z<=1.5)document.documentElement.style.zoom=z;var h=document.documentElement,a=localStorage.getItem('klima.accent'),n=localStorage.getItem('klima.anim'),d=localStorage.getItem('klima.dens'),fx=localStorage.getItem('klima.fx');if(fx==='off')h.dataset.fx='off';if(a&&a!=='blue')h.dataset.accent=a;if(n==='off')h.dataset.anim='off';if(d==='compact')h.dataset.dens='compact';}catch(e){}</script>
@@ -1128,6 +1129,37 @@ html[data-fx=off] .btn.primary{box-shadow:0 10px 24px -10px rgba(37,99,235,.7),i
   .db-quick .btn{font-size:11.5px;padding:10px 2px;gap:3px}
 }
 
+/* ===== 3D 7.1: hĺbka kariet, 3D dlaždice, scéna na Prehľade a ukážka modelu v ponuke (farby sú z tokenov) ===== */
+html:not([data-fx=off]){--shadow:0 1px 0 rgba(255,255,255,.7) inset,0 1px 2px rgba(16,24,40,.05),0 8px 14px -8px rgba(16,24,40,.1),0 24px 44px -20px rgba(16,24,40,.24);--shadow-hi:0 1px 0 rgba(255,255,255,.7) inset,0 3px 6px rgba(16,24,40,.06),0 14px 22px -10px rgba(16,24,40,.14),0 38px 60px -24px rgba(16,24,40,.34)}
+html:not([data-fx=off]) .btn:not(.primary):not(.ghost):not(.db-quick .btn,.sidebar .btn){box-shadow:0 2px 0 color-mix(in srgb,var(--line) 82%,var(--ink)),0 8px 14px -8px rgba(16,24,40,.22),inset 0 1px 0 rgba(255,255,255,.12)}
+html:not([data-fx=off]) .btn:not(.primary):not(.ghost):not(.db-quick .btn,.sidebar .btn):active{transform:translateY(2px);box-shadow:0 0 0 color-mix(in srgb,var(--line) 82%,var(--ink))}
+.k3d{position:absolute;right:14px;top:14px;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--g-brand);transform:perspective(240px) rotateX(16deg) rotateY(-20deg);transition:transform .45s var(--spring);pointer-events:none;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -3px 5px rgba(6,20,60,.28),-1px 1px 0 var(--brand-2),-2px 2px 0 var(--brand-2),-3px 3px 0 var(--brand-2),-9px 14px 18px -6px rgba(var(--ac),.6)}
+.k3d svg.i{width:20px;height:20px;filter:drop-shadow(0 2px 2px rgba(6,20,60,.35))}
+.stat:hover .k3d,.stat.tilting .k3d{transform:perspective(240px) rotateX(0) rotateY(0) translateZ(18px)}
+.db-k .stat small{padding-right:50px}
+.db-ico{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 12px -6px rgba(16,24,40,.3)}
+html[data-fx=off] .k3d{transform:none;box-shadow:none}html[data-fx=off] .db-ico{box-shadow:none}html[data-anim=off] .k3d{transition:none}
+@media (prefers-reduced-motion:reduce){.k3d{transition:none}}
+.c3d{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.db-hero.d3{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,440px);grid-template-areas:"t s" "q s";align-items:center;column-gap:18px}
+.db-hero.d3>:first-child{grid-area:t;align-self:end}.db-hero.d3 .db-side{grid-area:q;align-items:flex-start;align-self:start}.db-hero.d3::after{display:none}
+#db-3d{grid-area:s;position:relative;height:280px;margin:-16px -14px -16px 0;opacity:0;transition:opacity .7s var(--ease)}#db-3d[data-stav=ok]{opacity:1}
+.c3l{position:absolute;left:0;top:0;pointer-events:none}
+.c3l>span{display:block;transform:translate(-50%,-50%);white-space:nowrap;padding:6px 11px;border-radius:12px;font-size:12px;color:#fff;background:rgba(8,24,56,.52);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 20px -8px rgba(4,14,40,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+.c3l b{font-size:14px;margin-right:2px}
+.m3-card{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:center}.m3-card[hidden],.m3s[hidden]{display:none}
+.m3-stage{position:relative;height:250px;border-radius:16px;overflow:hidden;background:radial-gradient(75% 90% at 50% 25%,var(--surface),var(--band));border:1px solid var(--line);box-shadow:inset 0 -18px 30px -22px rgba(16,24,40,.35)}
+.m3-card:not([data-stav=ok]) .m3-stage::after{content:"Načítavam 3D model…";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.m3-stage .c3d{cursor:grab}.m3-stage .c3d:active{cursor:grabbing}.m3-stage .c3d:focus-visible{outline:2px solid var(--brand);outline-offset:-4px;border-radius:16px}
+.m3-side{display:flex;flex-direction:column;gap:8px;min-width:0}.m3-side small{color:var(--brand-ink);font-weight:650}.m3-side>b{font-size:16px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.m3-chips{display:flex;flex-wrap:wrap;gap:8px}.m3-chips:empty{display:none}.m3-chips .btn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m3-chips .btn.on{border-color:var(--brand);color:var(--brand-ink);background:var(--brand-soft)}
+.m3-ovl{display:flex;flex-wrap:wrap;gap:8px}.m3-ovl .btn{min-width:40px;justify-content:center}.m3-hint{color:var(--muted);font-size:12px}
+.m3s{display:block;margin-top:6px;width:auto!important;max-width:100%;font-size:12px!important;padding:5px 8px!important;color:var(--muted)}.namewrap .m3s{margin-top:0;align-self:flex-start}
+@media (max-width:860px){.m3s,.m3-side .btn{min-height:44px}.m3-ovl .btn{min-width:44px}.k3d{width:34px;height:34px;border-radius:11px;right:11px;top:11px}.k3d svg.i{width:17px;height:17px}.db-k .stat small{padding-right:36px}}
+@media (pointer:coarse){.m3s,.m3-side .btn{min-height:44px}}
+@media (max-width:700px){.db-hero.d3{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "s" "q"}.db-hero.d3 .db-side{align-items:stretch}#db-3d{height:200px;margin:-2px -12px}.m3-card{grid-template-columns:minmax(0,1fr);gap:12px}.m3-stage{height:220px}.c3l>span{font-size:11px;padding:5px 9px}}
+
 /*V2-END*/
 </style>
 </head>
@@ -1649,9 +1681,11 @@ function renderView(){
   else if(S.module==='zaloha') v.innerHTML = viewZaloha();
   else if(S.module==='historia') v.innerHTML = viewHistoria();
   else if(S.module==='moje') v.innerHTML = viewMoje();
-  else if(S.module==='prehlad'){ v.innerHTML = viewPrehlad(); setTimeout(wxLoad,50); }
+  else if(S.module==='prehlad'){ const d3=$('#db-3d[data-stav=ok]'); v.innerHTML = viewPrehlad(); d3Mount(d3); setTimeout(wxLoad,50); }
   else v.innerHTML = viewSoon(S.module);
-  if(S._lastMod!==S.module){ S._lastMod=S.module; if(S.module==='zaloha'&&Cloud.on) Cloud.loadUsers(); /* kto sa zaregistroval medzitým */ v.classList.remove('vin'); void v.offsetWidth; v.classList.add('vin'); clearTimeout(renderView._t); renderView._t=setTimeout(()=>v.classList.remove('vin'),400); }
+  const kde=S.module+'|'+(v.querySelector('.mtabs>.on')||{textContent:''}).textContent;
+  if(S._lastMod!==S.module){ S._lastMod=S.module; if(S.module==='zaloha'&&Cloud.on) Cloud.loadUsers(); /* kto sa zaregistroval medzitým */ }
+  if(S._kde!==kde){ S._kde=kde; v.classList.remove('vin'); void v.offsetWidth; v.classList.add('vin'); clearTimeout(renderView._t); renderView._t=setTimeout(()=>v.classList.remove('vin'),400); }
   v.querySelectorAll('.seg>.on').forEach(b=>{ const s=b.parentElement; if(s.scrollWidth>s.clientWidth+1) s.scrollLeft+=b.getBoundingClientRect().left-s.getBoundingClientRect().left-(s.clientWidth-b.offsetWidth)/2; });
   sigInit(); fabSync(); navBadgeSync();
 }
@@ -1711,6 +1745,7 @@ function viewPonuka(){
     <label class="f"><span>Platná do <span style="font-weight:400;">(prázdne = automaticky)</span></span><input type="date" data-bind="q:validUntil" value="${esc(Q.validUntil)}"></label>
   </div></section>
   ${pcCard()}
+  ${m3Card()}
   <section class="card"><div class="card-head"><h3>Položky ponuky</h3>
     <button class="btn small ghost" data-act="toggle-int">${ICON.eye} <span id="int-label">${S.showInt?'Skryť':'Zobraziť'} nákup a zárobok</span></button></div>
     ${packs().some(p=>Object.keys(p.lines).length)?`<div class="packs"><span>Použiť balíček:</span>${packs().map((p,i)=>Object.keys(p.lines).length?`<button class="btn small" data-act="pack" data-i="${i}">${esc(p.name||'Balíček '+(i+1))}</button>`:'').join('')}</div>`:''}
@@ -1755,11 +1790,12 @@ function itemRow(it){
   const c=calc(it);
   const ph=v=>v?String(v).replace('.',','):'0,00';
   const nameCell = it.custom
-    ? `<div class="namewrap"><div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0">${it.opts.length?`<select class="pick" data-f="cpick" aria-label="Položka zo skladu"><option value="">Vlastná položka – napísať názov…</option>${pickOptions(it)}</select>`:''}${it.stockId?'':`<input type="text" class="txt" data-f="name" value="${esc(it.name)}" placeholder="Názov položky">`}${it.stockId?`<span class="stk ${stkCls(it)}">${esc(stkText(it))}</span>`:''}</div><button class="x" data-act="del-custom" title="Odstrániť">${ICON.x}</button></div>`
+    ? `<div class="namewrap"><div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0">${it.opts.length?`<select class="pick" data-f="cpick" aria-label="Položka zo skladu"><option value="">Vlastná položka – napísať názov…</option>${pickOptions(it)}</select>`:''}${it.stockId?'':`<input type="text" class="txt" data-f="name" value="${esc(it.name)}" placeholder="Názov položky">`}${it.stockId?`<span class="stk ${stkCls(it)}">${esc(stkText(it))}</span>`:''}${m3Sel('f',it.name,m3Zar(it.stockId),(Q.custom.find(x=>x.id===it.id)||{}).m3)}</div><button class="x" data-act="del-custom" title="Odstrániť">${ICON.x}</button></div>`
     : (it.opts.length
         ? `<select class="pick" data-f="pick" aria-label="Položka zo skladu"><option value="">${esc(it.tplName)} – vybrať zo skladu…</option>${pickOptions(it)}</select>`
         : esc(it.name))
-      + (it.stockId!==null?`<span class="stk ${stkCls(it)}">${esc(stkText(it))}</span>`:'');
+      + (it.stockId!==null?`<span class="stk ${stkCls(it)}">${esc(stkText(it))}</span>`:'')
+      + (it.varSlot||M3.typ(it.name,m3Zar(it.stockId))?m3Sel('f',it.name,it.varSlot||m3Zar(it.stockId),(Q.lines[it.id]||{}).m3):'');
   const unitCell = it.custom&&!it.stockId ? `<input type="text" class="txt unit-in" data-f="unit" value="${esc(it.unit)}">` : esc(it.unit);
   return `<tr class="item ${it.qty?'':'zero'}" data-id="${esc(it.id)}">
     <td class="name">${nameCell}</td><td class="unit">${unitCell}</td>
@@ -1796,6 +1832,7 @@ function updateSummary(){
     const vt=tr.querySelector('.vtot b'); if(vt) vt.textContent=eur(t.total+(v.sell||0)); tr.querySelector('.total').textContent=eur(v.sell||0);
     const pr=tr.querySelector('.profit'), pf=(v.sell||0)-(v.buy||0); pr.textContent=eur(pf); pr.classList.toggle('neg',pf<0);
   }
+  m3Sync();
   const sv=$('#sum-vars'); if(!sv) return;
   sv.hidden=!varMany();
   sv.innerHTML=varMany()?'<h4>Varianty</h4>'+Q.variants.map((v,i)=>{ const tot=t.total+(v.sell||0), pf=t.profit+(v.sell||0)-(v.buy||0);
@@ -1813,6 +1850,60 @@ function lineInput(el){
     if(v===undefined){ if(f==='qty') o.qty=0; else delete o[f]; } else o[f]=v;
   }
   refreshRow(id); updateSummary(); saveDraft();
+}
+
+/* ---- 3D modely klimatizácií ----
+   m3 pri položke alebo variante je nepovinné: chýba = typ podľa názvu, 'ziadny' = bez modelu, inak kľúč z TMS3D.TYPY */
+const M3=window.TMS3D||{TYPY:{},typ:()=>''}, m3={key:'',img:{}};
+const m3Zar = id => !!id&&(S.sklad.items.find(x=>x.id===id)||{}).cat==='Zariadenie';
+const m3Auto = t => '3D model podľa názvu'+(t?': '+M3.TYPY[t].toLowerCase():'');
+function m3Sel(attr,name,zar,own){
+  const t=M3.typ(name,zar);
+  return `<select class="m3s" data-${attr}="m3" aria-label="3D model" ${t||own||attr==='vf'?'':'hidden'}><option value="">${esc(m3Auto(t))}</option>${Object.entries(M3.TYPY).map(([k,n])=>`<option value="${k}" ${own===k?'selected':''}>3D model: ${esc(n.toLowerCase())}</option>`).join('')}<option value="ziadny" ${own==='ziadny'?'selected':''}>Bez 3D modelu</option></select>`;
+}
+function m3Rows(){
+  const out=[], groups=collect();
+  const add=(key,name,zar,m,on)=>{ const auto=M3.typ(name,zar), own=m==='ziadny'||M3.TYPY[m]?m:''; out.push({key,name,auto,own,t:on&&own!=='ziadny'?own||auto:''}); };
+  const vars=()=>Q.variants.forEach(v=>add(v.id,v.name,true,v.m3,true));
+  if(!groups.some(g=>g.items.some(it=>it.varSlot))) vars();
+  for(const g of groups) for(const it of g.items){
+    if(it.varSlot&&Q.variants.length){ vars(); continue; }
+    add(it.id,it.name,it.varSlot||m3Zar(it.stockId),((it.custom?Q.custom.find(x=>x.id===it.id):Q.lines[it.id])||{}).m3,it.qty>0);
+  }
+  return out;
+}
+const m3Card = () => `<section class="card m3-card" id="m3-box" hidden><div class="m3-stage"></div><div class="m3-side"><small id="m3-typ"></small><b id="m3-name"></b><div class="m3-chips" id="m3-chips"></div>
+    <div class="m3-ovl"><button class="btn small" data-m3="minus" aria-label="Oddialiť">−</button><button class="btn small" data-m3="plus" aria-label="Priblížiť">+</button><button class="btn small" data-m3="reset">Pôvodný pohľad</button></div>
+    <span class="m3-hint">Ťahaním model otočíš. V ponuke pre zákazníka bude jeho obrázok.</span></div></section>`;
+function m3Sync(){
+  const box=$('#m3-box'); if(!box) return; const rows=m3Rows();
+  for(const s of $$('#tbody .m3s')){ const tr=s.closest('tr'), r=rows.find(x=>x.key===(tr.dataset.vid||tr.dataset.id)); if(r){ s.hidden=!(r.auto||r.own||s.dataset.vf); s.options[0].textContent=m3Auto(r.auto); } }
+  const l=rows.filter(x=>x.t);
+  box.hidden=!l.length||box.dataset.stav==='nie';
+  if(box.hidden){ if(box.dataset.typ){ delete box.dataset.typ; M3.odpoj(); } return; }
+  const c=l.find(x=>x.key===m3.key)||l[0]; m3.key=c.key;
+  $('#m3-typ').textContent=M3.TYPY[c.t]; $('#m3-name').textContent=c.name||'Zariadenie';
+  const ch=$('#m3-chips'), h=l.length>1?l.map(x=>`<button class="btn small" data-m3="typ" data-k="${esc(x.key)}">${esc(x.name||'Zariadenie')}</button>`).join(''):'';
+  if(ch._h!==h){ ch.innerHTML=h; ch._h=h; }
+  for(const b of ch.children){ const on=b.dataset.k===c.key; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }
+  if(box.dataset.typ===c.t) return; box.dataset.typ=c.t;
+  if(box._on) m3Show(box);
+  else if(!box._io){ box._io=new IntersectionObserver(e=>{ if(e.some(x=>x.isIntersecting)){ box._io.disconnect(); box._on=true; if(box.dataset.typ) m3Show(box); } },{rootMargin:'200px'}); box._io.observe(box); }
+}
+async function m3Show(box){
+  const ok=await M3.ukazka(box.firstElementChild,box.dataset.typ).catch(()=>false);
+  if(!box.isConnected) return; box.dataset.stav=ok?'ok':'nie'; if(!ok) m3Sync();   // bez WebGL sa karta skryje
+}
+function m3Pick(el){
+  const tr=el.closest('tr'), id=tr.dataset.id, o=tr.dataset.vid?Q.variants.find(x=>x.id===tr.dataset.vid):Q.custom.find(x=>x.id===id)||(Q.lines[id]||(Q.lines[id]={})); if(!o) return;
+  if(el.value) o.m3=el.value; else delete o.m3;
+  m3.key=tr.dataset.vid||id; m3Sync(); saveDraft();
+}
+/* obrázky do ponuky pre zákazníka; volá sa pred buildOfferHtml */
+async function m3Prep(){ for(const x of m3Rows()) if(x.t&&!m3.img[x.t]) m3.img[x.t]=await M3.snimka(x.t).catch(()=>''); }
+function m3Figs(){
+  const l=m3Rows().filter(x=>x.t&&m3.img[x.t]); if(!l.length) return '';
+  return `<div class="m3">${l.map(x=>{ const i=varMany()?Q.variants.findIndex(v=>v.id===x.key):-1; return `<figure><img src="${m3.img[x.t]}" alt=""><figcaption><b>${i<0?'':'Variant '+varKey(i)+(x.name?' · ':'')}${esc(x.name)}</b><span>Ilustračný obrázok: ${esc(M3.TYPY[x.t].toLowerCase())}</span></figcaption></figure>`; }).join('')}</div>`;
 }
 
 /* ---- uloženie a export ---- */
@@ -1870,13 +1961,14 @@ tr.band td{font-weight:650;border:0;padding:8px 10px}tr.band.h1 td{background:#0
 .total{display:flex;justify-content:flex-end;margin-top:14px}.total div{background:#0b1f3a;color:#fff;border-radius:10px;padding:12px 22px;display:flex;gap:30px;align-items:baseline}
 .total b{font-size:22px}.disc{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-top:12px;font-size:13px}.disc div{display:flex;gap:24px;min-width:240px;justify-content:space-between}.disc span{color:#667589}.disc div:last-child b{color:#16a34a}.note{margin-top:22px;color:#334155;white-space:pre-wrap}.foot{margin-top:26px;color:#667589;font-size:12px;white-space:pre-wrap}
 .vh{font-size:15px;margin:26px 0 8px}.vt td{padding:9px 10px}.vt .vk{font-weight:700;width:70px}.vt b{font-size:15px}.vn{color:#667589;font-size:12px;margin:8px 0 0}
+.m3{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}.m3 figure{margin:0;flex:1 1 200px;max-width:calc(33.33% - 8px);background:#eef3f9;border-radius:10px;overflow:hidden;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.m3 img{display:block;width:100%}.m3 figcaption{padding:8px 12px 10px;font-size:12px;overflow-wrap:anywhere}.m3 figcaption span{display:block;color:#667589;font-size:11px;margin-top:2px}.m3 figure:only-child{max-width:none;display:flex;align-items:center;gap:14px}.m3 figure:only-child img{width:230px}.m3 figure:only-child figcaption{font-size:14px}
 .btn{position:fixed;right:22px;top:20px;background:#0284c7;color:#fff;border:0;padding:10px 16px;border-radius:10px;font-weight:600;cursor:pointer}
 @media print{body{background:#fff}.page{box-shadow:none;margin:0;padding:0;max-width:none}.btn{display:none}tr.band td{-webkit-print-color-adjust:exact;print-color-adjust:exact}.total div{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><button class="btn" onclick="window.print()">Tlačiť / uložiť ako PDF</button><div class="page">
 <div class="top"><div><h1>${esc(s.company||'Cenová ponuka')}</h1><div class="sup">${sup}</div></div>
 <div class="meta"><div><span>Cenová ponuka č.</span><b>${esc(Q.number||'–')}</b></div><div><span>Dátum</span><b>${dfmt(Q.date)}</b></div>${valid}</div></div>
 <div class="cust"><small>Zákazník</small><b>${esc(c.name||'–')}</b>${[c.address,c.phone,c.email].filter(Boolean).map(esc).join(' · ')}</div>
-<table><thead><tr><th>Popis položky</th><th class="c">Merná jednotka</th><th class="c">Množstvo</th><th class="r">Cena spolu</th></tr></thead><tbody>${body}</tbody></table>
+${m3Figs()}<table><thead><tr><th>Popis položky</th><th class="c">Merná jednotka</th><th class="c">Množstvo</th><th class="r">Cena spolu</th></tr></thead><tbody>${body}</tbody></table>
 ${t.disc>0?`<div class="disc"><div><span>Medzisúčet</span><b>${eur(t.gross)}</b></div><div><span>${esc(discLabel())}</span><b>− ${eur(t.disc)}</b></div></div>`:''}<div class="total"><div><span>${varMany()?'Spoločné položky spolu':'Spolu'}</span><b>${eur(t.total)}</b></div></div>
 ${varMany()?`<h2 class="vh">Varianty zariadenia</h2><table class="vt"><thead><tr><th>Variant</th><th>Zariadenie</th><th class="r">Cena zariadenia</th><th class="r">Cena spolu</th></tr></thead><tbody>${Q.variants.map((v,i)=>`<tr><td class="vk">${varKey(i)}</td><td>${esc(v.name||'Variant '+varKey(i))}</td><td class="r">${eur(v.sell||0)}</td><td class="r"><b>${eur(t.total+(v.sell||0))}</b></td></tr>`).join('')}</tbody></table>
 <p class="vn">Cena spolu = spoločné položky + zariadenie zvoleného variantu.</p>`:''}
@@ -1894,7 +1986,7 @@ async function dlFile(filename,html,mime){
   }catch(e){ if(!e||e.code!=='declined') toast('Súbor sa nepodarilo uložiť.'); }
 }
 async function exportOffer(){
-  await saveQuote(true);
+  await saveQuote(true); await m3Prep();
   await dlFile(`Cenova-ponuka-${Q.number}.html`,buildOfferHtml());
 }
 /* ---- prehliadač a mobil: to, čo v PC aplikácii robí Electron, robí tu prehliadač a Google skript ---- */
@@ -2028,7 +2120,7 @@ async function mailSend(){
 /* ponuka zákazníkovi (s PDF) */
 async function mailQuote(){
   if(!window.klimaMail) return openMail();
-  await saveQuote(true);
+  await saveQuote(true); await m3Prep();
   openMail({kind:'quote',to:Q.customer.email,subject:'Cenová ponuka č. '+Q.number,vars:{cislo:Q.number},
     filename:`Cenova-ponuka-${Q.number}.pdf`,html:()=>buildOfferHtml(),
     onSent:async to=>{ Q.sentAt=new Date().toISOString(); Q.sentTo=to.join(', '); Q.remindedAt=''; await saveQuote(true); },
@@ -2272,6 +2364,7 @@ function varRows(){
       <td class="name"><div class="namewrap">${varMany()?`<span class="badge wait" style="flex:none">Variant ${varKey(i)}</span>`:''}<div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0">
         ${opts.length?`<select class="pick" data-vf="pick" aria-label="Zariadenie zo skladu"><option value="">Vlastný názov…</option>${opts.map(o=>stockOpt(o,v.stockId)).join('')}</select>`:''}
         ${st?`<span class="stk ${st.stock<1?'warn':'good'}">Skladom: ${fq(st.stock)} ${esc(st.unit)}</span>`:`<input type="text" class="txt" data-vf="name" value="${esc(v.name)}" placeholder="Názov zariadenia">`}
+        ${m3Sel('vf',v.name,true,v.m3)}
         ${varMany()?`<span class="vtot">Cena variantu spolu: <b>${eur(base+(v.sell||0))}</b></span>`:''}</div>
         <button class="x" data-act="var-del" title="${varMany()?'Odstrániť variant':'Odstrániť zariadenie'}">${ICON.x}</button></div></td>
       <td class="unit">kpl</td><td class="num">1</td>
@@ -2287,7 +2380,7 @@ function varAdd(){
   if(Q.variants.length>=VAR_MAX) return;
   if(!Q.variants.length){   // prvý variant vznikne zo zariadenia, ktoré je v ponuke práve vybrané
     const it=findItem('i-klima');
-    if(it&&it.qty>0) Q.variants.push({id:'v-'+uid(),stockId:it.stockId,name:(it.qty>1?fq(it.qty)+'× ':'')+it.name,buy:r3(it.buy*it.qty),sell:r3(it.sell*it.qty)});
+    if(it&&it.qty>0) Q.variants.push({id:'v-'+uid(),stockId:it.stockId,name:(it.qty>1?fq(it.qty)+'× ':'')+it.name,buy:r3(it.buy*it.qty),sell:r3(it.sell*it.qty),...((Q.lines['i-klima']||{}).m3?{m3:Q.lines['i-klima'].m3}:{})});
   }
   const v={id:'v-'+uid(),stockId:null,name:'',buy:0,sell:0};
   Q.variants.push(v); varRedraw();
@@ -2303,6 +2396,7 @@ function varPick(el){
   const v=Q.variants.find(x=>x.id===el.closest('tr').dataset.vid); if(!v) return;
   const st=S.sklad.items.find(x=>x.id===el.value);
   if(st){ v.stockId=st.id; v.name=st.name; v.buy=st.buy||0; v.sell=st.sell||0; } else v.stockId=null;
+  delete v.m3; m3.key=v.id;
   varRedraw();
 }
 /* uložená ponuka s variantmi: do položiek a súčtov sa počíta prijatý variant (kým nie je vybraný, variant A) */
@@ -3461,6 +3555,19 @@ async function wxLoad(){
     const el=document.getElementById('db-wx'); if(el) el.innerHTML=wxHtml();
   }catch(e){} finally{ wxBusy=false; }
 }
+/* 3D dom na Prehľade: ozdoba, preto sa pri vypnutých 3D efektoch vôbec nenačíta; štítky ukazujú skutočné počty */
+let d3Nie=false;
+const d3On = () => !!window.TMS3D&&!d3Nie&&!navigator.webdriver&&document.documentElement.dataset.fx!=='off';
+const d3Tag = (bod,n,t) => `<div class="c3l" data-bod="${bod}"><span><b>${n}</b> ${t}</span></div>`;
+function d3Mount(old){
+  const h=$('#db-3d'); if(!h) return;
+  if(old){ const o=old.querySelectorAll('.c3l'), n=h.querySelectorAll('.c3l'); o.forEach((e,i)=>{ e.innerHTML=n[i].innerHTML; }); h.replaceWith(old); return; }   // prekreslenie stránky scénu nezastaví
+  setTimeout(async()=>{
+    if(!h.isConnected) return;
+    const ok=await TMS3D.scena(h,[...h.querySelectorAll('.c3l')].map(el=>({el,bod:el.dataset.bod.split(',').map(Number)}))).catch(()=>false);
+    if(ok) h.dataset.stav='ok'; else if(h.isConnected){ d3Nie=true; h.closest('.db-hero').classList.remove('d3'); h.remove(); }
+  },60);
+}
 function viewPrehlad(){
   const now=new Date(), h=now.getHours(), t=today(), ym=t.slice(0,7);
   const hi=h<10?'Dobré ráno':h<18?'Dobrý deň':'Dobrý večer', kto=(window.TMSAuth&&TMSAuth.meno())||S.settings.company;
@@ -3473,7 +3580,8 @@ function viewPrehlad(){
   const sv=svcRows().filter(r=>r.days!==null&&r.days<=30), svOver=sv.filter(r=>r.days<0).length;
   const fu=S.quotes.filter(d=>cpNeedsFollow(d)||(cpState(d)==='odoslana'&&cpDaysLeft(d)>=0&&cpDaysLeft(d)<=3)).sort((a,b)=>cpDaysLeft(a)-cpDaysLeft(b));
   const low=S.sklad.items.filter(it=>+it.min>0&&+it.stock<=+it.min).sort((a,b)=>(a.stock/a.min)-(b.stock/b.min));
-  const kpi=(l,v,sub,tone,go)=>`<a class="stat stat-link ${tone||''}" href="#${go}"><small>${l}</small><b>${v}</b><span>${sub}</span></a>`;
+  const k3d={'obrat-zisk':'chart','evidencia-cp':'file',kalendar:'cal',servis:'wrench'};
+  const kpi=(l,v,sub,tone,go)=>`<a class="stat stat-link ${tone||''}" href="#${go}"><i class="k3d" aria-hidden="true">${ICON[k3d[go]]}</i><small>${l}</small><b>${v}</b><span>${sub}</span></a>`;
   const plural=(n,a,b,c)=>n===1?a:n>=2&&n<=4?b:c;
   const ulDue=S.ulohy.filter(u=>!u.done&&u.due&&u.due<=t).length;
   const unpN=S.montaze.filter(moUnpaid).length, lateN=S.montaze.filter(m=>m.status!=='hotova'&&m.plannedDate&&m.plannedDate<t).length;
@@ -3495,10 +3603,11 @@ function viewPrehlad(){
   const bars=months.every(x=>!x.t)?'<div class="db-empty">Graf sa zobrazí, keď ukončíš prvé montáže z uložených ponúk.</div>':`<div class="db-bars">${months.map(x=>`<div class="db-bar ${x.cur?'cur':''}" title="${x.l}: obrat ${eur(x.t)}, zisk ${eur(x.p)}"><em>${x.t?(x.t>=1000?(Math.round(x.t/100)/10).toString().replace('.',',')+' tis. €':Math.round(x.t)+' €'):''}</em><i style="height:${Math.max(2,x.t/mx*100)}%"><u style="height:${x.t?Math.max(0,x.p/x.t*100):0}%"></u></i><span>${x.l}</span></div>`).join('')}</div>
     <div class="db-leg"><span><i class="c1"></i>Obrat</span><span><i class="c2"></i>Zisk</span><span style="margin-left:auto">z ukončených montáží</span></div>`;
   const card=(title,go,body,n)=>`<section class="card db-card"><div class="card-head"><h3>${title}${n?` <span class="db-n">${n}</span>`:''}</h3>${go?`<a class="link" href="#${go}">Všetko →</a>`:''}</div><div class="db-list">${body}</div></section>`;
-  return `<section class="db-hero"><div><small>${DB_DAYS[now.getDay()][0].toUpperCase()+DB_DAYS[now.getDay()].slice(1)} ${now.getDate()}. ${DB_MON_G[now.getMonth()]} ${now.getFullYear()}</small><h1>${hi}${kto?', '+esc(kto):''}</h1>
+  return `<section class="db-hero ${d3On()?'d3':''}"><div><small>${DB_DAYS[now.getDay()][0].toUpperCase()+DB_DAYS[now.getDay()].slice(1)} ${now.getDate()}. ${DB_MON_G[now.getMonth()]} ${now.getFullYear()}</small><h1>${hi}${kto?', '+esc(kto):''}</h1>
       <p>${sum.length?sum.join(' · ')+'.':'Dnes nič nehorí. Pekný deň!'}</p></div>
+    ${d3On()?`<div id="db-3d" aria-hidden="true">${d3Tag('-.9,3.05,-2',week,plural(week,'montáž','montáže','montáží')+' do 7 dní')}${d3Tag('2.75,1.65,-1.1',sv.length,plural(sv.length,'servis','servisy','servisov')+' do 30 dní')}</div>`:''}
     <div class="db-side"><div class="db-wx" id="db-wx">${wxHtml()}</div><div class="db-quick"><a class="btn primary" href="#nova-klimatizacia">${ICON.plus} Nová ponuka</a><a class="btn" href="#kalendar">${ICON.cal} Kalendár</a><a class="btn" href="#mapa">${ICON.pin} Mapa</a></div></div></section>
-  <div class="stats k4 db-k">${(()=>{ const g=+S.settings.goalMonth||0; if(!g) return kpi('Obrat – '+MON_L[now.getMonth()].toLowerCase(),eur(monT),'zisk '+eur(monP),'','obrat-zisk'); const pc=Math.min(100,Math.round(monT/g*100)); return `<a class="stat stat-link" href="#obrat-zisk"><small>Obrat – ${MON_L[now.getMonth()].toLowerCase()}</small><b>${eur(monT)}</b><span>${pc} % z cieľa ${eur(g)}</span><div class="goal"><i style="width:${pc}%"></i></div></a>`; })()}${kpi('Čakajúce ponuky',wait.length,eur(waitSum)+' v hre','','evidencia-cp')}${kpi('Montáže do 7 dní',week,todayN?`dnes ${todayN}`:'dnes žiadna','','kalendar')}${kpi('Servis po termíne',svOver,`${sv.length-svOver} do 30 dní`,svOver?'alert':'','servis')}</div>
+  <div class="stats k4 db-k">${(()=>{ const g=+S.settings.goalMonth||0; if(!g) return kpi('Obrat – '+MON_L[now.getMonth()].toLowerCase(),eur(monT),'zisk '+eur(monP),'','obrat-zisk'); const pc=Math.min(100,Math.round(monT/g*100)); return `<a class="stat stat-link" href="#obrat-zisk"><i class="k3d" aria-hidden="true">${ICON.chart}</i><small>Obrat – ${MON_L[now.getMonth()].toLowerCase()}</small><b>${eur(monT)}</b><span>${pc} % z cieľa ${eur(g)}</span><div class="goal"><i style="width:${pc}%"></i></div></a>`; })()}${kpi('Čakajúce ponuky',wait.length,eur(waitSum)+' v hre','','evidencia-cp')}${kpi('Montáže do 7 dní',week,todayN?`dnes ${todayN}`:'dnes žiadna','','kalendar')}${kpi('Servis po termíne',svOver,`${sv.length-svOver} do 30 dní`,svOver?'alert':'','servis')}</div>
   ${dbOnboard()}
   ${dbBackupNote()}
   <div class="db-grid">
@@ -4577,17 +4686,19 @@ view.addEventListener('change',async e=>{
       if(Q.id===d.id){ Q.acceptedVar=d.acceptedVar; Q.status=d.status; saveDraft(); } renderView(); }
     return;
   }
+  if(el.classList.contains('m3s')){ m3Pick(el); return; }
   if(el.dataset.vf==='pick'){ varPick(el); return; }
   if(el.dataset.f==='cpick'){
     const c=Q.custom.find(x=>x.id===el.closest('tr').dataset.id); if(!c) return;
     const st=S.sklad.items.find(x=>x.id===el.value);
     if(st){ c.stockId=st.id; c.name=st.name; c.unit=st.unit; c.buy=st.buy||0; c.sell=st.sell||0; }
     else c.stockId=null;
+    delete c.m3; m3.key=c.id;
     $('#tbody').innerHTML=rowsHtml(); updateSummary(); saveDraft(); return;
   }
   if(el.dataset.f==='pick'){
     const id=el.closest('tr').dataset.id; const o=Q.lines[id]||(Q.lines[id]={});
-    o.pick=el.value; delete o.sell; delete o.buy;
+    o.pick=el.value; delete o.sell; delete o.buy; delete o.m3; m3.key=id;
     $('#tbody').innerHTML=rowsHtml(); updateSummary(); saveDraft(); return;
   }
   if(el.dataset.sf){ if(el.dataset.sf==='stock') skStockChange(el,null); else skInput(el); return; }
@@ -5456,6 +5567,8 @@ view.addEventListener('click',e=>{
   else if(a==='x-im-cancel'){ S.cim=null; renderView(); }
 });
 
+view.addEventListener('click',e=>{ const b=e.target.closest('[data-m3]'); if(!b) return; const a=b.dataset.m3;
+  if(a==='typ'){ m3.key=b.dataset.k; m3Sync(); } else if(a==='plus') M3.zoom(.85); else if(a==='minus') M3.zoom(1.18); else M3.vychodzi(); });
 view.addEventListener('dragstart',e=>{ const th=e.target.closest&&e.target.closest('#sk-head th[data-k]'); if(th){ S.skDrag=th.dataset.k; try{ e.dataTransfer.setData('text/plain',th.dataset.k); e.dataTransfer.effectAllowed='move'; }catch(x){} } });
 view.addEventListener('dragover',e=>{ if(S.skDrag&&e.target.closest&&e.target.closest('#sk-head th[data-k]')) e.preventDefault(); });
 view.addEventListener('drop',e=>{ const th=e.target.closest&&e.target.closest('#sk-head th[data-k]'); if(!th||!S.skDrag) return; e.preventDefault();
@@ -5749,7 +5862,7 @@ boot();
 })();
 
 
-/* ===== 3D naklápanie kariet podľa myši ===== */
+/* ===== 3D naklápanie kariet podľa myši a prsta ===== */
 (function(){
   if(navigator.webdriver||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   let cur=null,raf=0,ev=null;
@@ -5762,15 +5875,19 @@ boot();
     cur.style.transform=`perspective(900px) rotateX(${((.5-y)*k).toFixed(2)}deg) rotateY(${((x-.5)*k*1.2).toFixed(2)}deg) translateZ(0) scale(1.012)`;
     cur.style.setProperty('--sx',(x*100)+'%'); cur.style.setProperty('--sy',(y*100)+'%');
   }
-  document.addEventListener('pointermove',e=>{
-    if(e.pointerType!=='mouse'||off()){ if(cur){reset(cur);cur=null;} return; }
+  function na(e){
+    if(off()){ if(cur){reset(cur);cur=null;} return; }
     const t=e.target.closest&&e.target.closest('#view .stat,#view .db-card,#view .card,.tile');
     if(t!==cur){
       reset(cur); cur=null;
-      if(t){ const r=t.getBoundingClientRect(); if(r.height<=340&&r.width<=760&&!t.querySelector('input,select,textarea,table')){ cur=t; t.classList.add('tilting'); t.style.transition='transform .12s ease-out,box-shadow .3s'; } }
+      if(t){ const r=t.getBoundingClientRect(); if(r.height<=340&&r.width<=760&&!t.querySelector('input,select,textarea,table,canvas')){ cur=t; t.classList.add('tilting'); t.style.transition='transform .12s ease-out,box-shadow .3s'; } }
     }
     ev=e; if(cur&&!raf) raf=requestAnimationFrame(frame);
-  },{passive:true});
+  }
+  const pust=e=>{ if(e.pointerType!=='mouse'){ reset(cur); cur=null; } };
+  document.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'||cur) na(e); },{passive:true});
+  document.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse') na(e); },{passive:true});
+  document.addEventListener('pointerup',pust); document.addEventListener('pointercancel',pust);   // keď sa stránka začne posúvať, karta sa vráti
   document.addEventListener('pointerleave',()=>{ reset(cur); cur=null; },true);
   document.addEventListener('click',()=>{ reset(cur); cur=null; },true);
 })();

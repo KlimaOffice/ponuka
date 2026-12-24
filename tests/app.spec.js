@@ -20,7 +20,7 @@ function watchErrors(page, errors) {
 
 test('zostaveny balik ma rovnake web subory ako hlavny priecinok', () => {
   const files = fs.readdirSync(root).filter(f => /\.html$|^tms-.*\.(js|css)$/.test(f));
-  expect(files.length).toBe(26);
+  expect(files.length).toBe(28);
   for (const f of files) expect(fs.readFileSync(path.join(appDir, f)).equals(fs.readFileSync(path.join(root, f))), f).toBe(true);
 });
 
@@ -82,6 +82,14 @@ for (const packaged of [false, true]) {
       const pdf = path.join(tmp, 'skuska.pdf'); await app.evaluate(({ dialog, shell }, f) => { shell.openPath = async () => ''; /* neotvarat PDF na obrazovke */ dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, pdf);
       expect((await page.evaluate(() => klimaTMS.savePdf({ name: 'skuska.pdf', html: '<h1>Výkaz</h1>' }))).ok).toBe(true); expect(fs.readFileSync(pdf).subarray(0, 5).toString()).toBe('%PDF-');
       expect(await page.evaluate(() => klimaTMS.setReminders([{ id: 'x', at: Date.now() + 864e5, title: 'a', body: 'b' }]))).toBe(1);
+    });
+
+    test('3D modely v ponuke Klima Office sa nacitaju z disku a idu do PDF', async () => {
+      await page.goto(new URL('klima-office.html#nova-klimatizacia', page.url()).href);
+      await page.waitForFunction(() => typeof S !== 'undefined' && S.loaded);
+      const o = await page.evaluate(async () => { await m3Prep(); return { three: !!window.THREE, img: Object.entries(m3.img).map(([t, x]) => t + ' ' + x.slice(0, 15)), v: /<div class="m3">/.test(buildOfferHtml()) }; });
+      expect(o).toEqual({ three: true, img: ['nastenna data:image/jpeg'], v: true });
+      expect(errors).toEqual([]);
     });
 
     MODULES.forEach((name, i) => {
