@@ -1,14 +1,37 @@
 # TMS – aktuálny stav práce
 
-**Verzia 7.0.0** · štart 23. 12. 2026 14:13:50 · koniec 18:14:19
+**Verzia 7.1.0** · 24. 12. 2026 · podpis, 3D prvky a 3D modely klimatizácií v Klima Office
 
-Záloha pred prácou: `E:\TMS-zaloha7` (3 347 súborov). História starších verzií je v gite (`git log`).
+Záloha pred prácou: `E:\TMS-zaloha8`. História starších verzií je v gite (`git log`).
+
+---
+
+## 0. Čo je nové v 7.1.0
+
+**1. Podpis (web aj appka):** čiara ide presne pod prstom, na výšku aj po otočení na šírku. Príčiny boli dve: plátno sa po otočení len roztiahlo, a jeho veľkosť sa merala ešte počas úvodnej animácie karty, preto bol malý posun aj bez otočenia. Podpis sa pri otočení nestratí a synchronizácia ho počas písania neprekreslí.
+
+**2. 3D prvky (farby sa nezmenili)**
+- Na Prehľade je 3D dom s klimatizáciou a otáčajúcim sa ventilátorom, štítky v ňom ukazujú skutočné počty montáží a servisov.
+- Štatistiky majú 3D dlaždice, karty hlbšie tiene a nakláňajú sa myšou aj prstom, záložky majú plynulý prechod.
+- Vypnúť sa to dá v **Záloha a nastavenia → Vzhľad → 3D efekty a sklo**. Pri obmedzenom pohybe v systéme model stojí, na slabom zariadení sa kreslenie samo zjednoduší, mimo obrazovky sa zastaví.
+
+**3. 3D modely v cenovej ponuke**
+- Vlastné modely: nástenná, bezprievanová, konzolová (parapetná), kazetová, podstropná, vonkajšia, multisplit a mobilná. Z klimapreteba.sk som si pozrel len tvary, nič odtiaľ v appke nie je.
+- Typ sa určí podľa názvu, neznáma klimatizácia dostane nástennú. Zmeníš ho pri položke výberom **3D model**, dá sa aj vypnúť. Držiaky („konzola pod vonkajšiu jednotku“), materiál a práca model nemajú.
+- Model sa otáča ťahaním, približuje tlačidlami, dvoma prstami alebo kolieskom po kliknutí. V stiahnutej ponuke aj v PDF k mailu je jeho obrázok s popisom „Ilustračný obrázok“.
+- Staré ponuky fungujú bez zmeny, pribudlo len nepovinné pole `m3`.
 
 ---
 
 ## 1. Čo máš urobiť ty
 
-Poradie dodrž, spolu to je asi 15 minút.
+**Nová verzia 7.1.0:**
+1. Zatvor TMS (aj ikonu pri hodinách) a spusti `E:\TMS\TMS\dist\TMS-Setup-7.1.0.exe`. Nespúšťal som ho, v počítači máš zatiaľ 7.0.0.
+2. Do tabletu a telefónu nainštaluj `E:\TMS\dist\TMS-android-release.apk` cez starú verziu (časť 2), údaje ostanú.
+3. Na webe stačí stránku obnoviť.
+4. Vyskúšaj podpis na svojom tablete na šírku a pošli si jednu skúšobnú ponuku mailom.
+
+**Nastavenie zo 7.0.0** (časti A, B, D, E), ak si ho ešte neurobil. Poradie dodrž, spolu to je asi 15 minút.
 
 ### A. Supabase, prihlasovací projekt (Calendar, adresa začína `txtqfrjjhwczbofiadhe`)
 1. **SQL Editor → New query**, vlož celý súbor, **Run**. Postupne:
@@ -29,8 +52,8 @@ Všetky skripty sú bezpečné na opakované spustenie a nemažú údaje. Ak prv
 
 Synchronizácia Klima Office nové SQL nepotrebuje.
 
-### C. Windows
-Na tvojom počítači je 7.0.0 nainštalovaná. Pre ďalší počítač použi `E:\TMS\TMS\dist\TMS-Setup-7.0.0.exe`, appka tam musí byť zatvorená aj na ikone pri hodinách.
+### C. Ďalší počítač
+Použije ten istý inštalátor `E:\TMS\TMS\dist\TMS-Setup-7.1.0.exe`.
 
 ### D. Prvé prihlásenie po aktualizácii
 Na každom zariadení sa prihlás tým istým účtom. Pred prvou synchronizáciou sa sama uloží záloha (na počítači `Dokumenty\TMS zálohy`, v Androide `Stiahnuté/TMS`, na webe v okne Synchronizácia). Údaje zo zariadenia a zo servera sa zlúčia, nič sa neprepíše.
@@ -64,11 +87,11 @@ Obe majú rovnaké id (`sk.tms.app`) aj podpis, takže jedna nahradí druhú bez
 
 **Podpisový kľúč:** `E:\TMS\android-app\keystore\tms-release.jks`, heslo je v súbore `kluc.properties` vedľa neho. Nie je v gite. **Skopíruj si celý priečinok na bezpečné miesto**, bez neho sa appka nedá aktualizovať.
 
-**Nové zostavenie:** v priečinku `android-app` raz `npm install`, potom `node build-android.js`. Nástroje (JDK, Android SDK, emulátor, Gradle) sú v `E:\Android`, nič sa neinštalovalo do systému. Ak už APK zostavovať nebudeš, priečinok môžeš zmazať.
+**Nové zostavenie:** v priečinku `android-app` raz `npm ci`, potom `node build-android.js`. Nástroje (JDK, Android SDK, emulátor, Gradle) sú v `E:\Android`, nič sa neinštalovalo do systému. Ak už APK zostavovať nebudeš, priečinok môžeš zmazať.
 
 ---
 
-## 3. Čo je hotové
+## 3. Čo je hotové od verzie 7.0.0
 
 **Fáza 1, prihlasovanie:** `login.html` s polárnou žiarou, registrácia so schválením správcom, obnova hesla e-mailom, Zostať prihlásený, jedno prihlásenie pre hub a všetky moduly, práca bez internetu. Používateľ a Odhlásiť sa sú v menu.
 
@@ -99,18 +122,16 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 
 **Fáza 4, Android:** priečinok `android-app` (Capacitor, `sk.tms.app`), zostavené sú obe APK, podpísaná aj ladiaca. Appka funguje bez internetu, má systémové upozornenia, ukladanie súborov a záloh do Stiahnuté / TMS, tlač do PDF, tlačidlo Späť, ikonu a úvodnú obrazovku.
 
-**Fáza 5:** inštalátor, screenshoty v `screenshots\`, web.
-
 ---
 
 ## 4. Kontrola
 
-- **Automatické testy:** všetkých 242 prešlo na konečnom kóde v jednom behu. Patria k nim dve simulované zariadenia, konflikty, výpadok siete, zabalená appka pre Windows a šírky 320 až 1280 px. Neúspešný test sa raz zopakuje (`retries: 1`), lebo testovací prehliadač pri súboroch z disku občas prečíta starú hodnotu.
-- **Android:** emulátor s Androidom 16, telefón aj tablet na výšku a na šírku. Všetky stránky sa otvorili bez chýb a nič nepresahovalo. Podrobne sa skúšala ladiaca verzia. Podpísaná sa nainštalovala cez ňu a spustila bez pádu.
-- **Prechod z 6.3.0 na 7.0.0:** údaje v tom istom profile zostali rovnaké.
-- **Tajné údaje:** v repozitári nie je service_role, heslo, token ani podpisový kľúč.
-
-**Neoverené (nemám k tomu prístup):** skutočná databáza Supabase a e-maily, skutočný telefón alebo tablet, iPhone. Synchronizácia je skúšaná proti napodobenine servera s vymyslenými údajmi. Po spustení SQL preto skús: zmeň jednu úlohu na počítači a pozri, či sa objaví na telefóne.
+- **Automatické testy:** 262 z 262 prešlo na konečnom kóde vrátane zostavenej Windows appky (spustené v troch častiach).
+- **Podpis:** testy na telefóne 390×844 a tablete 768×1024, na výšku aj po otočení, DPR 2 a 3. V Android emulátore s dotykom cez systém bola odchýlka čiary od prsta 0,15 px na výšku a 0,08 px na šírku.
+- **3D v Androide:** ukážka, obrázok do ponuky aj scéna na Prehľade fungujú, konzola bez chýb. Pri skúške sa našla a opravila chyba, pri ktorej Prehľad na pomalom zariadení ostal pár sekúnd prázdny.
+- **Bez grafickej karty** model stojí a stránku nebrzdí, bez WebGL sa karta s modelom skryje a ponuka funguje ďalej.
+- **Neoverené:** skutočný telefón, tablet a iPhone, odoslanie mailu s ponukou a plynulosť 60 fps na skutočnej grafickej karte (testy kreslia procesorom).
+- Snímky pred a po sú v `screenshots\71-pred-*` a `screenshots\71-po-*`.
 
 ---
 
@@ -123,25 +144,28 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 - **Súbory:** fotka ostáva v zariadení, na server ide pri synchronizácii. Ručný export obsahuje všetky súbory v zariadení, denná záloha len tie, ktoré ešte na serveri nie sú.
 - **Séria opakovanej úlohy** sa preruší, keď vynecháš celý termín.
 - **JDK 21 namiesto 17:** vyžaduje ho aktuálny Capacitor.
-- **Pracoval som v oddelenej kópii** (vetva `faza7`), do `main` išlo až otestované.
-- **Do `CLAUDE.md` pribudla časť „Verzia 7.0“** s opisom nových súborov, pôvodné pravidlá sa nezmenili.
+- **Pracoval som v oddelenej kópii**, do `main` išlo až otestované.
+- **Do `CLAUDE.md` pribudli časti „Verzia 7.0“ a „Verzia 7.1“** s opisom nových súborov, pôvodné pravidlá sa nezmenili.
+- **7.1 – jedno 3D plátno pre celú appku:** Three.js (785 kB) je v projekte a načíta sa až pri prvom použití. Staré telefóny viac plátien naraz nezvládnu.
+- **7.1 – 3D nie je na stránke, ktorú zákazník otvorí cez odkaz.** Formát zdieľanej ponuky som nemenil, aby fungovali už odoslané odkazy.
+- **7.1 – web som pustil do oboch vetiev** (`main` aj `redizajn`), ako to určuje CLAUDE.md.
 
 ---
 
 ## 6. Čo ostáva
 
-- Spustiť SQL a nastaviť Supabase (časť 1) a potom vyskúšať synchronizáciu naostro.
-- Po spustení SQL obnoviť web na telefóne. Verzia 7.0.0 je na webe od 23. 12. 2026, dovtedy sa moduly 1, 3, 4, 5, 6 ukladajú len v zariadení.
-- Nainštalovať APK do tabletu (časť 2). Na počítači je 7.0.0 nainštalovaná.
-- Keď bude 7.0.0 v poriadku, môžeš zmazať zálohy `E:\TMS-zaloha7` a `E:\TMS-zaloha7-udaje-appky`. Druhá obsahuje údaje appky spred inštalácie aj prihlásenie, nikomu ju neposielaj.
-- Odložiť si kópiu podpisového kľúča.
+- Nainštalovať 7.1.0 a nové APK (časť 1).
+- Ak si to ešte neurobil: spustiť SQL a nastaviť Supabase (časť 1). Dovtedy sa moduly 1, 3, 4, 5, 6 ukladajú len v zariadení.
+- Odložiť si kópiu podpisového kľúča Android appky.
 - Vyskúšať na skutočnom telefóne, najmä na iPhone.
+- Možné rozšírenie: 3D model aj na stránke, ktorú zákazník otvorí cez odkaz.
+- Keď bude všetko v poriadku, môžeš zmazať `E:\TMS-zaloha7`, `E:\TMS-zaloha7-udaje-appky` a `E:\TMS-zaloha8`. Prostredná obsahuje údaje appky aj prihlásenie, nikomu ju neposielaj.
 
 ---
 
 ## 7. Web (GitHub Pages)
 
-Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.0.0 je v oboch. Ďalšiu verziu pustíš na web v priečinku `E:\TMS\TMS` príkazom:
+Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.1.0 je v oboch. Ďalšiu verziu pustíš na web v priečinku `E:\TMS\TMS` príkazom:
 
 ```
 git push origin main:redizajn
