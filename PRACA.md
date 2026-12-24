@@ -1,35 +1,41 @@
 # TMS – aktuálny stav práce
 
-**Verzia 7.1.0** · 24. 12. 2026 · podpis, 3D prvky a 3D modely klimatizácií v Klima Office
+**Verzia 7.2.0** · 24. 12. 2026 · 3D modely klimatizácií AUX v cenovej ponuke
 
-Záloha pred prácou: `E:\TMS-zaloha8`. História starších verzií je v gite (`git log`).
+Záloha pred prácou: `E:\TMS-zaloha9` (bez `node_modules`). História starších verzií je v gite (`git log`).
 
 ---
 
-## 0. Čo je nové v 7.1.0
+## 0. Čo je nové v 7.2.0
 
-**1. Podpis (web aj appka):** čiara ide presne pod prstom, na výšku aj po otočení na šírku. Príčiny boli dve: plátno sa po otočení len roztiahlo, a jeho veľkosť sa merala ešte počas úvodnej animácie karty, preto bol malý posun aj bez otočenia. Podpis sa pri otočení nestratí a synchronizácia ho počas písania neprekreslí.
+- **Presný model AUX v ponuke:** položka s klimatizáciou AUX ukáže svoju sériu, veľkosť a farbu v skutočnom pomere rozmerov. Pri sade je vedľa nej aj správna vonkajšia jednotka.
+- **Rozpoznanie:** najprv podľa kódu (`AUX-12CCB/I`, `09QB`, `aux 12 ccb`), potom podľa série a veľkosti alebo výkonu (`AUX 12 Onyx`, `C-Smart Premium White 7,3 kW`). Číta sa aj kód skladovej položky.
+- **Neistý názov:** ukáže sa všeobecná jednotka a upozornenie **Priraďte model** so zoznamom. Výber sa uloží do ponuky ako nepovinné pole `m3`, staré ponuky fungujú bez neho.
+- **Predvolená položka „Klimatizácia AUX- C-Smart Premium 3,5 KW“ je neistá zámerne:** Premium je White, Crystal aj Onyx. Stačí do názvu doplniť farbu alebo kód.
+- **Tlač a PDF:** obrázok jednotky s názvom série a rozmermi.
+- **Iné značky** (Midea, TCL a ďalšie) sa správajú ako doteraz.
+- **Opravená staršia chyba:** po prepnutí na iný model sa ukážka nedala poriadne otáčať prstom ani klávesmi.
 
-**2. 3D prvky (farby sa nezmenili)**
-- Na Prehľade je 3D dom s klimatizáciou a otáčajúcim sa ventilátorom, štítky v ňom ukazujú skutočné počty montáží a servisov.
-- Štatistiky majú 3D dlaždice, karty hlbšie tiene a nakláňajú sa myšou aj prstom, záložky majú plynulý prechod.
-- Vypnúť sa to dá v **Záloha a nastavenia → Vzhľad → 3D efekty a sklo**. Pri obmedzenom pohybe v systéme model stojí, na slabom zariadení sa kreslenie samo zjednoduší, mimo obrazovky sa zastaví.
+### Hotové série (28 sérií, 124 modelov, 27 vonkajších jednotiek)
 
-**3. 3D modely v cenovej ponuke**
-- Vlastné modely: nástenná, bezprievanová, konzolová (parapetná), kazetová, podstropná, vonkajšia, multisplit a mobilná. Z klimapreteba.sk som si pozrel len tvary, nič odtiaľ v appke nie je.
-- Typ sa určí podľa názvu, neznáma klimatizácia dostane nástennú. Zmeníš ho pri položke výberom **3D model**, dá sa aj vypnúť. Držiaky („konzola pod vonkajšiu jednotku“), materiál a práca model nemajú.
-- Model sa otáča ťahaním, približuje tlačidlami, dvoma prstami alebo kolieskom po kliknutí. V stiahnutej ponuke aj v PDF k mailu je jeho obrázok s popisom „Ilustračný obrázok“.
-- Staré ponuky fungujú bez zmeny, pribudlo len nepovinné pole `m3`.
+| Typ | Série |
+|---|---|
+| Nástenné split | CM-Smart Premium Voice, C-Pro Grey, C-Smart Premium White / Crystal / Onyx, C-Smart White, Q-Smart Plus II, Q-Smart Eco, Q-Smart Premium Grey, J-Smart, J-Smart Art |
+| Nástenné multi | Freedom, J-Smart, J-Smart Art, Q-Smart Premium, Q-Smart Premium Grey, C-Smart, CCW-Smart, CCB-Smart, M-Smart |
+| Ostatné, split aj multi | podstropné, kazetové, kanálové, konzolové |
+| Vonkajšie | ku každej sade split, multi M2-14 až M5-42, komerčné 12 až 60 |
+
+**Chýbajú, lebo nie sú v katalógu:** Halo DeLuxe, C-Smart LITE, mobilná AM-09, stojanová H48 a tepelné čerpadlá. Pri Halo a LITE sa ukáže „Priraďte model“.
 
 ---
 
 ## 1. Čo máš urobiť ty
 
-**Nová verzia 7.1.0:**
-1. V tvojom počítači je 7.1.0 už nainštalovaná (24. 12. 2026). Kópia údajov appky spred inštalácie je v `E:\TMS-zaloha8-udaje-appky`, je v nej aj prihlásenie, nikomu ju neposielaj.
+**Nová verzia 7.2.0:**
+1. Zatvor TMS aj pri hodinách a spusti `E:\TMS\TMS\dist\TMS-Setup-7.2.0.exe`. Zatiaľ máš nainštalovanú 7.1.0.
 2. Do tabletu a telefónu nainštaluj `E:\TMS\dist\TMS-android-release.apk` cez starú verziu (časť 2), údaje ostanú.
 3. Na webe stačí stránku obnoviť.
-4. Vyskúšaj podpis na svojom tablete na šírku a pošli si jednu skúšobnú ponuku mailom.
+4. Otvor pár svojich ponúk s AUX a skontroluj, či je pri nich správny model. Kde je „Priraďte model“, vyber ho.
 
 **Nastavenie zo 7.0.0** (časti A, B, D, E), ak si ho ešte neurobil. Poradie dodrž, spolu to je asi 15 minút.
 
@@ -126,12 +132,14 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 
 ## 4. Kontrola
 
-- **Automatické testy:** 262 z 262 prešlo na konečnom kóde vrátane zostavenej Windows appky (spustené v troch častiach).
+- **Automatické testy 7.2.0:** 275 z 275 vrátane zostavenej Windows appky (spustené v troch častiach).
+- **Modely AUX:** pre každý zo 124 modelov test vytvoril ponuku a overil sériu, veľkosť, farbu a rozmery. Tabuľka je na konci tohto súboru. Údaje boli skontrolované proti textu katalógu.
+- **Skutočné názvy:** vyše 40 názvov z e-shopu klimapreteba.sk a bežných zápisov.
 - **Podpis:** testy na telefóne 390×844 a tablete 768×1024, na výšku aj po otočení, DPR 2 a 3. V Android emulátore s dotykom cez systém bola odchýlka čiary od prsta 0,15 px na výšku a 0,08 px na šírku.
 - **3D v Androide:** ukážka, obrázok do ponuky aj scéna na Prehľade fungujú, konzola bez chýb. Pri skúške sa našla a opravila chyba, pri ktorej Prehľad na pomalom zariadení ostal pár sekúnd prázdny.
 - **Bez grafickej karty** model stojí a stránku nebrzdí, bez WebGL sa karta s modelom skryje a ponuka funguje ďalej.
 - **Neoverené:** skutočný telefón, tablet a iPhone, odoslanie mailu s ponukou a plynulosť 60 fps na skutočnej grafickej karte (testy kreslia procesorom).
-- Snímky pred a po sú v `screenshots\71-pred-*` a `screenshots\71-po-*`.
+- Snímky: každá séria AUX v `screenshots\aux\`, ponuka a tlač v `screenshots\72-*`, staršie v `screenshots\71-*`.
 
 ---
 
@@ -145,12 +153,16 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 - **Séria opakovanej úlohy** sa preruší, keď vynecháš celý termín.
 - **JDK 21 namiesto 17:** vyžaduje ho aktuálny Capacitor.
 - **Pracoval som v oddelenej kópii**, do `main` išlo až otestované.
-- **Do `CLAUDE.md` pribudli časti „Verzia 7.0“ a „Verzia 7.1“** s opisom nových súborov, pôvodné pravidlá sa nezmenili.
+- **Do `CLAUDE.md` pribudli časti „Verzia 7.0“, „Verzia 7.1“ a „Verzia 7.2“** s opisom nových súborov, pôvodné pravidlá sa nezmenili.
 - **7.1 – jedno 3D plátno pre celú appku:** Three.js (785 kB) je v projekte a načíta sa až pri prvom použití. Staré telefóny viac plátien naraz nezvládnu.
 - **7.1 – 3D nie je na stránke, ktorú zákazník otvorí cez odkaz.** Formát zdieľanej ponuky som nemenil, aby fungovali už odoslané odkazy.
 - **7.1 – web som pustil do oboch vetiev** (`main` aj `redizajn`), ako to určuje CLAUDE.md.
 
 ---
+
+- **7.2 – nesúlad v katalógu:** pri niektorých jednotkách sa tabuľka a výkres líšia o pár milimetrov, použil som tabuľku. AUX-C-48CAO má v tabuľke 866 mm a na výkrese 1325 mm, platí tiež tabuľka.
+- **7.2 – kód AUX-18CA** má v katalógu C-Smart White, v e-shope aj Premium White. Rozhodne názov v položke, bez neho je to White.
+- **7.2 – logo AUX na modeloch nie je**, rovnako ako fotky z katalógu.
 
 ## 6. Čo ostáva
 
@@ -158,6 +170,7 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 - Ak si to ešte neurobil: spustiť SQL a nastaviť Supabase (časť 1). Dovtedy sa moduly 1, 3, 4, 5, 6 ukladajú len v zariadení.
 - Odložiť si kópiu podpisového kľúča Android appky.
 - Vyskúšať na skutočnom telefóne, najmä na iPhone.
+- Ďalšie značky (Midea, TCL).
 - Možné rozšírenie: 3D model aj na stránke, ktorú zákazník otvorí cez odkaz.
 - Keď bude všetko v poriadku, môžeš zmazať `E:\TMS-zaloha7`, `E:\TMS-zaloha7-udaje-appky` a `E:\TMS-zaloha8`. Prostredná obsahuje údaje appky aj prihlásenie, nikomu ju neposielaj.
 
@@ -165,7 +178,7 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 
 ## 7. Web (GitHub Pages)
 
-Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.1.0 je v oboch. Ďalšiu verziu pustíš na web v priečinku `E:\TMS\TMS` príkazom:
+Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.2.0 je v oboch. Ďalšiu verziu pustíš na web v priečinku `E:\TMS\TMS` príkazom:
 
 ```
 git push origin main:redizajn
@@ -183,3 +196,136 @@ git push origin main:redizajn
 - Verzia sa mení len v `electron/package.json`, berie ju inštalátor aj Android.
 - Windows: `node build.js` → `dist\TMS-Setup-<verzia>.exe`. Android: `android-app\build-android.js`.
 - Testy: `npx playwright test` (najprv `node build.js`, `app.spec.js` skúša aj zostavenú appku).
+
+---
+
+## 9. Tabuľka modelov AUX (výsledok testu)
+
+Farba je odmeraná z obrázka modelu, pri kazetových, kanálových, podstropných a konzolových sa meral len tvar a rozmery. Pri kazete je rozmer panela.
+
+| Séria | Kód modelu | Očakávaná farba | Zobrazená farba | Zobrazená jednotka š × v (mm) | Vonkajšia š × v × h (mm) | Výsledok |
+|---|---|---|---|---|---|---|
+| CM-Smart Premium Voice | AUX-09CM | sivá | sivá | 768 × 299 | 705 × 530 × 279 | OK |
+| CM-Smart Premium Voice | AUX-12CM | sivá | sivá | 827 × 299 | 705 × 530 × 279 | OK |
+| CM-Smart Premium Voice | AUX-18CM | sivá | sivá | 1140 × 332 | 785 × 555 × 300 | OK |
+| CM-Smart Premium Voice | AUX-24CM | sivá | sivá | 1140 × 332 | 900 × 700 × 350 | OK |
+| C-Pro Grey | AUX-09CPRO, AUX-09PRO | sivá | sivá | 890 × 311 | 705 × 530 × 279 | OK |
+| C-Pro Grey | AUX-12CPRO, AUX-12PRO | sivá | sivá | 890 × 311 | 705 × 530 × 279 | OK |
+| C-Smart Premium White | AUX-09CA | biela | biela | 776 × 298 | 708 × 530 × 258 | OK |
+| C-Smart Premium White | AUX-12CA | biela | biela | 834 × 298 | 708 × 530 × 258 | OK |
+| C-Smart Premium White | AUX-18C3A | biela | biela | 1145 × 332 | 785 × 548 × 281 | OK |
+| C-Smart Premium White | AUX-24C3A | biela | biela | 1145 × 332 | 890 × 695 × 319 | OK |
+| C-Smart Premium Crystal | AUX-09CCW | biela | biela | 776 × 298 | 708 × 530 × 258 | OK |
+| C-Smart Premium Crystal | AUX-12CCW | biela | biela | 834 × 298 | 708 × 530 × 258 | OK |
+| C-Smart Premium Crystal | AUX-18CCW | biela | biela | 1145 × 332 | 785 × 548 × 281 | OK |
+| C-Smart Premium Crystal | AUX-24CCW | biela | biela | 1145 × 332 | 890 × 695 × 319 | OK |
+| C-Smart Premium Onyx | AUX-09CCB | čierna | čierna | 776 × 298 | 708 × 530 × 258 | OK |
+| C-Smart Premium Onyx | AUX-12CCB | čierna | čierna | 834 × 298 | 708 × 530 × 258 | OK |
+| C-Smart Premium Onyx | AUX-18CCB | čierna | čierna | 1145 × 332 | 785 × 548 × 281 | OK |
+| C-Smart Premium Onyx | AUX-24CCB | čierna | čierna | 1145 × 332 | 890 × 695 × 319 | OK |
+| C-Smart White | AUX-09CAA | biela | biela | 776 × 298 | 708 × 530 × 258 | OK |
+| C-Smart White | AUX-12CAA | biela | biela | 776 × 298 | 708 × 530 × 258 | OK |
+| C-Smart White | AUX-18CAA, AUX-18CA | biela | biela | 1004 × 320 | 785 × 548 × 281 | OK |
+| C-Smart White | AUX-24CAA, AUX-24CA | biela | biela | 1145 × 332 | 890 × 695 × 319 | OK |
+| Q-Smart Plus II | AUX-09Q2C | biela | biela | 761 × 296 | 708 × 530 × 258 | OK |
+| Q-Smart Plus II | AUX-12QC, AUX-12Q2C | biela | biela | 761 × 296 | 708 × 530 × 258 | OK |
+| Q-Smart Plus II | AUX-18Q2C | biela | biela | 960 × 315 | 785 × 548 × 281 | OK |
+| Q-Smart Plus II | AUX-24QC | biela | biela | 1089 × 328 | 890 × 695 × 319 | OK |
+| Q-Smart Eco | AUX-09QG | biela | biela | 761 × 296 | 708 × 530 × 258 | OK |
+| Q-Smart Eco | AUX-12QG, AUX-12Q2G | biela | biela | 761 × 296 | 708 × 530 × 258 | OK |
+| Q-Smart Eco | AUX-18QG | biela | biela | 960 × 315 | 785 × 548 × 281 | OK |
+| Q-Smart Eco | AUX-24QG | biela | biela | 1089 × 328 | 823 × 655 × 302 | OK |
+| Q-Smart Premium Grey | AUX-09QB | sivá | sivá | 761 × 296 | 710 × 530 × 280 | OK |
+| Q-Smart Premium Grey | AUX-12QB | sivá | sivá | 761 × 296 | 710 × 530 × 280 | OK |
+| Q-Smart Premium Grey | AUX-18QB | sivá | sivá | 960 × 315 | 785 × 555 × 300 | OK |
+| Q-Smart Premium Grey | AUX-24QB | sivá | sivá | 1089 × 327 | 900 × 700 × 350 | OK |
+| J-Smart | AUX-09J2O | biela | biela | 790 × 292 | 710 × 530 × 280 | OK |
+| J-Smart | AUX-12J2O | biela | biela | 790 × 292 | 710 × 530 × 280 | OK |
+| J-Smart | AUX-18J2O | biela | biela | 939 × 316 | 785 × 555 × 300 | OK |
+| J-Smart | AUX-24J2O | biela | biela | 1126 × 329 | 900 × 700 × 350 | OK |
+| J-Smart Art | AUX-09JP | čierna | čierna | 806 × 291 | 710 × 530 × 280 | OK |
+| J-Smart Art | AUX-12JP | čierna | čierna | 806 × 291 | 710 × 530 × 280 | OK |
+| J-Smart Art | AUX-18JP | čierna | čierna | 951 × 316 | 785 × 555 × 300 | OK |
+| J-Smart Art | AUX-24JP | čierna | čierna | 1151 × 329 | 900 × 700 × 350 | OK |
+| Freedom | AUX-07FH/I | biela | biela | 750 × 285 | – | OK |
+| Freedom | AUX-09FH/I | biela | biela | 750 × 285 | – | OK |
+| Freedom | AUX-12FH/I | biela | biela | 750 × 285 | – | OK |
+| Freedom | AUX-18FH/I | biela | biela | 900 × 310 | – | OK |
+| Freedom | AUX-24FH/I | biela | biela | 1082 × 330 | – | OK |
+| J-Smart (multi) | AUX-07JO/I | biela | biela | 792 × 292 | – | OK |
+| J-Smart (multi) | AUX-09JO/I | biela | biela | 792 × 292 | – | OK |
+| J-Smart (multi) | AUX-12JO/I | biela | biela | 792 × 292 | – | OK |
+| J-Smart (multi) | AUX-18JO/I | biela | biela | 940 × 316 | – | OK |
+| J-Smart (multi) | AUX-24JO/I | biela | biela | 1132 × 330 | – | OK |
+| J-Smart Art (multi) | AUX-07JB/I | čierna | čierna | 806 × 291 | – | OK |
+| J-Smart Art (multi) | AUX-09JB/I | čierna | čierna | 806 × 291 | – | OK |
+| J-Smart Art (multi) | AUX-12JB/I | čierna | čierna | 806 × 291 | – | OK |
+| J-Smart Art (multi) | AUX-18JB/I | čierna | čierna | 951 × 316 | – | OK |
+| J-Smart Art (multi) | AUX-24JB/I | čierna | čierna | 1151 × 329 | – | OK |
+| Q-Smart Premium | AUX-07QP/I | biela | biela | 762 × 295 | – | OK |
+| Q-Smart Premium | AUX-09QP/I | biela | biela | 762 × 295 | – | OK |
+| Q-Smart Premium | AUX-12QP/I | biela | biela | 762 × 295 | – | OK |
+| Q-Smart Premium | AUX-18QP/I | biela | biela | 960 × 316 | – | OK |
+| Q-Smart Premium | AUX-24QP/I | biela | biela | 1089 × 328 | – | OK |
+| Q-Smart Premium Grey (multi) | AUX-07QB/I | sivá | sivá | 762 × 295 | – | OK |
+| Q-Smart Premium Grey (multi) | AUX-09QB/I | sivá | sivá | 762 × 295 | – | OK |
+| Q-Smart Premium Grey (multi) | AUX-12QB/I | sivá | sivá | 762 × 295 | – | OK |
+| Q-Smart Premium Grey (multi) | AUX-18QB/I | sivá | sivá | 960 × 316 | – | OK |
+| Q-Smart Premium Grey (multi) | AUX-24QB/I | sivá | sivá | 1089 × 328 | – | OK |
+| C-Smart (multi) | AUX-07CA/I | biela | biela | 774 × 298 | – | OK |
+| C-Smart (multi) | AUX-09CA/I | biela | biela | 774 × 298 | – | OK |
+| C-Smart (multi) | AUX-12CA/I | biela | biela | 774 × 298 | – | OK |
+| C-Smart (multi) | AUX-18CA/I | biela | biela | 1002 × 318 | – | OK |
+| C-Smart (multi) | AUX-24CA/I | biela | biela | 1145 × 332 | – | OK |
+| CCW-Smart (multi) | AUX-07CCW/I | biela | biela | 774 × 298 | – | OK |
+| CCW-Smart (multi) | AUX-09CCW/I | biela | biela | 774 × 298 | – | OK |
+| CCW-Smart (multi) | AUX-12CCW/I | biela | biela | 774 × 298 | – | OK |
+| CCW-Smart (multi) | AUX-18CCW/I | biela | biela | 1002 × 318 | – | OK |
+| CCW-Smart (multi) | AUX-24CCW/I | biela | biela | 1145 × 332 | – | OK |
+| CCB-Smart (multi) | AUX-07CCB/I | čierna | čierna | 774 × 298 | – | OK |
+| CCB-Smart (multi) | AUX-09CCB/I | čierna | čierna | 774 × 298 | – | OK |
+| CCB-Smart (multi) | AUX-12CCB/I | čierna | čierna | 774 × 298 | – | OK |
+| CCB-Smart (multi) | AUX-18CCB/I | čierna | čierna | 1002 × 318 | – | OK |
+| CCB-Smart (multi) | AUX-24CCB/I | čierna | čierna | 1145 × 332 | – | OK |
+| M-Smart | AUX-07MA/I | biela | biela | 768 × 299 | – | OK |
+| M-Smart | AUX-09MA/I | biela | biela | 768 × 299 | – | OK |
+| Podstropná / prípodlahová (multi) | AUX-M-F09/I | biela | biela | 1000 × 690 | – | OK |
+| Podstropná / prípodlahová (multi) | AUX-M-F12/I | biela | biela | 1000 × 690 | – | OK |
+| Podstropná / prípodlahová (multi) | AUX-M-F18/I | biela | biela | 1000 × 690 | – | OK |
+| Kazetová 4-cestná (multi) | AUX-M-C09, AUX-C-09CAC | biela | biela | 650 × 650 | – | OK |
+| Kazetová 4-cestná (multi) | AUX-M-C12/I | biela | biela | 650 × 650 | – | OK |
+| Kazetová 4-cestná (multi) | AUX-M-C18/I | biela | biela | 650 × 650 | – | OK |
+| Kazetová 4-cestná (multi) | AUX-M-C24/I | biela | biela | 950 × 950 | – | OK |
+| Kanálová (multi) | AUX-M-D07/I | sivá | sivá | 700 × 200 | – | OK |
+| Kanálová (multi) | AUX-M-D09/I | sivá | sivá | 700 × 200 | – | OK |
+| Kanálová (multi) | AUX-M-D12/I | sivá | sivá | 700 × 245 | – | OK |
+| Kanálová (multi) | AUX-M-D18/I | sivá | sivá | 700 × 245 | – | OK |
+| Kanálová (multi) | AUX-M-D24/I | sivá | sivá | 1000 × 245 | – | OK |
+| Konzolová (multi) | AUX-M-K09 | biela | biela | 700 × 600 | – | OK |
+| Konzolová (multi) | AUX-M-K12 | biela | biela | 700 × 600 | – | OK |
+| Konzolová (multi) | AUX-M-K16 | biela | biela | 700 × 600 | – | OK |
+| Konzolová (multi) | AUX-M-K18 | biela | biela | 700 × 600 | – | OK |
+| Podstropná / prípodlahová | AUX-C-18CAF | biela | biela | 1000 × 690 | 785 × 555 × 300 | OK |
+| Podstropná / prípodlahová | AUX-C-24CAF | biela | biela | 1280 × 690 | 900 × 700 × 360 | OK |
+| Podstropná / prípodlahová | AUX-C-36CAF | biela | biela | 1600 × 690 | 970 × 803 × 395 | OK |
+| Podstropná / prípodlahová | AUX-C-42CAF | biela | biela | 1600 × 690 | 970 × 803 × 395 | OK |
+| Podstropná / prípodlahová | AUX-C-48CAF | biela | biela | 1600 × 690 | 990 × 866 × 455 | OK |
+| Podstropná / prípodlahová | AUX-C-60CAF | biela | biela | 1600 × 690 | 940 × 1320 × 373 | OK |
+| Kazetová 4-cestná | AUX-C-12CAC | biela | biela | 650 × 650 | 785 × 555 × 300 | OK |
+| Kazetová 4-cestná | AUX-C-18CAC | biela | biela | 650 × 650 | 785 × 555 × 300 | OK |
+| Kazetová 4-cestná | AUX-C-24CAC | biela | biela | 950 × 950 | 900 × 700 × 360 | OK |
+| Kazetová 4-cestná | AUX-C-36CAC | biela | biela | 950 × 950 | 970 × 803 × 395 | OK |
+| Kazetová 4-cestná | AUX-C-42CAC | biela | biela | 950 × 950 | 970 × 803 × 395 | OK |
+| Kazetová 4-cestná | AUX-C-48CAC | biela | biela | 950 × 950 | 990 × 866 × 455 | OK |
+| Kazetová 4-cestná | AUX-C-60CAC | biela | biela | 950 × 950 | 940 × 1320 × 373 | OK |
+| Kanálová | AUX-C-12CAD | sivá | sivá | 700 × 245 | 785 × 555 × 300 | OK |
+| Kanálová | AUX-C-18CAD | sivá | sivá | 700 × 245 | 785 × 555 × 300 | OK |
+| Kanálová | AUX-C-24CAD | sivá | sivá | 1000 × 245 | 900 × 700 × 360 | OK |
+| Kanálová | AUX-C-30CAD | sivá | sivá | 1000 × 245 | 900 × 700 × 360 | OK |
+| Kanálová | AUX-C-36CAD | sivá | sivá | 1400 × 245 | 970 × 803 × 395 | OK |
+| Kanálová | AUX-C-42CAD | sivá | sivá | 1400 × 245 | 970 × 803 × 395 | OK |
+| Kanálová | AUX-C-48CAD | sivá | sivá | 1400 × 245 | 990 × 866 × 455 | OK |
+| Kanálová | AUX-C-60CAD | sivá | sivá | 1400 × 245 | 940 × 1320 × 373 | OK |
+| Konzolová (parapetná) | AUX-K12 | biela | biela | 700 × 600 | 785 × 555 × 300 | OK |
+| Konzolová (parapetná) | AUX-K16 | biela | biela | 700 × 600 | 785 × 555 × 300 | OK |
+| Konzolová (parapetná) | AUX-K18 | biela | biela | 700 × 600 | 785 × 555 × 300 | OK |

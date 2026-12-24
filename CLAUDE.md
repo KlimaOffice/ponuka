@@ -38,3 +38,8 @@ Web súbory (HTML, tms-*) sa upravujú LEN v hlavnom priečinku. V electron/ je 
 - tms-3d.js: modely klimatizácií, ukážka v ponuke, obrázok do tlače, scéna na Prehľade. Jedno WebGL plátno pre celú appku; pri vypnutých efektoch, obmedzenom pohybe alebo bez WebGL sa 3D zjednoduší alebo skryje.
 - tms-three.js je zbalená knižnica Three.js r188 (needitovať, načíta sa až pri použití). Nová verzia: esbuild `--bundle --minify --format=iife --global-name=THREE --target=es2020` zo súboru, ktorý exportuje three, OrbitControls, RoundedBoxGeometry, RoomEnvironment a toCreasedNormals.
 - Typ modelu je nepovinné pole `m3` pri položke alebo variante ponuky: chýba = podľa názvu, `ziadny` = bez modelu. Pred buildOfferHtml() zavolaj m3Prep(), inak v ponuke nebudú obrázky.
+
+## Verzia 7.2 (3D modely AUX v ponuke)
+- aux-models.json = údaje o jednotkách AUX z katalógu (jediný zdroj). Po zmene spusti `node aux-data.js`, vytvorí tms-aux-data.js (needitovať), stráži to test.
+- tms-aux.js rozpozná model podľa kódu, potom podľa série a veľkosti. Pri neistote nič neháda, ponuka ukáže „Priraďte model“. Modely kreslí AUXM v tms-3d.js podľa rozmerov v mm.
+- Pole `m3` môže mať aj hodnotu `aux:SÉRIA-VEĽKOSŤ` (napr. `aux:CCB-12`). Iné značky používajú pôvodné všeobecné modely.
