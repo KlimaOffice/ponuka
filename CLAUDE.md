@@ -43,3 +43,4 @@ Web súbory (HTML, tms-*) sa upravujú LEN v hlavnom priečinku. V electron/ je 
 - aux-models.json = údaje o jednotkách AUX z katalógu (jediný zdroj). Po zmene spusti `node aux-data.js`, vytvorí tms-aux-data.js (needitovať), stráži to test.
 - tms-aux.js rozpozná model podľa kódu, potom podľa série a veľkosti. Pri neistote nič neháda, ponuka ukáže „Priraďte model“. Modely kreslí AUXM v tms-3d.js podľa rozmerov v mm.
 - Pole `m3` môže mať aj hodnotu `aux:SÉRIA-VEĽKOSŤ` (napr. `aux:CCB-12`). Iné značky používajú pôvodné všeobecné modely.
+- Zdieľaná ponuka (index.html) má nepovinné pole `m3` = [{t, name, v}]. Stránka si 3D načíta, len keď ho má. Zmenu rob v SHARE_SITE aj v index.html naraz, stráži to test.

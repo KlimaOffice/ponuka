@@ -1,12 +1,17 @@
 # TMS – aktuálny stav práce
 
-**Verzia 7.2.0** · 24. 12. 2026 · 3D modely klimatizácií AUX v cenovej ponuke
+**Verzia 7.2.1** · 24. 12. 2026 · 3D modely klimatizácií AUX v cenovej ponuke aj na stránke cez odkaz
 
 Záloha pred prácou: `E:\TMS-zaloha9` (bez `node_modules`). História starších verzií je v gite (`git log`).
 
 ---
 
-## 0. Čo je nové v 7.2.0
+## 0. Čo je nové v 7.2.1
+
+- **3D model na stránke pre zákazníka** (Zdieľať cez odkaz): otáča sa prstom aj myšou, pri variantoch sa prepína podľa výberu, v tlači je jeho obrázok. Bez 3D v zariadení sa karta skryje a ponuka sa dá schváliť ako predtým.
+- **Skôr zdieľané ponuky** model nemajú, kým ich nezdieľaš znova z verzie 7.2.1. Nové zdieľanie zruší doterajšiu odpoveď zákazníka.
+
+### Z verzie 7.2.0
 
 - **Presný model AUX v ponuke:** položka s klimatizáciou AUX ukáže svoju sériu, veľkosť a farbu v skutočnom pomere rozmerov. Pri sade je vedľa nej aj správna vonkajšia jednotka.
 - **Rozpoznanie:** najprv podľa kódu (`AUX-12CCB/I`, `09QB`, `aux 12 ccb`), potom podľa série a veľkosti alebo výkonu (`AUX 12 Onyx`, `C-Smart Premium White 7,3 kW`). Číta sa aj kód skladovej položky.
@@ -31,8 +36,8 @@ Záloha pred prácou: `E:\TMS-zaloha9` (bez `node_modules`). História staršíc
 
 ## 1. Čo máš urobiť ty
 
-**Nová verzia 7.2.0:**
-1. Zatvor TMS aj pri hodinách a spusti `E:\TMS\TMS\dist\TMS-Setup-7.2.0.exe`. Zatiaľ máš nainštalovanú 7.1.0.
+**Nová verzia 7.2.1:**
+1. Zatvor TMS aj pri hodinách a spusti `E:\TMS\TMS\dist\TMS-Setup-7.2.1.exe`. Zatiaľ máš nainštalovanú 7.2.0, tá model do odkazu ešte nepridá. Kópia údajov spred inštalácie 7.2.0 je v `E:\TMS-zaloha9-udaje-appky`, je v nej aj prihlásenie, nikomu ju neposielaj.
 2. Do tabletu a telefónu nainštaluj `E:\TMS\dist\TMS-android-release.apk` cez starú verziu (časť 2), údaje ostanú.
 3. Na webe stačí stránku obnoviť.
 4. Otvor pár svojich ponúk s AUX a skontroluj, či je pri nich správny model. Kde je „Priraďte model“, vyber ho.
@@ -132,7 +137,7 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 
 ## 4. Kontrola
 
-- **Automatické testy 7.2.0:** 275 z 275 vrátane zostavenej Windows appky (spustené v troch častiach).
+- **Automatické testy 7.2.1:** 282 z 282 vrátane zostavenej Windows appky (spustené po častiach).
 - **Modely AUX:** pre každý zo 124 modelov test vytvoril ponuku a overil sériu, veľkosť, farbu a rozmery. Tabuľka je na konci tohto súboru. Údaje boli skontrolované proti textu katalógu.
 - **Skutočné názvy:** vyše 40 názvov z e-shopu klimapreteba.sk a bežných zápisov.
 - **Podpis:** testy na telefóne 390×844 a tablete 768×1024, na výšku aj po otočení, DPR 2 a 3. V Android emulátore s dotykom cez systém bola odchýlka čiary od prsta 0,15 px na výšku a 0,08 px na šírku.
@@ -171,14 +176,13 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 - Odložiť si kópiu podpisového kľúča Android appky.
 - Vyskúšať na skutočnom telefóne, najmä na iPhone.
 - Ďalšie značky (Midea, TCL).
-- Možné rozšírenie: 3D model aj na stránke, ktorú zákazník otvorí cez odkaz.
 - Keď bude všetko v poriadku, môžeš zmazať `E:\TMS-zaloha7`, `E:\TMS-zaloha7-udaje-appky` a `E:\TMS-zaloha8`. Prostredná obsahuje údaje appky aj prihlásenie, nikomu ju neposielaj.
 
 ---
 
 ## 7. Web (GitHub Pages)
 
-Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.2.0 je v oboch. Ďalšiu verziu pustíš na web v priečinku `E:\TMS\TMS` príkazom:
+Zostavuje sa z vetvy **`redizajn`** repozitára `KlimaOffice/ponuka`, `main` je hlavná vetva kódu. Verzia 7.2.1 je v oboch. Ďalšiu verziu pustíš na web v priečinku `E:\TMS\TMS` príkazom:
 
 ```
 git push origin main:redizajn
