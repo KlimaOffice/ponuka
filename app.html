@@ -1888,7 +1888,7 @@ function m3Sync(){
   for(const b of ch.children){ const on=b.dataset.k===c.key; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }
   if(box.dataset.typ===c.t) return; box.dataset.typ=c.t;
   if(box._on) m3Show(box);
-  else if(!box._io){ box._io=new IntersectionObserver(e=>{ if(e.some(x=>x.isIntersecting)){ box._io.disconnect(); box._on=true; if(box.dataset.typ) m3Show(box); } },{rootMargin:'200px'}); box._io.observe(box); }
+  else if(!box._io){ box._io=new IntersectionObserver(e=>{ if(e.some(x=>x.isIntersecting)){ box._io.disconnect(); poPrechode().then(()=>{ box._on=true; if(box.isConnected&&box.dataset.typ) m3Show(box); }); } },{rootMargin:'200px'}); box._io.observe(box); }
 }
 async function m3Show(box){
   const ok=await M3.ukazka(box.firstElementChild,box.dataset.typ).catch(()=>false);
@@ -3559,14 +3559,16 @@ async function wxLoad(){
 let d3Nie=false;
 const d3On = () => !!window.TMS3D&&!d3Nie&&!navigator.webdriver&&document.documentElement.dataset.fx!=='off';
 const d3Tag = (bod,n,t) => `<div class="c3l" data-bod="${bod}"><span><b>${n}</b> ${t}</span></div>`;
+/* 3D sa kreslí, až keď je obsah vidieť; inak by na pomalom zariadení ostala počas prechodu prázdna stránka */
+const poPrechode = () => new Promise(ok=>setTimeout(ok,60)).then(()=>Promise.allSettled($('#view').getAnimations({subtree:true}).filter(a=>a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished))).then(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
 function d3Mount(old){
   const h=$('#db-3d'); if(!h) return;
   if(old){ const o=old.querySelectorAll('.c3l'), n=h.querySelectorAll('.c3l'); o.forEach((e,i)=>{ e.innerHTML=n[i].innerHTML; }); h.replaceWith(old); return; }   // prekreslenie stránky scénu nezastaví
-  setTimeout(async()=>{
+  poPrechode().then(async()=>{
     if(!h.isConnected) return;
     const ok=await TMS3D.scena(h,[...h.querySelectorAll('.c3l')].map(el=>({el,bod:el.dataset.bod.split(',').map(Number)}))).catch(()=>false);
     if(ok) h.dataset.stav='ok'; else if(h.isConnected){ d3Nie=true; h.closest('.db-hero').classList.remove('d3'); h.remove(); }
-  },60);
+  });
 }
 function viewPrehlad(){
   const now=new Date(), h=now.getHours(), t=today(), ym=t.slice(0,7);

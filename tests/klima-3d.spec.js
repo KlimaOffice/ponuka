@@ -139,6 +139,15 @@ test('počítač bez grafickej karty: model stojí a stránku nebrzdí, otočiť
   await r.context.close();
 });
 
+test('3D sa začne kresliť až po prechode medzi obrazovkami, aby stránka na pomalom zariadení neostala prázdna', async ({ browser }) => {
+  const r = await start(browser, { init: CLOVEK });
+  await r.page.evaluate(() => { window.__v = {}; for (const f of ['scena', 'ukazka']) { const o = TMS3D[f]; TMS3D[f] = (...a) => { __v[f] = [...document.querySelectorAll('#view>*')].every(e => +getComputedStyle(e).opacity === 1); return o(...a); }; } });
+  await r.js(PONUKA + ";document.querySelector('#m3-box').scrollIntoView({ block: 'center', behavior: 'instant' })"); await hotovo(r.page);
+  await r.js(go('prehlad')); await expect(r.page.locator('#db-3d[data-stav=ok]')).toBeAttached({ timeout: 20000 });
+  expect(await r.page.evaluate(() => __v)).toEqual({ ukazka: true, scena: true });
+  await r.context.close();
+});
+
 test('slabé zariadenie: pohyb sa sám zastaví a ďalší model sa už nehýbe', async ({ browser }) => {
   const r = await start(browser, { init: KARTA }), stav = () => r.page.evaluate(() => TMS3D.stav());
   await r.page.evaluate(() => { let t = 0; window.requestAnimationFrame = f => setTimeout(() => f(t += 200), 100); window.cancelAnimationFrame = clearTimeout; }); // 5 snímok za sekundu
