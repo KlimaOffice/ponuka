@@ -1,6 +1,6 @@
 /* Web verzia bez internetu: vždy sa skúsi sieť, uložená kópia sa použije len pri výpadku. Ukladajú sa iba súbory aplikácie, žiadne údaje. */
-const C = 'tms-8';
-const FILES = ['hub.html', 'login.html', 'sprava.html', 'sukromny.html', 'elsys.html', 'stavba.html', 'calendar.html', 'rozpocet.html', 'prehlad.html', 'app.html', 'tms-ui.css', 'tms-config.js', 'tms-auth.js', 'tms-sync.js', 'tms-docs.js', 'tms-core.js', 'tms-klima.js', 'tms-prehlad.js', 'tms-shell.js', 'tms-mod.js', 'tms-mods.js', 'tms-ucet.js', 'tms-rychlo.js', 'tms-dnes.js', 'tms-3d.js', 'tms-three.js', 'tms.webmanifest', 'ikona-192.png'];
+const C = 'tms-9';
+const FILES = ['hub.html', 'login.html', 'sprava.html', 'sukromny.html', 'elsys.html', 'stavba.html', 'calendar.html', 'rozpocet.html', 'prehlad.html', 'app.html', 'tms-ui.css', 'tms-config.js', 'tms-auth.js', 'tms-sync.js', 'tms-docs.js', 'tms-core.js', 'tms-klima.js', 'tms-prehlad.js', 'tms-shell.js', 'tms-mod.js', 'tms-mods.js', 'tms-ucet.js', 'tms-rychlo.js', 'tms-dnes.js', 'tms-aux-data.js', 'tms-aux.js', 'tms-3d.js', 'tms-three.js', 'tms.webmanifest', 'ikona-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.allSettled(FILES.map(f => c.add(new Request(f, { cache: 'no-cache' })))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('tms-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

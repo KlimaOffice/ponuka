@@ -221,21 +221,177 @@ function multi(L, m) {
 }
 const MODEL = { nastenna, bezprievanova: (l, m) => nastenna(l, m, true), konzola, kazeta, podstropna, vonkajsia, multi, mobilna };
 
+/* ---------- AUX: modely podľa rozmerov a farieb z aux-models.json (jednotka scény = 250 mm) ---------- */
+const mmU = x => x / 250;
+/* zaoblená doska s textúrou cez celé čelo; rohy [hore, dole] */
+function doska(w, h, hr, rh, rd) {
+  const s = new T.Shape(), a = w / 2, b = h / 2; rh = Math.min(rh, b * .98, a); rd = Math.min(rd, b * .98, a);
+  s.moveTo(-a + rd, -b); s.lineTo(a - rd, -b); if (rd) s.quadraticCurveTo(a, -b, a, -b + rd); s.lineTo(a, b - rh); if (rh) s.quadraticCurveTo(a, b, a - rh, b); s.lineTo(-a + rh, b); if (rh) s.quadraticCurveTo(-a, b, -a, b - rh); s.lineTo(-a, -b + rd); if (rd) s.quadraticCurveTo(-a, -b, -a + rd, -b);
+  const e = Math.min(.018, hr / 3), g = new T.ExtrudeGeometry(s, { depth: hr - 2 * e, bevelEnabled: true, bevelSize: e, bevelOffset: -e, bevelThickness: e, bevelSegments: 3, curveSegments: 12 }), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
+  return g; // čelo je na z = hr - e
+}
+const nahoda = n => { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; }; // rovnaký vzor pri každom vykreslení
+const POVRCH = {
+  'brúsený kov': f => ({ map: textura(1024, 256, (c, w, h) => { const r = nahoda(7); c.fillStyle = f; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { c.fillStyle = r() > .5 ? 'rgba(255,255,255,.055)' : 'rgba(0,0,0,.07)'; c.fillRect(r() * w - 200, r() * h, 150 + r() * 500, 1); } }), roughness: .42, metalness: .1 }),
+  'jemne brúsený': f => ({ map: textura(1024, 256, (c, w, h) => { const r = nahoda(11); c.fillStyle = f; c.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { c.fillStyle = 'rgba(90,100,115,.06)'; c.fillRect(r() * w - 150, r() * h, 100 + r() * 400, 1); } }), roughness: .45 }),
+  'zvislé kryštálové ryhy': f => ({ map: textura(1024, 256, (c, w, h) => { const r = nahoda(5); c.fillStyle = f; c.fillRect(0, 0, w, h); for (let x = 3; x < w; x += 5) { const y = r() * h * .45; c.fillStyle = 'rgba(105,118,135,.38)'; c.fillRect(x, y, 1.6, h * (.25 + r() * .6)); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x + 1.6, y, 1.4, h * .5); } }), roughness: .22 }),
+  'brúsený kov s bodkami': f => ({ map: textura(1024, 320, (c, w, h) => { const r = nahoda(3); c.fillStyle = f; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.fillStyle = r() > .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'; c.fillRect(r() * w - 200, r() * h, 150 + r() * 500, 1); } c.fillStyle = 'rgba(38,40,50,.85)'; for (let y = h * .38; y < h; y += 7) for (let x = 4; x < w; x += 7) if (r() < Math.pow((y - h * .36) / (h * .5), 1.5)) { c.beginPath(); c.arc(x, y, 2.1, 0, 7); c.fill(); } }), roughness: .4, metalness: .35 }),
+  'brúsený grafit': f => ({ map: textura(1024, 256, (c, w, h) => { const r = nahoda(9); c.fillStyle = f; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.fillStyle = r() > .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; c.fillRect(r() * w - 200, r() * h, 150 + r() * 500, 1); } }), roughness: .42, metalness: .08 }),
+  'matný s jemným vzorom po stranách': f => ({ map: textura(1024, 256, (c, w, h) => { c.fillStyle = f; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) for (let x = 0; x < w * .12; x += 14) { c.fillStyle = 'rgba(110,125,145,' + (.2 * (1 - x / (w * .12))) + ')'; for (const X of [x, w - x]) { c.beginPath(); c.moveTo(X, y); c.lineTo(X + 6, y + 6); c.lineTo(X, y + 12); c.lineTo(X - 6, y + 6); c.fill(); } } }), roughness: .5 }),
+};
+const latkaPanela = s => { const p = s.tvar.povrch, f = s.farby.panel; return p === 'čierne sklo' ? new T.MeshPhysicalMaterial({ color: f, roughness: .09, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 3 }) : POVRCH[p] ? new T.MeshStandardMaterial(POVRCH[p](f)) : mat(f, .5); };
+const dierky = (farba, rx, ry, krok) => textura(rx, ry, (c, w, h) => { c.fillStyle = farba; for (let y = krok; y < h - 2; y += krok) for (let x = krok + (Math.round(y / krok) % 2 ? krok / 2 : 0); x < w - 2; x += krok) { c.beginPath(); c.arc(x, y, krok * .24, 0, 7); c.fill(); } });
+const perfor = (w, h, tmava) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: dierky(tmava ? 'rgba(0,0,0,.75)' : 'rgba(75,88,105,.8)', 1024, Math.max(32, Math.round(1024 * h / w)), 11), transparent: true, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 }));
+const miera = o => { o.userData.miera = true; return o; }; // z týchto dielov sa merajú rozmery
+
+const AUXM = {
+  nastenna(x) {
+    const g = new T.Group(), { s, m } = x, [W, H, D] = m.rozmery.map(mmU), st = s.model3d.slice(9), tm = s.farba !== 'biela', panel = latkaPanela(s), telom = mat(s.farby.telo, .45), spod = mat(s.farby.spodok, .5), chrom = mat(0xd5dae0, .18, { metalness: .9 }), tien = mat(tm ? 0x08090b : 0x59636f, .8);
+    const lam = new T.Group(); let py, ph; // stred a výška panela
+    if (st === 'c') {
+      miera(diel(telo([[0, -H / 2, .02], [0, H / 2, .03], [D * .97, H / 2, D * .2], [D * .97, -H * .27, .01], [D * .9, -H * .285, .01], [D * .9, -H * .42, .04], [D * .45, -H / 2, .05]], W, .025), telom, 0, 0, 0, g));
+      const linka = !!s.tvar.linka, hore = linka ? .36 : .4; ph = H * (hore + .265); py = H * (hore - .265) / 2;
+      miera(diel(doska(W - .004, ph, .05, .02, .05), panel, 0, py, D - .042, g));
+      if (linka) diel(kvader(W * .995, .022, .03, .006), s.farba === 'čierna' ? chrom : tien, 0, H * hore + .016, D - .018, g);
+      diel(kvader(W * .87, H * .18, .03, .01), tien, 0, -H * .375, D * .885, g);
+      lam.position.set(0, -H * .288, D * .915); g.add(lam); diel(kvader(W * .855, H * .165, .022, .01), spod, 0, -H * .0825, 0, lam); const p = perfor(W * .84, H * .15, tm); p.position.set(0, -H * .0825, .013); lam.add(p);
+    } else if (st === 'q') {
+      miera(diel(telo([[0, -H / 2, .03], [0, H / 2, .04], [D * .93, H / 2, D * .3], [D * .96, 0, .3], [D * .93, -H * .34, .06], [D * .82, -H * .46, .1], [D * .5, -H / 2, .06]], W, .1), telom, 0, 0, 0, g));
+      ph = H * .72; py = H * .035; miera(diel(doska(W * .992, ph, .06, .16, .03), panel, 0, py, D - .052, g));
+      if (s.tvar.linka) diel(kvader(W * .985, .018, .03, .006), chrom, 0, -H * .335, D - .02, g);
+      const f = diel(kvader(W * .865, H * .135, .04, .02), tien, 0, -H * .415, D * .88, g); f.rotation.x = .3;
+      lam.position.set(0, -H * .347, D * .955); g.add(lam); diel(kvader(W * .855, H * .13, .025, .012), spod, 0, -H * .065, 0, lam); lam.rotation.x = .32;
+    } else if (st === 'j') {
+      const uz = s.farba === 'čierna' ? .93 : .965;
+      miera(diel(telo([[0, -H * .3, .02], [0, H / 2, .04], [D * .9, H / 2, D * .22], [D * .95, H * .1, .3], [D * .92, -H * .32, .03]], W * .985, .06), telom, 0, 0, 0, g));
+      miera(diel(telo([[0, -H / 2, .03], [0, -H * .3, 0], [D * .92, -H * .3, 0], [D * .86, -H * .4, .12], [D * .6, -H / 2, .12]], W * uz, .08), spod, 0, 0, 0, g));
+      ph = H * .83; py = H * .083; miera(diel(doska(W, ph, .07, s.farba === 'čierna' ? .05 : .11, s.farba === 'čierna' ? .05 : .12), panel, 0, py, D - .064, g));
+      const f = diel(kvader(W * .84, H * .13, .03, .02), tien, 0, -H * .405, D * .8, g); f.rotation.x = .62;
+      lam.position.set(0, -H * .345, D * .925); g.add(lam); diel(kvader(W * .83, H * .125, .022, .01), spod, 0, -H * .062, 0, lam); lam.rotation.x = .6;
+    } else { // C-Pro: dve perforované lamely medzi zaoblenými bočnicami
+      miera(diel(telo([[0, -H * .46, .02], [0, H / 2, .03], [D * .92, H / 2, D * .18], [D * .95, -H * .24, .02], [D * .55, -H * .3, .05], [D * .5, -H * .46, .05]], W, .04), telom, 0, 0, 0, g));
+      ph = H * .74; py = H * .13; miera(diel(doska(W * .998, ph, .05, .13, .02), panel, 0, py, D - .042, g));
+      for (const q of [-1, 1]) for (const [y, z] of [[-.31, .8], [-.415, .62]]) miera(diel(new T.CylinderGeometry(H * .085, H * .085, W * .045, 32).rotateZ(Math.PI / 2), telom, q * W * .477, H * y, D * z, g));
+      for (const [y, z] of [[-.31, .8], [-.415, .62]]) { diel(new T.CylinderGeometry(H * .075, H * .075, W * .905, 28).rotateZ(Math.PI / 2), spod, 0, H * y, D * z, g); const p = perfor(W * .9, H * .1, true); p.position.set(0, H * y, D * z + H * .0765); g.add(p); }
+    }
+    rad(kvader(W * .82, .012, .03, .005), tien, 5, (o, i) => o.position.set(0, H / 2 + .001, D * (.14 + i * .11)), g).castShadow = false;
+    const z = D + .004; displej(H * .13, g, W * .37, py + ph * .02, z);
+    const dioda = new T.Mesh(new T.CircleGeometry(.014, 16), new T.MeshBasicMaterial({ color: 0x4ade80, toneMapped: false })); dioda.position.set(W * .37 + H * .19, py + ph * .02, z); g.add(dioda);
+    g.userData = { lamela: st === 'cpro' ? null : lam, zaklad: lam.rotation.x, stena: true };
+    return g;
+  },
+  konzola(x) {
+    const g = new T.Group(), [W, H, D] = x.m.rozmery.map(mmU), b = mat(x.s.farby.telo, .45), p = mat(x.s.farby.panel, .4), tien = mat(0x59636f, .8);
+    miera(diel(telo([[0, -H / 2, .03], [0, H / 2, .04], [D * .8, H / 2, .14], [D * .95, H * .36, .1], [D * .95, -H * .46, .08], [D * .85, -H / 2, .05]], W, .045), b, 0, 0, 0, g));
+    miera(diel(doska(W * .93, H * .6, .05, .06, .03), p, 0, H * .07, D - .042, g));
+    const d = perfor(W * .88, H * .53, false); d.position.set(0, H * .06, D + .003); g.add(d);
+    diel(kvader(W * .8, .02, D * .34, .01), tien, 0, H / 2 - .006, D * .42, g);
+    const lam = new T.Group(); lam.position.set(0, H / 2 + .002, D * .25); g.add(lam); diel(kvader(W * .79, .018, D * .33, .008), b, 0, 0, D * .165, lam); lam.rotation.x = -.45;
+    diel(kvader(W * .93, H * .012, .02, .004), tien, 0, -H * .255, D * .95, g);
+    diel(kvader(W * .9, H * .1, .02, .02), tien, 0, -H * .37, D * .948, g); rad(kvader(W * .89, .012, .03, .004), p, 5, (o, i) => o.position.set(0, -H * .41 + i * H * .02, D * .955), g);
+    displej(H * .06, g, W * .34, H * .415, D * .915).rotation.x = -.5;
+    g.userData = { lamela: lam, zaklad: -.45 }; return g;
+  },
+  podstropna(x) {
+    const g = new T.Group(), [W, H, D] = x.m.rozmery.map(mmU), b = mat(x.s.farby.telo, .45), p = mat(x.s.farby.panel, .4), tien = mat(0x4a525d, .8), sv = mat(0xd9dde1, .5);
+    miera(diel(telo([[0, -H / 2, .03], [0, H / 2, .04], [D * .62, H / 2, .2], [D * .98, H * .3, .3], [D * .98, -H * .47, .06], [D * .9, -H / 2, .04]], W, .05), b, 0, 0, 0, g));
+    miera(diel(doska(W * .955, H * .46, .04, .03, .02), p, 0, H * .06, D - .034, g));
+    diel(kvader(W * .88, H * .055, .08, .02), tien, 0, H * .425, D * .8, g).rotation.x = -.75;
+    const lam = new T.Group(); lam.position.set(0, H * .45, D * .77); g.add(lam); diel(kvader(W * .87, .016, .2, .008), p, 0, 0, .1, lam); lam.rotation.x = .45;
+    diel(kvader(W * .92, H * .33, .02, .02), tien, 0, -H * .315, D * .985, g);
+    const n = 15; rad(kvader(W * .915, .015, .03, .004), sv, n, (o, i) => o.position.set(0, -H * .47 + i * H * .31 / (n - 1), D * .995), g);
+    rad(kvader(.03, H * .325, .035, .005), sv, Math.round(W * 2), (o, i, k = Math.round(W * 2) - 1) => o.position.set(-W * .455 + i * W * .91 / k, -H * .315, D * .997), g);
+    diel(kvader(.13, .13, .02, .015), mat(0x101216, .3), W * .38, H * .2, D + .004, g); displej(.055, g, W * .38, H * .2, D + .018);
+    g.userData = { lamela: lam, zaklad: .45 }; return g;
+  },
+  kazeta(x) {
+    const g = new T.Group(), [B, V] = x.m.rozmery.map(mmU), [A, , P] = x.m.panel.map(mmU), kov = mat(x.s.farby.telo, .4, { metalness: .5 }), b = mat(x.s.farby.panel, .4), tien = mat(0x2c333c, .8), lam = [];
+    diel(kvader(B, B, V, .05), kov, 0, 0, -V / 2, g); for (const [a, c] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) diel(kvader(.12, .12, .03, .01), kov, a * B / 2, c * B / 2, -V * .35, g);
+    miera(diel(doska(A, A, P, .05, .05), b, 0, 0, 0, g)); const c = P;
+    diel(doska(A * .84, A * .84, .02, A * .2, A * .2), mat(0xe6e9ec, .5), 0, 0, c - .008, g); // zaoblený prstenec s výduchmi
+    diel(doska(A * .56, A * .56, .05, A * .07, A * .07), b, 0, 0, c, g);
+    diel(kvader(A * .46, A * .46, .012, .02), tien, 0, 0, c + .05, g); rad(kvader(A * .455, .022, .03, .006), b, 17, (o, i) => o.position.set(0, (i - 8) * A * .0268, c + .056), g); rad(kvader(.022, A * .455, .026, .006), b, 3, (o, i) => o.position.set((i - 1) * A * .15, 0, c + .058), g);
+    for (let i = 0; i < 4; i++) {
+      const k = new T.Group(); k.rotation.z = i * Math.PI / 2; g.add(k); diel(kvader(A * .5, A * .085, .02, .03), tien, 0, A * .355, c + .012, k);
+      const l = new T.Group(); l.position.set(0, A * .318, c + .025); k.add(l); diel(kvader(A * .49, A * .075, .016, .008), b, 0, A * .0375, 0, l); l.rotation.x = .5; lam.push(l);
+    }
+    g.position.z = V; const o = new T.Group(); o.add(g); o.userData = { lamely: lam, zaklad: .5, strop: true }; return o;
+  },
+  kanalova(x) {
+    const g = new T.Group(), [W, H, D] = x.m.rozmery.map(mmU), kov = mat(x.s.farby.telo, .35, { metalness: .55 }), iz = mat(x.s.farby.panel, .95), modra = mat(x.s.farby.spodok, .4, { metalness: .3 }), med = mat(0xc98a4b, .3, { metalness: .8 }), b = mat(0xe9ecee, .5);
+    miera(diel(kvader(W, H, D * .62, .02), kov, 0, 0, D * .31, g)); const s = new T.Shape(); s.moveTo(-W / 2, -H / 2); s.lineTo(W / 2, -H / 2); s.lineTo(W / 2, H / 2); s.lineTo(-W / 2, H / 2); s.closePath();
+    const d = new T.Path(), ow = W * .38, oh = H * .3; d.moveTo(-ow, -oh); d.lineTo(-ow, oh); d.lineTo(ow, oh); d.lineTo(ow, -oh); d.closePath(); s.holes.push(d);
+    miera(diel(new T.ExtrudeGeometry(s, { depth: D * .38, bevelEnabled: false }), iz, 0, 0, D * .62, g));
+    diel(kvader(ow * 2, oh * 1.9, .02, .005), modra, 0, 0, D * .68, g).rotation.x = -.35; rad(kvader(.008, oh * 1.9, .03, .002), mat(0x87b4dd, .4), 46, (o, i) => { o.position.set(-ow + .04 + i * (ow * 2 - .08) / 45, 0, D * .69); o.rotation.x = -.35; }, g);
+    for (const [w, h, X, Y] of [[ow * 2 + .1, .04, 0, oh + .02], [ow * 2 + .1, .04, 0, -oh - .02], [.04, oh * 2 + .08, ow + .02, 0], [.04, oh * 2 + .08, -ow - .02, 0]]) diel(kvader(w, h, .05, .008), kov, X, Y, D + .012, g);
+    diel(kvader(.3, H * .86, D * .42, .02), b, W / 2 + .15, 0, D * .32, g); for (const [z, y, k] of [[.68, .12, .05], [.76, -.02, .035]]) diel(new T.CylinderGeometry(k, k, .24, 16).rotateZ(Math.PI / 2), med, W / 2 + .12, y, D * z, g); diel(new T.CylinderGeometry(.05, .05, .2, 16).rotateZ(Math.PI / 2), b, W / 2 + .1, -H * .34, D * .86, g);
+    for (const a of [-1, 1]) for (const z of [.1, .9]) diel(kvader(.16, .02, .14, .01), kov, a * (W / 2 + .06), H / 2 - .03, D * z, g);
+    g.userData = { zhora: true }; return g;
+  },
+  vonkajsia(v) {
+    const g = new T.Group(), [W, H, D] = v.rozmery.map(mmU), b = mat(v.farba, .4), sv = mat(0xe2e5e8, .5), tm = mat(0x39424e, .55), z = D - .03, dva = v.styl === 'dva ventilátory', mriez = dva || v.styl === 'mriežka', bok = W * (mriez ? .28 : .27), R = Math.min(H * (dva ? .205 : .42), (W - bok) * .46), fx = -W / 2 + (W - bok) / 2 + .02, stredy = dva ? [H * .235, -H * .235] : [0], vr = [];
+    const s = new T.Shape(); s.moveTo(-W / 2, -H / 2); s.lineTo(W / 2, -H / 2); s.lineTo(W / 2, H / 2); s.lineTo(-W / 2, H / 2); s.closePath();
+    for (const y of stredy) { const d = new T.Path(); d.absarc(fx, y, R, 0, Math.PI * 2, true); s.holes.push(d); }
+    miera(diel(new T.ExtrudeGeometry(s, { depth: .05, bevelEnabled: true, bevelSize: .012, bevelOffset: -.012, bevelThickness: .01, bevelSegments: 2, curveSegments: 48 }), b, 0, 0, z - .05, g));
+    miera(diel(kvader(W, H, D * .6, .02), b, 0, 0, D * .3, g)); diel(kvader(W + .03, .05, D, .02), sv, 0, H / 2, D / 2, g);
+    for (const a of [-1, 1]) diel(kvader(.04, H - .02, D - .08, .015), b, a * (W / 2 - .02), 0, D / 2 - .02, g);
+    for (const y of stredy) {
+      diel(new T.CylinderGeometry(R, R, D * .3, 48, 1, true).rotateX(Math.PI / 2), mat(0x68737f, .6, { side: T.DoubleSide }), fx, y, z - D * .15, g); diel(new T.CircleGeometry(R, 48), mat(0x171c23, .8), fx, y, D * .605, g);
+      const l = vrtula(R * .9, mat(mriez ? 0x3c4654 : 0x48639a, .45), g); l.position.set(fx, y, z - D * .16); vr.push(l);
+      if (mriez) { const q = R * 1.06, n = 23; for (const a of [0, 1]) rad(kvader(a ? .01 : q * 2, a ? q * 2 : .01, .014, .003), tm, a ? 13 : n, (o, i) => { const p = -q + i * 2 * q / ((a ? 13 : n) - 1); o.position.set(fx + (a ? p : 0), y + (a ? 0 : p), z + .035 + a * .008); }, g); }
+      else { // špirálová mriežka
+        for (let i = 1; i <= 7; i++) diel(new T.TorusGeometry(R * (.14 + i * .123), .008, 6, 56), sv, fx, y, z + .03, g);
+        const kr = new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(R * .14, 0, 0), new T.Vector3(R * .62, R * .06, 0), new T.Vector3(R * .8, R * .6, 0)), 10, .008, 5); rad(kr, sv, 30, (o, i) => { o.position.set(fx, y, z + .034); o.rotation.z = i * Math.PI / 15; }, g);
+        diel(new T.CylinderGeometry(R * .15, R * .15, .03, 32).rotateX(Math.PI / 2), b, fx, y, z + .035, g);
+      }
+    }
+    const px = W / 2 - bok / 2;
+    if (v.styl === 'šípka') for (const a of [-1, 1]) { const o = diel(kvader(.014, H * .5, .012, .003), tm, W / 2 - bok + .02, a * H * .235, z + .012, g); o.rotation.z = a * .13; }
+    else { diel(doska(bok * .8, H * (dva ? .8 : .9), .03, .05, .05), sv, px, dva ? H * .04 : 0, z + .002, g); diel(doska(bok * .74, H * (dva ? .785 : .875), .036, .045, .045), b, px, dva ? H * .04 : 0, z + .004, g); if (mriez) diel(kvader(.2, .08, .03, .015), tm, px, dva ? 0 : H * .2, z + .04, g); }
+    diel(kvader(.12, H * .4, D * .45, .03), sv, W / 2 + .05, -H * .22, D * .5, g); for (const [y, k] of [[-.3, .045], [-.2, .03]]) diel(new T.CylinderGeometry(k, k, .1, 14).rotateZ(Math.PI / 2), mat(0xc98a4b, .3, { metalness: .8 }), W / 2 + .14, H * y, D * .5, g);
+    for (const a of [-1, 1]) diel(kvader(.2, .06, D + .06, .015), tm, a * W * .3, -H / 2 - .03, D / 2, g);
+    g.userData = { vrtule: vr }; return g;
+  }
+};
+/* vnútorné jednotky pod sebou, vonkajšia vedľa nich; všetko v skutočnom pomere veľkostí */
+function auxModel(t) {
+  const k = TMSAux.rozober(t), g = new T.Group(), u = { vrtule: [], lamely: [], casti: [] }, kusy = k.vnut.map(x => ({ x, o: (AUXM[x.s.typ])(x), r: x.m.panel ? [x.m.panel[0], x.m.panel[1]] : x.m.rozmery }));
+  const V = kusy.reduce((a, p) => a + mmU(p.r[1]), 0) + .3 * (kusy.length - 1), S = kusy.length ? Math.max(...kusy.map(p => mmU(p.r[0]))) : 0, hv = k.von ? mmU(k.von.rozmery[1]) : 0; let y = k.von && kusy.length === 1 ? Math.max(hv, V) / 2 : V / 2; // jedna jednotka je zarovnaná hornou hranou s vonkajšou
+  for (const p of kusy) { const h = mmU(p.r[1]); p.o.position.y = y - h / 2; y -= h + .3; p.o.userData.id = p.x.id; g.add(p.o); u.casti.push(p.o); const q = p.o.userData; if (q.lamela) u.lamely.push([q.lamela, q.zaklad]); for (const l of q.lamely || []) u.lamely.push([l, q.zaklad]); }
+  if (k.von) { const o = AUXM.vonkajsia(k.von); o.userData.id = '*' + k.von.id; if (kusy.length) o.position.set(S / 2 + .5 + mmU(k.von.rozmery[0]) / 2, 0, 0); g.add(o); u.casti.push(o); u.vrtule = o.userData.vrtule; }
+  const t0 = k.vnut[0] ? k.vnut[0].s.typ : 'vonkajsia'; u.stena = t0 === 'nastenna'; u.strop = t0 === 'kazeta' && !k.von; u.smer = t0 === 'kazeta' ? [-.3, -.22, 1] : t0 === 'kanalova' ? [.5, .55, 1] : k.von && !k.vnut.length ? [.42, .3, 1] : [k.von ? -.42 : -.5, .22, 1];
+  g.userData = u; return g;
+}
+/* skutočné rozmery nakresleného modelu v mm, na kontrolu */
+function zmeraj(model) {
+  model.updateWorldMatrix(true, true);
+  return (model.userData.casti || []).map(o => {
+    const b = new T.Box3(), inv = o.matrixWorld.clone().invert();
+    o.traverse(x => { if (x.userData.miera) { x.geometry.computeBoundingBox(); b.union(x.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(x.matrixWorld))); } });
+    return { id: o.userData.id, mm: b.getSize(new T.Vector3()).toArray().map(v => Math.round(v * 250)) };
+  });
+}
+
 /* scéna s jedným modelom: vystredený, rovnako veľký, so svetlom a tieňom */
 function vystava(t) {
-  const scena = new T.Scene(), model = (MODEL[t] || nastenna)(null, latky()), box = new T.Box3().setFromObject(model), s = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3()), k = 2 / Math.max(s.x * .62, s.y, s.z);
+  const scena = new T.Scene(), aux = /^aux:/.test(t), model = aux ? auxModel(t) : (MODEL[t] || nastenna)(null, latky()), box = new T.Box3().setFromObject(model), s = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3()), k = 2 / Math.max(s.x * .62, s.y, s.z);
   const drziak = new T.Group(); model.position.sub(c); drziak.add(model); drziak.scale.setScalar(k); scena.add(drziak);
   scena.environment = okolie; scena.environmentIntensity = .5;
-  const sl = new T.DirectionalLight(0xffffff, 1.75), strop = model.userData.strop, stena = t === 'nastenna' || t === 'bezprievanova'; sl.position.set(-2, strop ? 1.2 : 5, 3.1); sl.castShadow = true; sl.shadow.mapSize.set(1024, 1024); sl.shadow.radius = 5; sl.shadow.normalBias = .02;
+  const sl = new T.DirectionalLight(0xffffff, 1.75), strop = model.userData.strop, stena = aux ? model.userData.stena : t === 'nastenna' || t === 'bezprievanova'; sl.position.set(-2, strop ? 1.2 : 5, 3.1); sl.castShadow = true; sl.shadow.mapSize.set(1024, 1024); sl.shadow.radius = 5; sl.shadow.normalBias = .02;
   Object.assign(sl.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: .5, far: 12 }); scena.add(sl);
   if (!strop) { const p = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ color: 0x0b1f3a, opacity: .2 })); if (stena) p.position.z = -s.z * k / 2 - .01; else { p.rotation.x = -Math.PI / 2; p.position.y = -s.y * k / 2 - .01; } p.receiveShadow = true; scena.add(p); }
   const kamera = new T.PerspectiveCamera(28, 1.5, .1, 60), polomer = Math.hypot(s.x, s.y, s.z) * k / 2;
-  const smer = new T.Vector3(...(t === 'kazeta' ? [-.22, -.12, 1] : [t === 'vonkajsia' || t === 'multi' ? .42 : -.5, strop ? -.3 : .3, 1])).normalize(), okraj = s.y > s.x ? 1 : .88;
+  const smer = new T.Vector3(...(aux ? model.userData.smer : t === 'kazeta' ? [-.22, -.12, 1] : [t === 'vonkajsia' || t === 'multi' ? .42 : -.5, strop ? -.3 : .3, 1])).normalize(), okraj = s.y > s.x ? 1 : .88;
+  if (aux) { // presné orezanie: dlhá jednotka vyplní celú šírku
+    const px = new T.Vector3(smer.z, 0, -smer.x).normalize(), hx = (Math.abs(px.x) * s.x + Math.abs(px.z) * s.z) * k / 2, hy = s.y * k / 2 * .97 + s.z * k * .2, hz = (Math.abs(smer.x) * s.x + smer.z * s.z) * k / 2, tg = Math.tan(T.MathUtils.degToRad(14));
+    return { scena, kamera, model, polomer, smer, vzdialenost: pomer => Math.max(hy / tg, hx / (tg * pomer)) * 1.06 + hz * .8 };
+  }
   return { scena, kamera, model, polomer, smer, vzdialenost: pomer => polomer / Math.sin(T.MathUtils.degToRad(14)) * (pomer < 1.3 ? 1.3 / Math.max(.5, pomer) : 1) * okraj };
 }
 function pohyb(model, cas, dt) {
   const u = model.userData; for (const v of u.vrtule || []) v.rotation.z -= dt * 7;
-  const k = Math.sin(cas * .9) * .22; if (u.lamela) u.lamela.rotation.x = u.zaklad + k; for (const l of u.lamely || []) l.rotation.x = u.zaklad + k;
+  const k = Math.sin(cas * .9) * .22; if (u.lamela) u.lamela.rotation.x = u.zaklad + k; for (const l of u.lamely || []) if (l.isObject3D) l.rotation.x = u.zaklad + k; else l[0].rotation.x = l[1] + k * .8;
 }
 
 /* ---------- interaktívna ukážka ---------- */
@@ -245,9 +401,9 @@ async function ukazka(host, t) {
   kamera.position.copy(smer);
   const o = new T.OrbitControls(kamera, platno); o.enablePan = false; o.enableDamping = true; o.dampingFactor = .09; o.enableZoom = false; o.autoRotateSpeed = 1.1; o.minPolarAngle = .35; o.maxPolarAngle = model.userData.strop ? 2.6 : 1.62;
   platno.style.touchAction = 'pan-y'; // zvislý ťah prstom ďalej posúva stránku
-  platno.tabIndex = 0; platno.setAttribute('role', 'img'); platno.setAttribute('aria-label', '3D model: ' + TYPY[t] + '. Šípkami sa otáča.');
+  platno.tabIndex = 0; platno.setAttribute('role', 'img'); platno.setAttribute('aria-label', '3D model: ' + nazov(t) + '. Šípkami sa otáča.');
   let cas = 0, dotyk = false, zakl = 0;
-  const z = { scena, kamera, t,
+  const z = { scena, kamera, t, model,
     krok(dt) { cas += dt; if (z.hybe) pohyb(model, cas, dt); o.autoRotate = z.hybe && !dotyk; o.enableDamping = z.hybe; const zmena = o.update(dt); return z.hybe ? true : zmena ? 'este' : false; },
     prisposob(w, h) { const n = v.vzdialenost(w / h), p = zakl ? kamera.position.length() / zakl : 1; zakl = n; o.minDistance = n * .45; o.maxDistance = n * 1.5; kamera.position.setLength(n * p); o.update(); },
     otoc(a) { dotyk = true; kamera.position.applyAxisAngle(new T.Vector3(0, 1, 0), a); o.update(); prekresli(); },
@@ -318,7 +474,8 @@ async function scena(host, body) {
   pripoj(host, z); return true;
 }
 
-window.TMS3D = { TYPY, typ, ukazka, scena, snimka, prekresli, odpoj,
+const nazov = t => TYPY[t] || (window.TMSAux ? TMSAux.nazov(t) : '');
+window.TMS3D = { TYPY, typ, nazov, ukazka, scena, snimka, prekresli, odpoj,
   otoc: a => ziva && ziva.otoc && ziva.otoc(a), zoom: f => ziva && ziva.zoom && ziva.zoom(f), vychodzi: () => ziva && ziva.vychodzi && ziva.vychodzi(),
-  stav: () => { const z = zije() ? ziva : null, p = ziva && ziva.kamera.position; return { bezi: !!(z && raf && z.hybe), typ: ziva ? ziva.t : '', uhol: p ? Math.atan2(p.x, p.z) : 0, vzdialenost: p ? p.length() : 0, setri: slabe > 0 }; } };
+  stav: () => { const z = zije() ? ziva : null, p = ziva && ziva.kamera.position; return { bezi: !!(z && raf && z.hybe), typ: ziva ? ziva.t : '', uhol: p ? Math.atan2(p.x, p.z) : 0, vzdialenost: p ? p.length() : 0, setri: slabe > 0, casti: ziva && ziva.model ? zmeraj(ziva.model) : [] }; } };
 })();
