@@ -147,6 +147,7 @@ for (const [w, h] of [[390, 844], [844, 390], [320, 640]]) test('AUX v mobile ' 
   const zle = await r.page.evaluate(() => [Math.max(document.scrollingElement.scrollWidth, document.querySelector('#view').getBoundingClientRect().right) - innerWidth > 1 && 'šírka', ...[...document.querySelectorAll('#m3-box button,#m3-box select,#tbody select.m3s')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.height < 43.5 || b.right > innerWidth + 1); }).map(e => e.outerHTML.slice(0, 60))].filter(Boolean));
   expect(zle).toEqual([]);
   await r.page.waitForFunction(() => TMS3D.stav().typ === 'aux:JP-24+*V900C');
+  expect(await r.page.locator('#m3-box canvas').evaluate(c => [c.style.touchAction, c.tabIndex, c.getAttribute('aria-label')]), 'ovládanie ostane aj po zmene modelu').toEqual(['pan-y', 0, '3D model: AUX J-Smart Art 24 (1151 × 329 × 245 mm) s vonkajšou jednotkou. Šípkami sa otáča.']);
   const a = await r.page.evaluate(() => TMS3D.stav().uhol); await r.page.locator('#m3-box canvas').press('ArrowRight'); expect(Math.abs(await r.page.evaluate(() => TMS3D.stav().uhol) - a)).toBeGreaterThan(.1);
   expect(r.errors).toEqual([]); await r.context.close();
 });

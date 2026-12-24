@@ -400,8 +400,6 @@ async function ukazka(host, t) {
   const v = vystava(t), { scena, kamera, model, smer } = v;
   kamera.position.copy(smer);
   const o = new T.OrbitControls(kamera, platno); o.enablePan = false; o.enableDamping = true; o.dampingFactor = .09; o.enableZoom = false; o.autoRotateSpeed = 1.1; o.minPolarAngle = .35; o.maxPolarAngle = model.userData.strop ? 2.6 : 1.62;
-  platno.style.touchAction = 'pan-y'; // zvislý ťah prstom ďalej posúva stránku
-  platno.tabIndex = 0; platno.setAttribute('role', 'img'); platno.setAttribute('aria-label', '3D model: ' + nazov(t) + '. Šípkami sa otáča.');
   let cas = 0, dotyk = false, zakl = 0;
   const z = { scena, kamera, t, model,
     krok(dt) { cas += dt; if (z.hybe) pohyb(model, cas, dt); o.autoRotate = z.hybe && !dotyk; o.enableDamping = z.hybe; const zmena = o.update(dt); return z.hybe ? true : zmena ? 'este' : false; },
@@ -415,7 +413,10 @@ async function ukazka(host, t) {
     ['keydown', e => { const a = { ArrowLeft: -.25, ArrowRight: .25 }[e.key], f = { ArrowUp: .88, ArrowDown: 1.14 }[e.key]; if (a) z.otoc(a); else if (f) z.zoom(f); else return; e.preventDefault(); }]];
   for (const [n, f] of pocuvaj) platno.addEventListener(n, f);
   o.addEventListener('change', () => { if (!raf) { if (zije()) raf = requestAnimationFrame(ram); } });
-  pripoj(host, z); return true;
+  pripoj(host, z); // až po odpojení predošlého modelu, ten plátnu ovládanie zruší
+  platno.style.touchAction = 'pan-y'; // zvislý ťah prstom ďalej posúva stránku
+  platno.tabIndex = 0; platno.setAttribute('role', 'img'); platno.setAttribute('aria-label', '3D model: ' + nazov(t) + '. Šípkami sa otáča.');
+  return true;
 }
 
 /* ---------- obrázok do tlače ---------- */
