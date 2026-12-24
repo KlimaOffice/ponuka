@@ -1408,7 +1408,7 @@ const Cloud = Object.assign({}, TMSKlima.client, {
     return out;
   },
   /* synchronizácia zmien od iných používateľov */
-  typing(){ const a=document.activeElement; return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); },
+  typing(){ const a=document.activeElement; return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...document.querySelectorAll('canvas[data-sig]')].some(c=>c._dirty); },   // ani rozpracovaný podpis sa nesmie prekresliť
   async poll(){
     if(!this.on||this.busy||this.typing()) return; this.busy=true;
     try{ if(await this.E.pull()) this.dirty=true; this.paint(); }catch(e){ this.expired(e); }
@@ -3550,17 +3550,26 @@ function sigBox(m,key,label){
   return `<div class="sigbox"><div class="sig-lbl">${label}</div>${v?`<div class="sig-pad"><img src="${v}" alt="Podpis"></div><div class="sig-acts"><span class="hint">Podpísané ${m[key+'At']?dfmt(isoDay(m[key+'At'])):''}</span><button class="btn small ghost" data-act="sig-clear" data-k="${key}">Podpísať znova</button></div>`
     :`<div class="sig-pad"><canvas data-sig="${key}"></canvas><span class="sig-line">podpis</span></div><div class="sig-acts"><span class="hint">Podpíšte sa prstom alebo myšou</span><button class="btn small ghost" data-act="sig-reset" data-k="${key}">Vymazať</button><button class="btn small primary" data-act="sig-save" data-k="${key}">Uložiť podpis</button></div>`}</div>`;
 }
+/* Plátno má vždy toľko bodov, koľko zaberá na displeji. Po otočení alebo zmene veľkosti sa ťahy prekreslia v novej mierke (c._s = ťahy v pôvodných súradniciach, c._b = ich plocha, c._t = mierka a posun). */
+function sigFit(c){
+  const w=c.clientWidth, h=c.clientHeight, dpr=window.devicePixelRatio||1; if(!w||!h) return;   // clientWidth neovplyvní úvodná animácia karty
+  const bw=Math.round(w*dpr), bh=Math.round(h*dpr); if(c._t&&c.width===bw&&c.height===bh) return;
+  let [x0,y0,x1,y1]=c._s.length?c._b:[0,0,w,h];
+  c._s.flat().forEach(p=>{ x0=Math.min(x0,p[0]-3); y0=Math.min(y0,p[1]-3); x1=Math.max(x1,p[0]+3); y1=Math.max(y1,p[1]+3); });
+  const k=Math.min(w/(x1-x0),h/(y1-y0)); c._b=[x0,y0,x1,y1]; c._t=[k,(w-(x1-x0)*k)/2-x0*k,(h-(y1-y0)*k)/2-y0*k];
+  c.width=bw; c.height=bh; const x=c.getContext('2d'), sx=bw/w, sy=bh/h; x.setTransform(sx*k,0,0,sy*k,sx*c._t[1],sy*c._t[2]);
+  x.lineWidth=2.3; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle=x.fillStyle='#0f1b2d';
+  c._s.forEach(l=>l.forEach((p,n)=>sigLine(x,l[n-1],p)));
+}
+function sigLine(x,a,b){ x.beginPath(); if(a){ x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke(); } else { x.arc(b[0],b[1],1.15,0,7); x.fill(); } }
 function sigInit(){
   document.querySelectorAll('canvas[data-sig]').forEach(c=>{
-    if(c._sig) return; c._sig=1;
-    const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1; if(!r.width) return;
-    c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr);
-    const x=c.getContext('2d'); x.scale(dpr,dpr); x.lineWidth=2.3; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle=x.fillStyle='#0f1b2d';
-    let on=false,last=null; c._dirty=false;
-    const pt=e=>{ const b=c.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top]; };
-    c.addEventListener('pointerdown',e=>{ e.preventDefault(); on=true; last=pt(e); try{c.setPointerCapture(e.pointerId);}catch(_){} x.beginPath(); x.arc(last[0],last[1],1.15,0,7); x.fill(); c._dirty=true; });
-    c.addEventListener('pointermove',e=>{ if(!on) return; const p=pt(e); x.beginPath(); x.moveTo(last[0],last[1]); x.lineTo(p[0],p[1]); x.stroke(); last=p; });
-    const end=()=>{ on=false; }; c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); c.addEventListener('pointerleave',end);
+    if(c._s) return; c._s=[]; c._dirty=false; let on=null;   // on = prst, ktorý práve kreslí
+    const add=e=>{ const r=c.getBoundingClientRect(), [k,ox,oy]=c._t, l=c._s[c._s.length-1], p=[((e.clientX-r.left)*c.clientWidth/r.width-ox)/k,((e.clientY-r.top)*c.clientHeight/r.height-oy)/k]; sigLine(c.getContext('2d'),l[l.length-1],p); l.push(p); };
+    c.addEventListener('pointerdown',e=>{ if(on!==null) return; e.preventDefault(); sigFit(c); if(!c._t) return; on=e.pointerId; try{c.setPointerCapture(on);}catch(_){} c._s.push([]); add(e); c._dirty=true; });
+    c.addEventListener('pointermove',e=>{ if(e.pointerId===on) add(e); });
+    const end=e=>{ if(e.pointerId===on) on=null; }; c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); c.addEventListener('pointerleave',end);
+    sigFit(c); new ResizeObserver(()=>sigFit(c)).observe(c);
   });
 }
 function sigData(c){
@@ -3574,7 +3583,7 @@ function sigData(c){
 }
 async function sigAct(act,k){
   const m=curMo(); if(!m) return;
-  if(act==='sig-reset'){ const c=document.querySelector(`canvas[data-sig="${k}"]`); if(c){ c.getContext('2d').clearRect(0,0,c.width,c.height); c._dirty=false; } return; }
+  if(act==='sig-reset'){ const c=document.querySelector(`canvas[data-sig="${k}"]`); if(c){ c._s=[]; c._t=null; c._dirty=false; sigFit(c); } return; }
   if(act==='sig-clear'){ m[k]=''; m[k+'At']=''; await persist('montaze/'+m.id,m); renderView(); return; }
   const c=document.querySelector(`canvas[data-sig="${k}"]`); if(!c||!c._dirty){ toast('Najprv sa podpíšte do rámčeka.'); return; }
   m[k]=sigData(c); m[k+'At']=new Date().toISOString(); await persist('montaze/'+m.id,m); renderView(); toast('Podpis uložený. Bude na stiahnutom protokole.');

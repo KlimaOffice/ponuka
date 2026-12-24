@@ -111,3 +111,49 @@ test('index.html je rovnaká ako šablóna SHARE_SITE v Klima Office', () => {
   const f = n => fs.readFileSync(path.join(__dirname, '..', n), 'utf8'), n = x => x.replace(/\r\n/g, '\n').trim();
   expect(n(JSON.parse(f('klima-office.html').match(/const SHARE_SITE = ("(?:[^"\\]|\\.)*");/)[1])) === n(f('index.html')).replace(/URL_='[^']*', KEY_='[^']*'/, "URL_='__URL__', KEY_='__KEY__'")).toBe(true);
 });
+
+// ---- podpis v protokole ----
+const PODPIS = "S.cpTab='mont';S.moId=S.montaze[0].id";
+// zvislé stredy čiary (v CSS px obrazovky) nameraných z pixelov plátna; null = v tom mieste nič nie je
+const ciara = (p, x, y) => p.evaluate(([x, y]) => {
+  const c = document.querySelector('canvas[data-sig]'), r = c.getBoundingClientRect(), k = c.width / r.width, kv = c.height / r.height, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  const plne = (X, Y) => { const i = (Math.floor((Y - r.top) * kv) * c.width + Math.floor((X - r.left) * k)) * 4; return d[i + 3] > 60; };
+  const naOsi = (vod) => { let a = null, b = null; for (let t = -40; t <= 40; t += .25) if (plne(vod ? x + t : x, vod ? y : y + t)) { if (a === null) a = t; b = t; } return a === null ? null : (a + b) / 2; };
+  return { vodorovne: naOsi(true), zvisle: naOsi(false) };
+}, [x, y]);
+const tah = async (p, body) => { await p.mouse.move(...body[0]); await p.mouse.down(); for (const b of body.slice(1)) await p.mouse.move(...b, { steps: 6 }); await p.mouse.up(); };
+const ram = p => p.evaluate(() => { const c = document.querySelector('canvas[data-sig]'); c.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+
+for (const [nazov, a, b, dpr] of [['telefón', [390, 844], [844, 390], 3], ['telefón', [390, 844], [844, 390], 2], ['tablet', [768, 1024], [1024, 768], 2]]) {
+  test('podpis: ' + nazov + ' (DPR ' + dpr + ') po otočení kreslí presne pod prstom a nestratí sa', async ({ browser }) => {
+    const r = await open(browser, 'klima-office.html', { viewport: { width: a[0], height: a[1] }, hasTouch: true, isMobile: true, deviceScaleFactor: dpr, locale: 'sk-SK' }, []), p = r.page;
+    await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded); await p.evaluate('(' + seed + ')()'); await show(p, go('cp', PODPIS));
+    const skontroluj = async (kde, fx) => {   // kríž: zvislá čiara v podiele fx šírky, vodorovná v 60 % výšky
+      const m = await ram(p), x = m.x + m.w * fx, y = m.y + m.h * .3;
+      await tah(p, [[x, m.y + 15], [x, m.y + m.h * .5]]); const v = await ciara(p, x, y);
+      expect(v.vodorovne, kde + ': čiara je pod prstom vodorovne').not.toBeNull(); expect(Math.abs(v.vodorovne), kde + ' vodorovne ' + v.vodorovne).toBeLessThanOrEqual(1);
+      const y2 = m.y + m.h * .7; await tah(p, [[x - 30, y2], [x + 30, y2]]); const h = await ciara(p, x + 20, y2);   // vedľa zvislého ťahu
+      expect(h.zvisle, kde + ': čiara je pod prstom zvisle').not.toBeNull(); expect(Math.abs(h.zvisle), kde + ' zvisle ' + h.zvisle).toBeLessThanOrEqual(1);
+    };
+    await skontroluj('pred otočením', .3);
+    await p.setViewportSize({ width: b[0], height: b[1] }); await p.waitForTimeout(250);
+    const m = await ram(p); expect((await ciara(p, m.x + m.w * .3, m.y + m.h * .3)).vodorovne, 'pôvodný podpis ostal').not.toBeNull();
+    await skontroluj('po otočení', .8);
+    await p.setViewportSize({ width: a[0], height: a[1] }); await p.waitForTimeout(250); await skontroluj('po otočení späť', .55);
+    await p.click('[data-act=sig-save][data-k=signCust], [data-act=sig-save]'); await expect(p.locator('.sig-pad img').first()).toBeVisible();
+    expect(r.errors || []).toEqual([]); await r.context.close();
+  });
+}
+
+test('podpis: vymazanie, opakované otáčanie ani podpis pri okraji nič neodrežú, uložený obrázok je celý', async ({ browser }) => {
+  const r = await open(browser, 'klima-office.html', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, locale: 'sk-SK' }, []), p = r.page;
+  await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded); await p.evaluate('(' + seed + ')()'); await show(p, go('cp', PODPIS));
+  let m = await ram(p); await tah(p, [[m.x + 20, m.y + 40], [m.x + m.w - 6, m.y + 90]]);
+  const rozsah = () => p.evaluate(() => { const c = document.querySelector('canvas[data-sig]'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let a = 1e9, b = -1; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 60) { a = Math.min(a, x); b = Math.max(b, x); } return { od: a / c.width, do: b / c.width, sirka: (b - a) / devicePixelRatio }; });
+  const pred = await rozsah();
+  for (let i = 0; i < 3; i++) { await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(120); const u = await rozsah(); expect(u.od).toBeGreaterThan(0); expect(u.do, 'pravý okraj sa neodrezal').toBeLessThan(1 - 1 / 400); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(120); }
+  const po = await rozsah(); expect(Math.abs(po.sirka - pred.sirka), 'po troch otočeniach má podpis pôvodnú veľkosť').toBeLessThan(3);
+  await p.click('[data-act=sig-reset]'); expect((await rozsah()).do, 'vymazané').toBeLessThan(0);
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(120); expect((await rozsah()).do, 'po otočení sa vymazaný podpis nevráti').toBeLessThan(0);
+  expect(r.errors).toEqual([]); await r.context.close();
+});
