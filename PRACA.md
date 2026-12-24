@@ -26,7 +26,7 @@ Záloha pred prácou: `E:\TMS-zaloha8`. História starších verzií je v gite (
 ## 1. Čo máš urobiť ty
 
 **Nová verzia 7.1.0:**
-1. Zatvor TMS (aj ikonu pri hodinách) a spusti `E:\TMS\TMS\dist\TMS-Setup-7.1.0.exe`. Nespúšťal som ho, v počítači máš zatiaľ 7.0.0.
+1. V tvojom počítači je 7.1.0 už nainštalovaná (24. 12. 2026). Kópia údajov appky spred inštalácie je v `E:\TMS-zaloha8-udaje-appky`, je v nej aj prihlásenie, nikomu ju neposielaj.
 2. Do tabletu a telefónu nainštaluj `E:\TMS\dist\TMS-android-release.apk` cez starú verziu (časť 2), údaje ostanú.
 3. Na webe stačí stránku obnoviť.
 4. Vyskúšaj podpis na svojom tablete na šírku a pošli si jednu skúšobnú ponuku mailom.
@@ -154,7 +154,7 @@ Navyše: web sa otvorí aj bez internetu a dá sa pridať na plochu, horná liš
 
 ## 6. Čo ostáva
 
-- Nainštalovať 7.1.0 a nové APK (časť 1).
+- Nainštalovať nové APK do telefónu a tabletu (časť 1).
 - Ak si to ešte neurobil: spustiť SQL a nastaviť Supabase (časť 1). Dovtedy sa moduly 1, 3, 4, 5, 6 ukladajú len v zariadení.
 - Odložiť si kópiu podpisového kľúča Android appky.
 - Vyskúšať na skutočnom telefóne, najmä na iPhone.
