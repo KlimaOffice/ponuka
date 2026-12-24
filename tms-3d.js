@@ -22,6 +22,7 @@ function typ(nazov, zariadenie) {
 
 /* ---------- jedno plátno pre celú appku ---------- */
 let T = null, r = null, platno = null, okolie = null, ziva = null, raf = 0, cakanie = null;
+let slabe = 0; // 0 = všetko, 1 = menej bodov a tieň stojí, 2 = pokojný obraz; platí, kým sa stránka neobnoví
 const nacitaj = () => window.THREE ? Promise.resolve(window.THREE) : cakanie || (cakanie = new Promise((ok, no) => {
   const s = document.createElement('script'); s.src = 'tms-three.js';
   s.onload = () => ok(window.THREE); s.onerror = () => { cakanie = null; s.remove(); no(new Error('3D sa nepodarilo načítať')); };
@@ -34,6 +35,8 @@ async function priprav() {
   if (!window.WebGL2RenderingContext) return false;
   const gl = c.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' });
   if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info'); // bez grafickej karty kreslí procesor a každý pohyb by brzdil celú stránku
+  if (info && /swiftshader|llvmpipe|softpipe|basic render|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) slabe = 2;
   T = await nacitaj();
   if (r) return true; // medzitým to stihlo iné miesto
   r = new T.WebGLRenderer({ canvas: c, context: gl, antialias: true, alpha: true });
@@ -60,19 +63,19 @@ function ram(t) {
 /* slabšie zariadenie: najprv menej bodov a bez tieňov, potom pokojný obraz */
 function uspora(z, ms) {
   z.n = (z.n === undefined ? -4 : z.n) + 1; if (z.n <= 0) return; // prvé snímky brzdí príprava
-  z.sum = (z.sum || 0) + ms; if (z.n < 45 && (z.n < 5 || z.sum < 1200)) return;
+  z.sum = (z.sum || 0) + Math.min(ms, 250); if (z.n < 45 && (z.n < 5 || z.sum < 1200)) return;
   const priemer = z.sum / z.n; z.n = z.sum = 0;
   if (priemer < 26) return;
-  if (!z.setri) { z.setri = true; r.shadowMap.autoUpdate = false; velkost(); } else if (priemer > 45) z.hybe = false;
+  if (!slabe && priemer < 120) { slabe = 1; r.shadowMap.autoUpdate = false; velkost(); } else if (priemer > 45) { slabe = 2; z.hybe = false; velkost(); }
 }
 function velkost() {
   const z = ziva; if (!z) return; const w = z.host.clientWidth, h = z.host.clientHeight; if (!w || !h) return;
-  r.setPixelRatio(z.setri ? 1 : Math.min(2, devicePixelRatio || 1)); r.setSize(w, h, false);
+  r.setPixelRatio(slabe ? 1 : Math.min(2, devicePixelRatio || 1)); r.setSize(w, h, false);
   z.kamera.aspect = w / h; z.kamera.updateProjectionMatrix(); if (z.prisposob) z.prisposob(w, h); kresli();
 }
 function pripoj(host, z) {
-  odpoj(); ziva = Object.assign(z, { host, vidno: true, hybe: !pokoj() });
-  z.scena.environment = okolie; r.shadowMap.autoUpdate = true; host.prepend(platno); velkost();
+  odpoj(); ziva = Object.assign(z, { host, vidno: true, hybe: !pokoj() && slabe < 2 });
+  z.scena.environment = okolie; r.shadowMap.autoUpdate = !slabe; r.shadowMap.needsUpdate = true; host.prepend(platno); velkost();
   z.ro = new ResizeObserver(() => ziva === z && velkost()); z.ro.observe(host);
   z.io = new IntersectionObserver(e => { z.vidno = e[e.length - 1].isIntersecting; spusti(); }); z.io.observe(host);
   spusti();
@@ -240,12 +243,12 @@ async function ukazka(host, t) {
   if (!await priprav() || !host.isConnected) return false;
   const v = vystava(t), { scena, kamera, model, smer } = v;
   kamera.position.copy(smer);
-  const o = new T.OrbitControls(kamera, platno); o.enablePan = false; o.enableDamping = !pokoj(); o.dampingFactor = .09; o.enableZoom = false; o.autoRotateSpeed = 1.1; o.minPolarAngle = .35; o.maxPolarAngle = model.userData.strop ? 2.6 : 1.62;
+  const o = new T.OrbitControls(kamera, platno); o.enablePan = false; o.enableDamping = true; o.dampingFactor = .09; o.enableZoom = false; o.autoRotateSpeed = 1.1; o.minPolarAngle = .35; o.maxPolarAngle = model.userData.strop ? 2.6 : 1.62;
   platno.style.touchAction = 'pan-y'; // zvislý ťah prstom ďalej posúva stránku
   platno.tabIndex = 0; platno.setAttribute('role', 'img'); platno.setAttribute('aria-label', '3D model: ' + TYPY[t] + '. Šípkami sa otáča.');
   let cas = 0, dotyk = false, zakl = 0;
   const z = { scena, kamera, t,
-    krok(dt) { cas += dt; if (z.hybe) pohyb(model, cas, dt); o.autoRotate = z.hybe && !dotyk; const zmena = o.update(dt); return z.hybe ? true : zmena ? 'este' : false; },
+    krok(dt) { cas += dt; if (z.hybe) pohyb(model, cas, dt); o.autoRotate = z.hybe && !dotyk; o.enableDamping = z.hybe; const zmena = o.update(dt); return z.hybe ? true : zmena ? 'este' : false; },
     prisposob(w, h) { const n = v.vzdialenost(w / h), p = zakl ? kamera.position.length() / zakl : 1; zakl = n; o.minDistance = n * .45; o.maxDistance = n * 1.5; kamera.position.setLength(n * p); o.update(); },
     otoc(a) { dotyk = true; kamera.position.applyAxisAngle(new T.Vector3(0, 1, 0), a); o.update(); prekresli(); },
     zoom(f) { dotyk = true; kamera.position.setLength(Math.min(o.maxDistance, Math.max(o.minDistance, kamera.position.length() * f))); o.update(); prekresli(); },
@@ -317,5 +320,5 @@ async function scena(host, body) {
 
 window.TMS3D = { TYPY, typ, ukazka, scena, snimka, prekresli, odpoj,
   otoc: a => ziva && ziva.otoc && ziva.otoc(a), zoom: f => ziva && ziva.zoom && ziva.zoom(f), vychodzi: () => ziva && ziva.vychodzi && ziva.vychodzi(),
-  stav: () => { const z = zije() ? ziva : null, p = ziva && ziva.kamera.position; return { bezi: !!(z && raf && z.hybe), typ: ziva ? ziva.t : '', uhol: p ? Math.atan2(p.x, p.z) : 0, vzdialenost: p ? p.length() : 0, setri: !!(ziva && ziva.setri) }; } };
+  stav: () => { const z = zije() ? ziva : null, p = ziva && ziva.kamera.position; return { bezi: !!(z && raf && z.hybe), typ: ziva ? ziva.t : '', uhol: p ? Math.atan2(p.x, p.z) : 0, vzdialenost: p ? p.length() : 0, setri: slabe > 0 }; } };
 })();

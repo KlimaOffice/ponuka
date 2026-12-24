@@ -14,6 +14,7 @@ const start = async (browser, { width = 1280, height = 800, mobil = false, init,
   return { ...r, errors, three, js: k => r.page.evaluate('(()=>{' + k + '})()') };
 };
 const CLOVEK = () => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); // efekty sa v testoch inak vypínajú
+const KARTA = () => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); const f = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function (p) { return p === 37446 ? 'Skúšobná grafika' : f.call(this, p); }; }; // testovací prehliadač kreslí procesorom, tu sa tvári, že má grafickú kartu
 const BEZ_GL = () => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : f.call(this, t, ...a); }; };
 const PONUKA = go('nova', "S.tab='ponuka'");
 const hotovo = page => expect(page.locator('#m3-box[data-stav=ok] canvas')).toBeVisible({ timeout: 20000 });
@@ -112,7 +113,7 @@ test('zariadenie bez WebGL: ponuka aj stiahnutie fungujú, len bez 3D a bez chý
 });
 
 test('Prehľad: 3D scéna beží, mimo obrazovky stojí a pri vypnutých efektoch sa nenačíta', async ({ browser }) => {
-  let r = await start(browser, { init: CLOVEK });
+  let r = await start(browser, { init: KARTA });
   await r.js(go('prehlad')); await expect(r.page.locator('#db-3d[data-stav=ok] canvas')).toBeVisible({ timeout: 20000 });
   expect((await r.page.evaluate(() => TMS3D.stav())).bezi).toBe(true);
   await r.js(go('sklad')); await expect.poll(async () => (await r.page.evaluate(() => TMS3D.stav())).bezi).toBe(false);
@@ -126,6 +127,24 @@ test('Prehľad: 3D scéna beží, mimo obrazovky stojí a pri vypnutých efektoc
   await r.js(go('sklad')); const pred = r.three.length;
   await r.js("document.documentElement.dataset.fx='off';" + go('prehlad')); await r.page.waitForTimeout(500);
   await expect(r.page.locator('#db-3d')).toBeHidden(); expect(r.three.length).toBe(pred);
+  await r.context.close();
+});
+
+test('počítač bez grafickej karty: model stojí a stránku nebrzdí, otočiť sa dá', async ({ browser }) => {
+  const r = await start(browser, { init: CLOVEK }), stav = () => r.page.evaluate(() => TMS3D.stav());
+  await r.js(PONUKA); await r.page.locator('#m3-box').evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await hotovo(r.page);
+  await r.page.waitForTimeout(300); const a = await stav(); expect(a.bezi).toBe(false);
+  await r.page.locator('#m3-box canvas').press('ArrowRight'); expect(Math.abs((await stav()).uhol - a.uhol)).toBeGreaterThan(0.1);
+  expect(r.errors).toEqual([]);
+  await r.context.close();
+});
+
+test('slabé zariadenie: pohyb sa sám zastaví a ďalší model sa už nehýbe', async ({ browser }) => {
+  const r = await start(browser, { init: KARTA }), stav = () => r.page.evaluate(() => TMS3D.stav());
+  await r.page.evaluate(() => { let t = 0; window.requestAnimationFrame = f => setTimeout(() => f(t += 200), 100); window.cancelAnimationFrame = clearTimeout; }); // 5 snímok za sekundu
+  await r.js(PONUKA); await r.page.locator('#m3-box').evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await hotovo(r.page);
+  await expect.poll(async () => (await stav()).bezi, { timeout: 15000 }).toBe(false); expect((await stav()).setri).toBe(true);
+  expect(await r.page.evaluate(async () => { await TMS3D.ukazka(document.querySelector('.m3-stage'), 'kazeta'); const { typ, bezi } = TMS3D.stav(); return [typ, bezi]; })).toEqual(['kazeta', false]);
   await r.context.close();
 });
 
